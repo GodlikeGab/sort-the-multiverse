@@ -23,7 +23,7 @@ export default function RoundPage() {
   if (error) return <main className="page"><p className="error">{error}</p></main>;
   if (!rounds) return <main className="page"><div className="spinner" /></main>;
   const round = rounds.find((r) => r.number === number);
-  if (!round) return <main className="page"><p>Round not found.</p><Link to={`/projects/${pid}`}>Back</Link></main>;
+  if (!round) return <main className="page"><p>Round not found.</p><Link to={`/magic/projects/${pid}`}>Back</Link></main>;
   const active = round.status === 'active';
 
   const move = (cardId: string, d: Decision, close: () => void) =>
@@ -33,7 +33,7 @@ export default function RoundPage() {
     <main className="page">
       <div className="page-head">
         <div>
-          <Link to={`/projects/${pid}`} className="back-link">‹ Project</Link>
+          <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
           <h1>Round {round.number}</h1>
           <div className="muted small">
             {(round.pool - round.hidden).toLocaleString()} cards → {round.keep.toLocaleString()} kept ·{' '}
@@ -41,13 +41,13 @@ export default function RoundPage() {
           </div>
         </div>
         <span className="spacer" />
-        {active && <Link className="btn primary" to={`/projects/${pid}/swipe`}>Back to swiping</Link>}
+        {active && <Link className="btn primary" to={`/magic/projects/${pid}/swipe`}>Back to swiping</Link>}
       </div>
 
       {rounds.length > 1 && (
         <div className="tabs">
           {rounds.map((r) => (
-            <Link key={r.number} to={`/projects/${pid}/rounds/${r.number}`}
+            <Link key={r.number} to={`/magic/projects/${pid}/rounds/${r.number}`}
               className={`tab ${r.number === number ? 'on' : ''}`}>Round {r.number}</Link>
           ))}
         </div>

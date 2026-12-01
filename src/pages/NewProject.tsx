@@ -118,7 +118,7 @@ export default function NewProject() {
         name: name.trim(), query, builder, format: format || null, deckSize: 100,
         commanderId: commander?.id ?? null, sort,
       });
-      navigate(`/projects/${p.id}`, { replace: true });
+      navigate(`/magic/projects/${p.id}`, { replace: true });
     } catch (e) {
       setError((e as Error).message);
       setSaving(false);

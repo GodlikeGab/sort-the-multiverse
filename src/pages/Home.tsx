@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatName, type Project } from '../api';
 import { useBackupStatus } from '../autosave';
+import { SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from './BackupPage';
 
@@ -21,10 +22,10 @@ function ProjectCard({ p }: { p: Project }) {
   const pct = s && s.total ? (s.reviewed / s.total) * 100 : 0;
   return (
     <article className="project">
-      <Link to={`/projects/${p.id}`} className="art" style={art ? { backgroundImage: `url(${art})` } : undefined} aria-label={p.name} />
+      <Link to={`/magic/projects/${p.id}`} className="art" style={art ? { backgroundImage: `url(${art})` } : undefined} aria-label={p.name} />
       <div className="body">
         <div>
-          <Link to={`/projects/${p.id}`} className="title">{p.name}</Link>
+          <Link to={`/magic/projects/${p.id}`} className="title">{p.name}</Link>
           <div className="muted small">
             {formatName(p.format)}{p.commander && <> · {p.commander.name}</>}
           </div>
@@ -50,12 +51,8 @@ function ProjectCard({ p }: { p: Project }) {
           </div>
         </>}
         <div className="row" style={{ marginTop: 4 }}>
-          {s ? (
-            <Link className="btn primary" to={`/projects/${p.id}/swipe`}>
-              {s.remaining > 0 ? (s.reviewed ? 'Continue' : 'Start swiping') : s.maybe > 0 ? 'Resolve maybes' : 'Round summary'}
-            </Link>
-          ) : null}
-          <Link className="btn" to={`/projects/${p.id}`}>Open</Link>
+          {s && <SwipeButtons projectId={p.id} s={s} />}
+          <Link className="btn" to={`/magic/projects/${p.id}`}>Open</Link>
           <span className="faint small" style={{ marginLeft: 'auto' }}>{ago(p.lastActivityAt)}</span>
         </div>
       </div>
@@ -64,7 +61,7 @@ function ProjectCard({ p }: { p: Project }) {
 }
 
 /** One line that says whether progress is safely backed up, and shouts when it is not. */
-function BackupLine({ projects }: { projects: Project[] }) {
+export function BackupLine({ projects }: { projects: Project[] }) {
   const st = useBackupStatus();
   const reviewed = projects.reduce((n, p) => n + (p.state?.reviewed ?? 0), 0);
   if (st.cloud && (st.error || st.conflict)) {
@@ -119,7 +116,7 @@ export default function Home() {
       <div className="page-head">
         <h1>Projects</h1>
         <span className="spacer" />
-        <Link className="btn primary" to="/new">＋ New project</Link>
+        <Link className="btn primary" to="/magic/new">＋ New project</Link>
       </div>
       {error && <p className="error">Can't reach the server: {error}</p>}
       {!projects && !error && <div className="spinner" />}
@@ -127,7 +124,7 @@ export default function Home() {
         <div className="empty">
           <h2>No projects yet</h2>
           <p>Build a search, then swipe through the results round by round until only your deck is left.</p>
-          <Link className="btn primary" to="/new">Create your first project</Link>
+          <Link className="btn primary" to="/magic/new">Create your first project</Link>
         </div>
       )}
       {!!projects?.length && <BackupLine projects={projects} />}

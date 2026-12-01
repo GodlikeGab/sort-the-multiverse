@@ -11,11 +11,15 @@
  */
 import { openDB, type IDBPDatabase } from 'idb';
 import type {
+  PrintingPick,
   Card, Decision, NewProject, Project, ProjectState, RoundInfo, SortKey,
 } from './api';
 import { CATEGORIES, categoryOf, categoryRank } from './cards';
 import type { Builder } from './query';
-import { fetchByOracleIds, isRealCard, isRealStoredCard, searchAll, searchFirstPage, toCard } from './scryfall';
+import {
+  fetchByOracleIds, fetchPricesById, fetchPrintings, isRealCard, isRealStoredCard, searchAll, searchFirstPage, toCard,
+  type Printing,
+} from './scryfall';
 
 const ALL_BASICS = [
   'Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes',
@@ -52,6 +56,10 @@ interface ProjectRec {
   state: ProjectState | null; // cached so the home screen is instant
   scannedAt?: string | null; // last new-card check
   lastAdded?: { at: string; count: number; names: string[] } | null;
+  /** The daily-shuffle batch: random undecided cards dealt from the current round. */
+  session?: { round: number; ids: string[]; startedAt: string } | null;
+  /** The printing picked for each card of the finished deck, by oracle id. */
+  printings?: Record<string, PrintingPick>;
 }
 interface Rc {
   pid: number;
@@ -168,6 +176,17 @@ function computeState(p: ProjectRec, items: Rc[], bad: Set<string>): ProjectStat
     t.total++;
     if (i.d) t.reviewed++;
   }
+  // Progress of the daily-shuffle batch. A card counts as done once it is decided in
+  // either mode, hidden by the bad list, or gone from the pool.
+  let session: ProjectState['session'] = null;
+  if (p.session && p.session.round === p.currentRound && p.session.ids.length) {
+    const ids = new Set(p.session.ids);
+    let open = 0;
+    for (const i of items) {
+      if (ids.has(i.cardId) && !i.d && (p.ignoreBad || !bad.has(i.cardId))) open++;
+    }
+    session = { done: ids.size - open, size: ids.size };
+  }
   const commanderCount = p.commanderId ? 1 : 0;
   const target = DECK_SIZE - commanderCount; // the most non-basic cards a deck can hold
   const total = c.pool - c.hidden;
@@ -185,6 +204,7 @@ function computeState(p: ProjectRec, items: Rc[], bad: Set<string>): ProjectStat
     complete: total > 0 && ((resolved && c.keep > 0 && c.keep <= target) || freshFit),
     deckFromPool: freshFit,
     newCount,
+    session,
     byType,
   };
 }
@@ -476,6 +496,18 @@ export async function purgeNonCardsEverywhere() {
   for (const key of (await (await getDb()).getAllKeys('projects')) as number[]) await purgeNonCards(key);
 }
 
+/** The finished deck: commander first, then kept cards by card type and name. */
+async function deckOf(p: ProjectRec) {
+  const { items } = await loadRound(p.id, p.currentRound);
+  const s = computeState(p, items, await getBad());
+  const kept = items
+    .filter((i) => (s.deckFromPool ? true : i.d === 'keep'))
+    .sort((a, b) => categoryRank(a.cat) - categoryRank(b.cat) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return { s, kept, ids: [...(p.commanderId ? [p.commanderId] : []), ...kept.map((i) => i.cardId)] };
+}
+
+const printingCache = new Map<string, Promise<Printing[]>>();
+
 export const api = {
   /** Result count for a query, before a project is created. */
   async preview(q: string) {
@@ -570,18 +602,43 @@ export const api = {
   },
 
   /** Next cards to swipe. mode "maybe" returns this round's Maybe cards instead. */
-  async queue(id: number | string, mode: 'swipe' | 'maybe', limit = 8, cat: string | null = null) {
+  async queue(id: number | string, mode: 'swipe' | 'maybe' | 'session', limit = 8, cat: string | null = null) {
     const p = await getReady(id);
     const { items, byId } = await loadRound(p.id, p.currentRound);
     const bad = await getBad();
     const ids: string[] = [];
-    for (const i of items) {
+    if (mode === 'session') {
+      // The batch's cards in the order they were dealt; decided ones are skipped.
+      const s = p.session && p.session.round === p.currentRound ? p.session.ids : [];
+      for (const cid of s) {
+        const i = byId.get(cid);
+        if (i && !i.d && (p.ignoreBad || !bad.has(cid)) && ids.push(cid) >= limit) break;
+      }
+    }
+    for (const i of mode === 'session' ? [] : items) {
       if (cat && mode === 'swipe' && i.cat !== cat) continue;
       const want = mode === 'maybe' ? i.d === 'maybe' : !i.d && (p.ignoreBad || !bad.has(i.cardId));
       if (want && ids.push(i.cardId) >= limit) break;
     }
     const cards = (await getCards(ids)).map((c) => (byId.get(c.id)?.newAt ? { ...c, isNew: true } : c));
     return { cards, state: computeState(p, items, bad) };
+  },
+
+  /**
+   * Deals a new daily-shuffle batch: `size` random cards not decided yet in the
+   * current round. Decisions are stored per card, so the ordered mode and the
+   * shuffle share progress and no card is ever shown twice.
+   */
+  async startShuffle(id: number | string, size = 100): Promise<Project> {
+    const p = await getReady(id);
+    const { items } = await loadRound(p.id, p.currentRound);
+    const bad = await getBad();
+    const open = items.filter((i) => !i.d && (p.ignoreBad || !bad.has(i.cardId))).map((i) => i.cardId);
+    shuffle(open);
+    p.session = { round: p.currentRound, ids: open.slice(0, size), startedAt: now() };
+    p.state = computeState(p, items, bad);
+    await (await getDb()).put('projects', p);
+    return toProject(p, p.state);
   },
 
   /** Set a card's decision in the current round (swipe, resolve a maybe, or rescue a cut). */
@@ -747,28 +804,17 @@ export const api = {
     return { added: fresh.length, names };
   },
 
-  /** Numbers about the cards currently kept: types and mana curve. */
+  /** Numbers about the cards currently kept: how many, lands, and counts by type. */
   async deckStats(id: number | string) {
     const p = await getReady(id);
     const { items } = await loadRound(p.id, p.currentRound);
     const s = computeState(p, items, await getBad());
     const kept = items.filter((i) => (s.deckFromPool ? true : i.d === 'keep'));
-    const cards = await getCards(kept.map((i) => i.cardId));
     const byType: Record<string, number> = {};
     for (const i of kept) byType[i.cat ?? 'Other'] = (byType[i.cat ?? 'Other'] ?? 0) + 1;
-    const curve = Array<number>(8).fill(0); // mana value 0..6 and 7+, lands excluded
-    let mvSum = 0, spells = 0;
-    for (const c of cards) {
-      if (categoryOf(c.typeLine) === 'Lands') continue;
-      curve[Math.min(7, Math.max(0, Math.floor(c.cmc)))]++;
-      mvSum += c.cmc;
-      spells++;
-    }
     return {
       count: kept.length,
       byType: CATEGORIES.filter((c) => byType[c]).map((c) => ({ type: c as string, count: byType[c] })),
-      curve,
-      avgMv: spells ? mvSum / spells : 0,
       lands: byType.Lands ?? 0,
     };
   },
@@ -827,6 +873,7 @@ export const api = {
   /**
    * ManaBox-style decklist: "1 Card Name" per line under "// SECTION" headers
    * (commander first, then each card type). Basic lands are not part of it.
+   * Cards with a chosen printing name it as "(SET) number", which ManaBox imports.
    */
   async exportDeck(id: number | string) {
     const p = await getReady(id);
@@ -834,16 +881,20 @@ export const api = {
     const s = computeState(p, items, await getBad());
     const kept = items.filter((i) => (s.deckFromPool ? true : i.d === 'keep'));
     const sections: string[] = [];
+    // Card names are used exactly as stored; a picked printing only adds its set and number.
+    const line = (cardId: string, name: string) => {
+      const pick = p.printings?.[cardId];
+      return pick ? `1 ${name} (${pick.set.toUpperCase()}) ${pick.number}` : `1 ${name}`;
+    };
     if (p.commanderId) {
       const [cmd] = await getCards([p.commanderId]);
-      if (cmd) sections.push(['// COMMANDER', `1 ${cmd.name}`].join('\n'));
+      if (cmd) sections.push(['// COMMANDER', line(cmd.id, cmd.name)].join('\n'));
     }
     for (const cat of CATEGORIES) {
       const lines = kept
         .filter((i) => (i.cat ?? 'Other') === cat)
-        .map((i) => i.name)
-        .sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' }))
-        .map((n) => `1 ${n}`);
+        .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }))
+        .map((i) => line(i.cardId, i.name));
       if (lines.length) sections.push([`// ${cat.toUpperCase()}`, ...lines].join('\n'));
     }
     return {
@@ -854,6 +905,64 @@ export const api = {
       complete: s.complete,
       fileName: `${p.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'deck'}.txt`,
     };
+  },
+
+  // ---------- final round: printings ----------
+
+  /** The finished deck's cards (commander first) and the printings picked so far. */
+  async deckCards(id: number | string) {
+    const p = await getReady(id);
+    const { s, ids } = await deckOf(p);
+    const cards = await getCards(ids);
+    const order = new Map(ids.map((cid, i) => [cid, i]));
+    cards.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    return { cards, commanderId: p.commanderId, picks: p.printings ?? {}, complete: s.complete };
+  },
+
+  /** Every paper printing of a card, fetched once per app session. */
+  printingsOf(oracleId: string): Promise<Printing[]> {
+    let hit = printingCache.get(oracleId);
+    if (!hit) {
+      hit = fetchPrintings(oracleId);
+      printingCache.set(oracleId, hit);
+      hit.catch(() => printingCache.delete(oracleId));
+    }
+    return hit;
+  },
+
+  /** Records (or clears, with null) the printing chosen for a card. */
+  async setPrinting(id: number | string, oracleId: string, pick: PrintingPick | null) {
+    const p = await getRec(id);
+    const next = { ...(p.printings ?? {}) };
+    if (pick) next[oracleId] = pick;
+    else delete next[oracleId];
+    p.printings = next;
+    await (await getDb()).put('projects', p);
+    return next;
+  },
+
+  /**
+   * Current price of each picked printing in the deck (USD, from Scryfall), and the
+   * total. Cards marked foil use the foil (or etched) price.
+   */
+  async deckPrices(id: number | string) {
+    const p = await getReady(id);
+    const { ids } = await deckOf(p);
+    const picks = p.printings ?? {};
+    const picked = ids.filter((cid) => picks[cid]);
+    const prices = await fetchPricesById([...new Set(picked.map((cid) => picks[cid].scryfallId))]);
+    const lines: Record<string, number | null> = {};
+    let total = 0;
+    let unpriced = 0;
+    for (const cid of picked) {
+      const pick = picks[cid];
+      const pr = prices.get(pick.scryfallId);
+      const v = !pr ? null : pick.foil ? (pr.usdFoil ?? pr.usdEtched) : (pr.usd ?? pr.usdFoil ?? pr.usdEtched);
+      lines[cid] = v;
+      if (v == null) unpriced++;
+      else total += v;
+    }
+    return { lines, total, unpriced, missing: ids.length - picked.length };
   },
 
   /** The global bad-cards list, newest first. */
@@ -908,7 +1017,7 @@ export const api = {
 
 // Every method that changes saved data reports it, so the automatic backup can follow.
 for (const k of [
-  'updateProject', 'deleteProject', 'swipe', 'undo', 'reorder', 'nextRound', 'removeBad', 'importBackup',
+  'updateProject', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'reorder', 'nextRound', 'removeBad', 'importBackup',
 ] as const) {
   const fn = api[k] as (...a: any[]) => Promise<unknown>;
   (api as any)[k] = async (...a: any[]) => {

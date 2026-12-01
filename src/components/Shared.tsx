@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, DECISION_META, type Card, type Decision, type ProjectState } from '../api';
 import { categoryOf } from '../cards';
@@ -81,6 +82,26 @@ export function CardList({ projectId, round, list, action, version = 0, search =
   );
 }
 
+/**
+ * The ways into swiping: in order, or a daily shuffle batch (resumed if one is
+ * in progress). Once the round has no cards left to review, one button leads on.
+ */
+export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectState }) {
+  const base = `/magic/projects/${projectId}/swipe`;
+  if (s.remaining === 0) {
+    return <Link className="btn primary" to={base}>{s.maybe > 0 ? 'Resolve maybes' : 'Round summary'}</Link>;
+  }
+  const open = s.session && s.session.done < s.session.size ? s.session : null;
+  return (
+    <>
+      <Link className="btn primary" to={base}>{s.reviewed ? 'Continue in order' : 'Start in order'}</Link>
+      <Link className="btn shuffle-btn" to={`${base}?mode=shuffle`}>
+        {open ? `Resume shuffle · ${open.done}/${open.size}` : 'Daily shuffle'}
+      </Link>
+    </>
+  );
+}
+
 /** One line describing how the kept cards compare to the 100-card deck. */
 export function targetMessage(s: ProjectState): { text: string; tone: 'ok' | 'warn' | 'info' } {
   if (s.toCut > 0) return { text: `${s.toCut} over the ${s.target}-card limit — cut more`, tone: 'info' };
@@ -90,9 +111,7 @@ export function targetMessage(s: ProjectState): { text: string; tone: 'ok' | 'wa
   return { text: open ? `${slots} still open` : `Exactly ${s.target} kept`, tone: 'info' };
 }
 
-const CURVE_LABELS = ['0', '1', '2', '3', '4', '5', '6', '7+'];
-
-/** Numbers about the kept cards: counts by type and mana curve. */
+/** Numbers about the kept cards: how many, lands, and counts by card type. */
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
 
@@ -104,27 +123,12 @@ export function DeckStats({ projectId, version }: { projectId: number | string; 
 
   if (!d) return null;
   if (!d.count) return <p className="muted" style={{ margin: 0 }}>Nothing kept yet this round.</p>;
-  const maxCurve = Math.max(1, ...d.curve);
   const maxType = Math.max(1, ...d.byType.map((t) => t.count));
   return (
     <div className="stack">
       <div className="stat-tiles">
         <div className="stat-tile"><span className="big">{d.count.toLocaleString()}</span><span className="cap">kept cards</span></div>
         <div className="stat-tile"><span className="big">{d.lands}</span><span className="cap">lands kept</span></div>
-        <div className="stat-tile"><span className="big">{d.avgMv.toFixed(2)}</span><span className="cap">avg mana value</span></div>
-      </div>
-
-      <div>
-        <div className="label" style={{ marginBottom: 8 }}>Mana curve (non-land cards)</div>
-        <div className="curve" role="img" aria-label={`Mana curve: ${d.curve.map((n, i) => `${n} at ${CURVE_LABELS[i]}`).join(', ')}`}>
-          {d.curve.map((n, i) => (
-            <div className="col" key={i} title={`Mana value ${CURVE_LABELS[i]}: ${n} card${n === 1 ? '' : 's'}`}>
-              <span className="n">{n || ''}</span>
-              <span className="bar" style={{ height: `${(n / maxCurve) * 82}%` }} />
-            </div>
-          ))}
-        </div>
-        <div className="curve-axis">{CURVE_LABELS.map((l) => <span key={l}>{l}</span>)}</div>
       </div>
 
       <div>

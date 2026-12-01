@@ -49,6 +49,8 @@ export interface ProjectState {
   resolved: boolean;
   complete: boolean;
   deckFromPool: boolean;
+  /** The daily-shuffle batch of the current round: how many of its cards are decided. */
+  session: { done: number; size: number } | null;
   /** Cards added by a new-card check that are still waiting for a decision. */
   newCount: number;
   /** Per card type this round: cards to review and how many are decided. */
@@ -75,6 +77,18 @@ export interface Project {
   /** The most recent batch of cards a check added. */
   lastAdded: { at: string; count: number; names: string[] } | null;
   state: ProjectState | null;
+}
+
+/** The printing chosen for one card of a finished deck. */
+export interface PrintingPick {
+  scryfallId: string;
+  set: string; // set code, e.g. "mh3"
+  setName: string;
+  number: string; // collector number
+  image: string | null;
+  labels: string[];
+  finishes: string[];
+  foil: boolean; // a foil (or etched) copy is the one to buy
 }
 
 export interface RoundInfo {

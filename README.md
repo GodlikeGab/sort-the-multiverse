@@ -1,4 +1,10 @@
-# Sort the Multiverse
+# Hub (working title) — starting with Sort the Multiverse
+
+A personal, phone-first hub for four interests: **Magic**, **games**, **health** and **sports**.
+The sections are built one at a time; Magic (Sort the Multiverse, below) is the first. The
+app's name lives in one place, `app.config.json`, and can be changed there.
+
+## Sort the Multiverse (the Magic section)
 
 A Magic: The Gathering deck-building swiper for your phone. Build a Scryfall search, then
 swipe through the results round by round until only your deck is left. The aim is the best
@@ -56,6 +62,16 @@ app's data.
 Creating the project downloads every page of results. Keep the app open until it finishes;
 big pools (every card in a commander's colors) take a minute or two.
 
+### Two ways to swipe
+
+- **Continue in order**: every card of the round, grouped by card type and A–Z (or the order
+  you chose).
+- **Daily shuffle**: a batch of 100 random cards you have not decided yet. The header shows the
+  batch progress (37/100) and the project overall. Closing the app resumes the same batch;
+  when it is done you can deal another, or stop. No streaks.
+
+A card decided in either mode is done in both, so nothing is ever shown twice.
+
 ### Swiping
 
 | Action | Swipe | Key (on a computer) |
@@ -101,8 +117,16 @@ in ManaBox. The round summary says how many you are over, or how many slots are 
 When a finished round's kept cards fit in the deck, the project is marked **Deck ready**. You
 can still start another round to trim further.
 
-**Kept cards** on the project page shows counts by type, lands kept, the mana curve and average
-mana value of what you have kept so far.
+**Kept cards** on the project page shows how many cards you kept, lands kept, and counts by
+card type.
+
+### Picking printings (the final round)
+
+When the deck is ready, **Pick printings** shows every paper printing of each card (arts,
+variants and treatments such as borderless, showcase or foil-only). Tap the one you want and
+the next card follows. Where a printing comes in both regular and foil, tick *I'll buy this
+one foil*. Once every card has a printing, the **Deck** tab shows the deck's total price in
+USD for exactly those printings, with each card's price. Prices are never shown while swiping.
 
 **Export to ManaBox** downloads the kept cards as a `.txt` file (there is also a copy
 button), one card per line under section headers:
@@ -113,11 +137,14 @@ button), one card per line under section headers:
 
 // CREATURES
 1 Elvish Mystic
-1 Llanowar Elves
+1 Llanowar Elves (FDC) 213
 
 // LANDS
 1 Bojuka Bog
 ```
+
+Cards with a chosen printing carry its set code and collector number, the format ManaBox's
+text import documents. Foil is not marked in the file; ManaBox does not document a marker for it.
 
 ### Managing a project
 
@@ -200,9 +227,11 @@ Opens on `http://localhost:5173` with hot reload. `npm run build` writes the pub
 to `dist`; `npm run preview` serves that build on port 4173.
 
 ```
+app.config.json   the app's name (fills the title and the install manifest)
+src/hub/          hub home screen and the list of sections
 src/query.ts      search builder → Scryfall query
 src/scryfall.ts   Scryfall client (paging, rate limit)
 src/store.ts      all saved data (IndexedDB): projects, rounds, undo log, bad list, backup
-src/pages/        the screens
+src/pages/        the Magic screens (PrintingsPage.tsx is the final round)
 public/sw.js      keeps the app itself available offline
 ```

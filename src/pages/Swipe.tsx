@@ -1,19 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, DECISION_META, type Card, type Decision, type Project, type ProjectState } from '../api';
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { CardList, ExportBox, MoveButtons, targetMessage } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
 
-type Phase = 'swipe' | 'maybe' | 'summary';
-const phaseOf = (s: ProjectState): Phase => (s.remaining > 0 ? 'swipe' : s.maybe > 0 ? 'maybe' : 'summary');
+type Phase = 'swipe' | 'maybe' | 'summary' | 'batchDone';
+/** Where the screen is. In shuffle mode, "swipe" means the batch still has cards. */
+function phaseOf(s: ProjectState, shuffle: boolean): Phase {
+  if (s.remaining > 0) {
+    if (!shuffle) return 'swipe';
+    return s.session && s.session.done < s.session.size ? 'swipe' : 'batchDone';
+  }
+  return s.maybe > 0 ? 'maybe' : 'summary';
+}
+/** Which cards the queue serves for a phase. */
+const queueMode = (phase: Phase, shuffle: boolean) => (phase === 'maybe' ? 'maybe' : shuffle ? 'session' : 'swipe');
+const BATCH = 100;
 
 /** Local prediction of the state after a decision, so counters update instantly. */
-function applyLocal(s: ProjectState, card: Card, from: Decision | null, to: Decision): ProjectState {
+function applyLocal(s: ProjectState, card: Card, from: Decision | null, to: Decision, inBatch: boolean): ProjectState {
   const n = { ...s };
   if (from) n[from]--;
   else {
+    if (inBatch && n.session) n.session = { ...n.session, done: Math.min(n.session.size, n.session.done + 1) };
     n.remaining--;
     n.reviewed++;
     if (card.isNew) n.newCount = Math.max(0, n.newCount - 1);
@@ -60,13 +71,20 @@ function savedFilter(pid: string): string | null {
   try { return localStorage.getItem(filterKey(pid)); } catch { return null; }
 }
 
-export default function Swipe() {
+/** The route: switching between "in order" and "shuffle" mounts a fresh screen. */
+export default function SwipeRoute() {
   const { id } = useParams();
-  const pid = id!;
+  const [params] = useSearchParams();
+  const shuffle = params.get('mode') === 'shuffle';
+  return <Swipe key={`${id}-${shuffle}`} pid={id!} shuffle={shuffle} />;
+}
+
+function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const [project, setProject] = useState<Project | null>(null);
   const [st, setSt] = useState<ProjectState | null>(null);
   const [queue, setQueue] = useState<Card[]>([]);
-  const [cat, setCatState] = useState<string | null>(() => savedFilter(pid));
+  // The type filter belongs to the ordered mode; a shuffle batch covers every type.
+  const [cat, setCatState] = useState<string | null>(() => (shuffle ? null : savedFilter(pid)));
   const [loaded, setLoaded] = useState<{ phase: Phase; cat: string | null } | null>(null);
   const [info, setInfo] = useState<Card | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,22 +116,26 @@ export default function Swipe() {
 
   const loadQueue = useCallback((phase: Phase, c: string | null) => {
     if (phase === 'summary') { setQueue([]); setLoaded({ phase, cat: c }); return Promise.resolve(); }
-    return run(() => api.queue(pid, phase, 10, c)).then((r) => {
+    if (phase === 'batchDone') { setQueue([]); setLoaded({ phase, cat: c }); return Promise.resolve(); }
+    return run(() => api.queue(pid, queueMode(phase, shuffle), 10, c)).then((r) => {
       done.current.clear();
       setQueue(r.cards);
       setLoaded({ phase, cat: c });
       settle(r.state);
     }).catch(() => {});
-  }, [pid, run, settle]);
+  }, [pid, run, settle, shuffle]);
 
   useEffect(() => {
-    api.project(pid).then((p) => {
+    api.project(pid).then(async (p) => {
+      // Opening the shuffle with no batch in progress deals a fresh one.
+      const s = p.state;
+      if (shuffle && s && s.remaining > 0 && (!s.session || s.session.done >= s.session.size)) p = await api.startShuffle(pid, BATCH);
       setProject(p);
       if (p.state) setSt(p.state);
     }).catch((e) => setError(e.message));
-  }, [pid]);
+  }, [pid, shuffle]);
 
-  const phase = st ? phaseOf(st) : null;
+  const phase = st ? phaseOf(st, shuffle) : null;
 
   // Entering a phase, or changing the type filter, loads the matching cards.
   useEffect(() => {
@@ -122,15 +144,15 @@ export default function Swipe() {
 
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;
-    setSt((s) => s && applyLocal(s, card, from, d));
+    setSt((s) => s && applyLocal(s, card, from, d, shuffle && !from));
     done.current.add(card.id);
     if (!from) times.current.push(Date.now());
     const left = queue.length - 1;
     setQueue((q) => q.filter((c) => c.id !== card.id));
     run(() => api.swipe(pid, card.id, d)).then((r) => settle(r.state)).catch(() => {});
     // Top up the queue in the background.
-    if (phase && phase !== 'summary' && left < 5) {
-      const mode = phase;
+    if (phase && phase !== 'summary' && phase !== 'batchDone' && left < 5) {
+      const mode = queueMode(phase, shuffle);
       run(() => api.queue(pid, mode, 12, cat)).then((r) => {
         setQueue((q) => {
           if (q.length >= 8) return q;
@@ -140,13 +162,13 @@ export default function Swipe() {
         settle(r.state);
       }).catch(() => {});
     }
-  }, [phase, pid, cat, queue.length, run, settle]);
+  }, [phase, pid, cat, queue.length, run, settle, shuffle]);
 
   const undo = useCallback(() => {
     run(async () => {
       const r = await api.undo(pid);
-      const next = phaseOf(r.state);
-      const q = next === 'summary' ? { cards: [] } : await api.queue(pid, next, 10, cat);
+      const next = phaseOf(r.state, shuffle);
+      const q = next === 'summary' || next === 'batchDone' ? { cards: [] } : await api.queue(pid, queueMode(next, shuffle), 10, cat);
       return { r, next, cards: q.cards };
     }).then(({ r, next, cards }) => {
       done.current.clear();
@@ -157,13 +179,21 @@ export default function Swipe() {
       setLoaded({ phase: next, cat });
       setListVersion((v) => v + 1);
     }).catch(() => {});
-  }, [pid, cat, run]);
+  }, [pid, cat, run, shuffle]);
 
   const move = (card: Card, d: Decision, close: () => void) => {
     run(() => api.swipe(pid, card.id, d)).then((r) => {
       setSt(r.state);
       setListVersion((v) => v + 1);
       close();
+    }).catch(() => {});
+  };
+
+  const deal = () => {
+    run(() => api.startShuffle(pid, BATCH)).then((p) => {
+      setProject(p);
+      setLoaded(null);
+      if (p.state) setSt(p.state);
     }).catch(() => {});
   };
 
@@ -198,24 +228,27 @@ export default function Swipe() {
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, info, queue]);
 
-  if (error && !st) return <main className="page"><p className="error">{error}</p><Link to="/">Back to projects</Link></main>;
+  if (error && !st) return <main className="page"><p className="error">{error}</p><Link to="/magic">Back to projects</Link></main>;
   if (!project || !st || !phase) return <main className="page"><div className="spinner" /></main>;
 
   const allowed: Decision[] = phase === 'maybe' ? ['keep', 'cut'] : ['keep', 'cut', 'maybe', 'bad'];
-  const pct = st.total ? (st.reviewed / st.total) * 100 : 0;
+  const batch = shuffle && phase !== 'maybe' && phase !== 'summary' ? st.session : null;
+  const pct = batch ? (batch.done / batch.size) * 100 : st.total ? (st.reviewed / st.total) * 100 : 0;
   const msg = targetMessage(st);
   const canUndo = st.reviewed > 0;
   const types = CATEGORIES.filter((c) => st.byType[c]);
   const ready = loaded?.phase === phase && loaded.cat === cat;
-  const eta = phase === 'swipe' ? etaText(times.current, st.remaining, pid) : null;
+  const eta = phase === 'swipe' ? etaText(times.current, batch ? batch.size - batch.done : st.remaining, pid) : null;
   const typeDone = phase === 'swipe' && ready && !!cat && queue.length === 0;
 
   const header = (
     <div className="swipe-head">
       <div className="top">
-        <Link to={`/projects/${pid}`} className="back" aria-label="Project page">‹</Link>
+        <Link to={`/magic/projects/${pid}`} className="back" aria-label="Project page">‹</Link>
         <span className="name">{project.name}</span>
-        <span className="round-pill">Round {st.round}</span>
+        {batch
+          ? <span className="round-pill">Shuffle {batch.done}/{batch.size}</span>
+          : <span className="round-pill">Round {st.round}</span>}
       </div>
       <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
       <div className="stats">
@@ -224,7 +257,7 @@ export default function Swipe() {
         <span style={{ color: 'var(--keep)' }}><strong>{st.keep.toLocaleString()}</strong> kept</span>
         <span>target <strong>{st.target}</strong></span>
         {st.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{st.maybe} maybe</span>}
-        {eta && <span className="eta">{eta} left at your pace</span>}
+        {eta && <span className="eta">{eta} left{batch ? ' in this batch' : ''} at your pace</span>}
       </div>
     </div>
   );
@@ -252,12 +285,12 @@ export default function Swipe() {
           </div>
           {error && <p className="error small">{error}</p>}
           <div className="row">
-            {st.complete && <Link className="btn primary" to={`/projects/${pid}`}>Finish · export</Link>}
+            {st.complete && <Link className="btn primary" to={`/magic/projects/${pid}/printings`}>Pick printings</Link>}
             <button className={st.complete ? 'btn' : 'btn primary'} disabled={st.keep === 0 || starting} onClick={nextRound}>
               {st.complete ? `Trim further in round ${st.round + 1}` : `Start round ${st.round + 1} with ${st.keep.toLocaleString()} cards`}
             </button>
             <button className="btn" onClick={undo} disabled={!canUndo}>↶ Undo</button>
-            <Link className="btn ghost" to={`/projects/${pid}/rounds/${st.round}`}>Review all lists</Link>
+            <Link className="btn ghost" to={`/magic/projects/${pid}/rounds/${st.round}`}>Review all lists</Link>
           </div>
           {st.keep === 0 && <p className="muted small">Nothing was kept. Move cards back from the cut list below, or undo.</p>}
         </div>
@@ -287,10 +320,35 @@ export default function Swipe() {
     );
   }
 
+  if (phase === 'batchDone') {
+    return (
+      <main className="swipe-page">
+        {header}
+        <div className="stage">
+          <div className="empty batch-done">
+            <h2>Batch done</h2>
+            <p>{batch ? `${batch.done} of ${batch.size}` : 'All'} cards in this batch are decided. {st.remaining.toLocaleString()} left in round {st.round}.</p>
+            <div className="stack" style={{ gap: 10, alignItems: 'center' }}>
+              <button className="btn primary" onClick={deal}>Deal another {Math.min(BATCH, st.remaining)}</button>
+              <Link className="btn" to={`/magic/projects/${pid}/swipe`}>Continue in order</Link>
+              <Link className="btn ghost" to={`/magic/projects/${pid}`}>Project page</Link>
+            </div>
+          </div>
+        </div>
+        <div className="undo-row">
+          <button className="undo-bar" onClick={undo} disabled={!canUndo} title="Undo (Z)">
+            <svg className="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            Undo
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="swipe-page">
       {header}
-      {phase === 'swipe' && types.length > 1 && (
+      {phase === 'swipe' && !shuffle && types.length > 1 && (
         <div className="type-row">
         <div className="type-bar" role="tablist" aria-label="Filter by card type">
           <button className={`type-chip ${!cat ? 'on' : ''}`} onClick={() => setCat(null)}>

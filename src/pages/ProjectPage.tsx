@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, formatName, type Project, type RoundInfo, type SortKey } from '../api';
-import { DeckStats, ExportBox, targetMessage } from '../components/Shared';
+import { DeckStats, ExportBox, SwipeButtons, targetMessage } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from './BackupPage';
 
@@ -32,13 +32,13 @@ export default function ProjectPage() {
     return () => clearInterval(t);
   }, [p?.status, load]);
 
-  if (error) return <main className="page"><p className="error">{error}</p><Link to="/">Back to projects</Link></main>;
+  if (error) return <main className="page"><p className="error">{error}</p><Link to="/magic">Back to projects</Link></main>;
   if (!p) return <main className="page"><div className="spinner" /></main>;
 
   const remove = async () => {
     if (!confirm(`Delete “${p.name}” and all its progress? This cannot be undone.`)) return;
     await api.deleteProject(p.id);
-    navigate('/', { replace: true });
+    navigate('/magic', { replace: true });
   };
 
   const checkNew = () => {
@@ -58,7 +58,7 @@ export default function ProjectPage() {
   const head = (
     <div className="page-head">
       <div style={{ minWidth: 0 }}>
-        <Link to="/" className="back-link">‹ Projects</Link>
+        <Link to="/magic" className="back-link">‹ Projects</Link>
         <h1>{p.name} <button className="btn ghost sm" onClick={rename} aria-label="Rename project">✎</button></h1>
         <div className="muted small">
           {formatName(p.format)}{p.commander && <> · Commander: {p.commander.name}</>}
@@ -116,11 +116,9 @@ export default function ProjectPage() {
         {(s.resolved || s.complete) && <div className={`verdict ${msg.tone}`}>{msg.text}</div>}
         {p.load.warning && <div className="notice">{p.load.warning}</div>}
         <div className="row">
-          <Link className="btn primary" to={`/projects/${p.id}/swipe`}>
-            {s.remaining > 0 ? (s.reviewed ? 'Continue swiping' : 'Start swiping')
-              : s.maybe > 0 ? 'Resolve maybes' : 'Round summary'}
-          </Link>
-          <Link className="btn" to={`/projects/${p.id}/rounds/${s.round}`}>This round's lists</Link>
+          <SwipeButtons projectId={p.id} s={s} />
+          {s.complete && <Link className="btn primary" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}
+          <Link className="btn" to={`/magic/projects/${p.id}/rounds/${s.round}`}>This round's lists</Link>
         </div>
       </div>
 
@@ -160,7 +158,7 @@ export default function ProjectPage() {
             : s.hidden > 0
               ? `${s.hidden} card${s.hidden === 1 ? ' is' : 's are'} hidden from this round because ${s.hidden === 1 ? 'it is' : 'they are'} on your bad list.`
               : 'Cards you swipe down anywhere are hidden from this project.'}{' '}
-          <Link to="/bad">Manage the list</Link>
+          <Link to="/magic/bad">Manage the list</Link>
         </span>
       </div>
 
@@ -173,7 +171,7 @@ export default function ProjectPage() {
         <h2>Rounds</h2>
         <div className="rounds">
           {rounds.map((r) => (
-            <Link key={r.number} to={`/projects/${p.id}/rounds/${r.number}`} className="round-row">
+            <Link key={r.number} to={`/magic/projects/${p.id}/rounds/${r.number}`} className="round-row">
               <span className="num">Round {r.number}</span>
               <span className="flow-sm">
                 {(r.pool - r.hidden).toLocaleString()} <span className="muted">→</span>{' '}
@@ -208,7 +206,7 @@ export default function ProjectPage() {
           <span className="hint">Takes effect immediately. Cards you already decided stay as they are.</span>
         </div>
         <div className="row">
-          <button className="btn sm" onClick={() => navigate('/new', { state: { from: p } })}>New project from this search</button>
+          <button className="btn sm" onClick={() => navigate('/magic/new', { state: { from: p } })}>New project from this search</button>
           <button className="btn danger sm" onClick={remove}>Delete project</button>
         </div>
       </div>

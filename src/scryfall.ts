@@ -200,3 +200,95 @@ export function isRealCard(c: any): boolean {
 
 /** The same test for a card already stored by this app, which only has its type line. */
 export const isRealStoredCard = (typeLine: string | null | undefined) => !NON_CARD_TYPE.test(typeLine ?? '');
+
+// ---------- printings (the final printing-picker round) ----------
+
+/** One printing of a card, as the printing picker shows it. */
+export interface Printing {
+  scryfallId: string;
+  set: string; // set code, e.g. "mh3"
+  setName: string;
+  number: string; // collector number
+  released: string;
+  image: string | null;
+  labels: string[]; // treatments: Borderless, Showcase, Foil only, …
+  finishes: string[]; // nonfoil, foil, etched
+}
+
+const PROMO_LABELS: Record<string, string> = {
+  serialized: 'Serialized', galaxyfoil: 'Galaxy foil', surgefoil: 'Surge foil', textured: 'Textured foil',
+  confettifoil: 'Confetti foil', halofoil: 'Halo foil', gilded: 'Gilded foil', neonink: 'Neon ink',
+  rainbowfoil: 'Rainbow foil', oilslick: 'Oil slick foil', doublerainbow: 'Double rainbow foil',
+  raisedfoil: 'Raised foil', fracturefoil: 'Fracture foil', manafoil: 'Mana foil', ripplefoil: 'Ripple foil',
+  stepandcompleat: 'Step-and-compleat foil', firstplacefoil: 'First place foil', invisibleink: 'Invisible ink',
+  dossierfoil: 'Dossier foil', silverfoil: 'Silver foil', embossed: 'Embossed', headliner: 'Headliner',
+  prerelease: 'Prerelease stamp', promopack: 'Promo pack', datestamped: 'Date stamp', buyabox: 'Buy-a-box',
+  bundle: 'Bundle promo', boxtopper: 'Box topper', judgegift: 'Judge promo', fnm: 'FNM promo', setpromo: 'Set promo',
+};
+
+/** Human labels for what makes a printing look different. */
+function treatmentLabels(c: any): string[] {
+  const l: string[] = [];
+  const fe: string[] = c.frame_effects ?? [];
+  if (c.border_color === 'borderless') l.push('Borderless');
+  if (fe.includes('showcase')) l.push('Showcase');
+  if (fe.includes('extendedart')) l.push('Extended art');
+  if (c.full_art) l.push('Full art');
+  if (c.textless) l.push('Textless');
+  if (c.frame === '1993' || c.frame === '1997') l.push('Old frame');
+  if (c.frame === 'future') l.push('Future frame');
+  if (c.set_type === 'masterpiece') l.push('Masterpiece');
+  for (const p of c.promo_types ?? []) if (PROMO_LABELS[p]) l.push(PROMO_LABELS[p]);
+  const fin: string[] = c.finishes ?? [];
+  if (!fin.includes('nonfoil')) l.push(fin.includes('etched') && !fin.includes('foil') ? 'Etched only' : 'Foil only');
+  if (c.promo && l.length === 0) l.push('Promo');
+  return [...new Set(l)];
+}
+
+/** Every paper printing of a card (all arts, variants and treatments), newest first. */
+export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
+  const p = new URLSearchParams({
+    q: `oracleid:${oracleId} game:paper`, unique: 'prints', include_variations: 'true', order: 'released', dir: 'desc',
+  });
+  const out: Printing[] = [];
+  let url: string | null = `${BASE}/cards/search?${p}`;
+  while (url) {
+    const page: SearchPage = await searchPage(url);
+    for (const c of page.cards) {
+      if (c.oversized || c.digital) continue;
+      const img = c.image_uris ?? c.card_faces?.[0]?.image_uris ?? {};
+      out.push({
+        scryfallId: c.id, set: c.set, setName: c.set_name, number: c.collector_number, released: c.released_at,
+        image: img.normal ?? img.small ?? null, labels: treatmentLabels(c), finishes: c.finishes ?? [],
+      });
+    }
+    url = page.next;
+  }
+  return out;
+}
+
+/** Current prices for specific printings, by Scryfall printing id (75 per request). */
+export async function fetchPricesById(ids: string[]): Promise<Map<string, { usd: number | null; usdFoil: number | null; usdEtched: number | null }>> {
+  const out = new Map<string, { usd: number | null; usdFoil: number | null; usdEtched: number | null }>();
+  for (let i = 0; i < ids.length; i += 75) {
+    const chunk = ids.slice(i, i + 75);
+    const body: any = await schedule(async () => {
+      let res: Response;
+      try {
+        res = await fetch(`${BASE}/cards/collection`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json;q=0.9,*/*;q=0.8' },
+          body: JSON.stringify({ identifiers: chunk.map((id) => ({ id })) }),
+        });
+      } catch {
+        throw new ScryfallError(0, 'Could not reach Scryfall. Check your internet connection.');
+      }
+      if (!res.ok) throw new ScryfallError(res.status, `Scryfall returned HTTP ${res.status}`);
+      return res.json();
+    });
+    for (const c of body.data ?? []) {
+      out.set(c.id, { usd: num(c.prices?.usd), usdFoil: num(c.prices?.usd_foil), usdEtched: num(c.prices?.usd_etched) });
+    }
+  }
+  return out;
+}

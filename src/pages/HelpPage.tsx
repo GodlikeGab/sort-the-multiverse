@@ -19,7 +19,14 @@ export default function HelpPage() {
       </ul>
       <p className="muted small">Creating the project downloads every matching card. Keep the app open until it finishes.</p>
 
-      <h2>2. Swipe</h2>
+      <h2>2. Two ways to swipe</h2>
+      <ul>
+        <li><strong>In order.</strong> Every card of the round, grouped by card type and A–Z (or the order you chose).</li>
+        <li><strong>Daily shuffle.</strong> A batch of 100 random cards you have not decided yet. The header shows the batch (37/100) and the project overall. Close the app and the same batch resumes; when it is done you can deal another, or stop.</li>
+        <li><strong>Shared progress.</strong> A card decided in either mode is done in both and never comes back.</li>
+      </ul>
+
+      <h2>Swipe directions</h2>
       <table>
         <thead><tr><th>Decision</th><th>Swipe</th><th>Keyboard</th></tr></thead>
         <tbody>
@@ -53,13 +60,20 @@ export default function HelpPage() {
       <ul>
         <li><strong>Target.</strong> A deck is 100 cards, so you can keep at most 99 besides the commander.</li>
         <li><strong>Basic lands</strong> are not tracked here. Whatever slots your kept cards leave open are for basics, which you add in ManaBox. The summary tells you how many slots are left.</li>
-        <li><strong>Kept cards.</strong> Counts by type, lands kept, mana curve and average mana value.</li>
+        <li><strong>Kept cards.</strong> How many cards you kept, lands kept, and counts by card type.</li>
         <li><strong>Deck ready</strong> appears when a finished round's kept cards fit in the deck. You can still start another round to trim further.</li>
       </ul>
 
-      <h2>5. Export</h2>
+      <h2>5. Pick printings</h2>
       <ul>
-        <li><strong>Export to ManaBox</strong> downloads a .txt with one card per line under headers such as // COMMANDER and // CREATURES. Basic lands are not included; add them in ManaBox.</li>
+        <li><strong>When the deck is ready</strong>, <em>Pick printings</em> shows every paper printing of each card: arts, variants and treatments such as borderless, showcase or foil-only. Tap the one you want; the next card follows.</li>
+        <li><strong>Foil.</strong> Where a printing exists in regular and foil, tick “I'll buy this one foil”.</li>
+        <li><strong>Price.</strong> Once every card has a printing, the Deck tab shows the deck's total in USD for exactly those printings, with each card's price. Prices never appear while swiping.</li>
+      </ul>
+
+      <h2>6. Export</h2>
+      <ul>
+        <li><strong>Export to ManaBox</strong> downloads a .txt with one card per line under headers such as // COMMANDER and // CREATURES. Basic lands are not included; add them in ManaBox. Cards with a chosen printing carry its set code and collector number, e.g. 1 Sol Ring (TRC) 499.</li>
         <li><strong>Copy</strong> puts the same text on the clipboard.</li>
       </ul>
 

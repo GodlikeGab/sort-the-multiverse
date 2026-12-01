@@ -584,3 +584,57 @@ html { overscroll-behavior-y: contain; }
   font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .new-pill { color: var(--accent); font-weight: 650; }
+
+/* ---------- hub home ---------- */
+.hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 760px) { .hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hub-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 150px; padding: 16px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: #000; color: var(--text);
+}
+.hub-tile:active { background: #0e0e0e; }
+.hub-tile .tile-icon { width: 34px; height: 34px; margin-bottom: auto; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hub-tile .tile-title { font-size: 1.15rem; font-weight: 700; }
+.hub-tile .tile-sub { font-size: 0.82rem; color: var(--text-dim); line-height: 1.3; }
+.hub-tile.off { opacity: 0.4; }
+.hub-tile.off .tile-icon { stroke: var(--text-faint); }
+
+/* ---------- daily shuffle ---------- */
+.shuffle-btn { border-color: var(--accent); color: var(--accent); }
+.batch-done { border: 0; display: flex; flex-direction: column; align-items: center; }
+.batch-done .btn { min-width: 220px; }
+
+/* ---------- printing picker ---------- */
+.pick-nav { display: flex; align-items: center; gap: 10px; }
+.pick-nav .btn { width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem; }
+.pick-title { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: center; }
+.pick-title strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+.print-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .print-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .print-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.print-tile {
+  position: relative; display: flex; flex-direction: column; gap: 3px; padding: 6px; text-align: left; cursor: pointer;
+  border: 2px solid transparent; border-radius: 12px; background: #0b0b0b; color: var(--text);
+}
+.print-tile img, .print-tile .fallback { width: 100%; aspect-ratio: var(--card-ratio); object-fit: cover; border-radius: 4.75% / 3.4%; background: var(--bg-elev-2); }
+.print-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #000); }
+.print-set { font-size: 0.82rem; font-weight: 650; margin-top: 4px; }
+.print-meta { font-size: 0.74rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.print-labels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.print-labels span { font-size: 0.68rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); }
+.print-check {
+  position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--accent); color: #000; font-weight: 800;
+}
+.price-total { font-size: 2rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.deck-rows { display: flex; flex-direction: column; }
+.deck-row { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.deck-row:first-child { border-top: 0; }
+.deck-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.deck-row-main img, .deck-row-main .thumb-empty { width: 42px; aspect-ratio: var(--card-ratio); border-radius: 3px; object-fit: cover; flex: none; background: var(--bg-elev-2); }
+.deck-row-text { display: flex; flex-direction: column; min-width: 0; }
+.deck-row-text .name { font-weight: 600; overflow-wrap: anywhere; }
+.deck-row-price { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* The hub name stays visible on phones (it used to be hidden when it was long). */
+@media (max-width: 520px) { .brand span { display: inline; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; } }
