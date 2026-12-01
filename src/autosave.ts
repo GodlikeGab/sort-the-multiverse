@@ -13,7 +13,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import {
-  buildSnapshot, countProjects, getLocalSnapshot, listLocalSnapshots, putLocalSnapshots,
+  buildSnapshot, countProjects, getLocalSnapshot, hasData, listLocalSnapshots, putLocalSnapshots,
   restoreSnapshot, setChangeListener, type Snapshot,
 } from './store';
 
@@ -178,7 +178,7 @@ export function backupNow(): Promise<void> {
       const reviewed = snap.rc.reduce((n, r) => n + (r[4] ? 1 : 0), 0);
       const meta = { savedAt: snap.savedAt, projects: snap.projects.length, reviewed, data: packed };
       // 1. On the device: the latest snapshot plus one per day.
-      if (snap.projects.length) {
+      if (hasData(snap)) {
         const recs = [{ id: 'latest', ...meta }, { id: `day:${snap.savedAt.slice(0, 10)}`, ...meta }];
         // A project disappeared since the last snapshot: keep that one aside, in case it was a mistake.
         const prev = await getLocalSnapshot('latest');
@@ -190,7 +190,7 @@ export function backupNow(): Promise<void> {
       // 2. Off the device, if connected. An empty app never overwrites a backup.
       const cfg = cloudConfig();
       let cloudDone = !cfg;
-      if (cfg && snap.projects.length && !status.conflict) {
+      if (cfg && hasData(snap) && !status.conflict) {
         if (!navigator.onLine) throw new Error('Offline. The backup will upload when you are back online.');
         await uploadTo(cfg, packed, snap.savedAt);
         ls.set('stm.lastCloud', snap.savedAt);
@@ -298,7 +298,7 @@ export function disconnectCloud() {
  */
 export async function preserveCurrent() {
   const snap = await buildSnapshot(deviceId());
-  if (!snap.projects.length) return;
+  if (!hasData(snap)) return;
   const reviewed = snap.rc.reduce((n, r) => n + (r[4] ? 1 : 0), 0);
   await putLocalSnapshots([{
     id: `safety:${snap.savedAt}`, savedAt: snap.savedAt, projects: snap.projects.length, reviewed,

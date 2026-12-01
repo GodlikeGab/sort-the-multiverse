@@ -17,7 +17,7 @@ export interface Section {
 
 export const SECTIONS: Section[] = [
   { id: 'magic', title: 'Magic', subtitle: 'Sort the Multiverse', path: '/magic', ready: true },
-  { id: 'games', title: 'Games', subtitle: 'Library, wishlist and news', path: '/games', ready: false },
-  { id: 'health', title: 'Health', subtitle: 'Lifts, runs and routine', path: '/health', ready: false },
-  { id: 'sports', title: 'Sports', subtitle: 'Sharks, Bears, Raptors', path: '/sports', ready: false },
+  { id: 'games', title: 'Games', subtitle: 'Library, wishlist and news', path: '/games', ready: true },
+  { id: 'health', title: 'Health', subtitle: 'Lifts, runs and routine', path: '/health', ready: true },
+  { id: 'sports', title: 'Sports', subtitle: 'Sharks, Bears, Raptors', path: '/sports', ready: true },
 ];

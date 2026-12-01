@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { initAutosave } from './autosave';
+import { initGames } from './games/data';
 import { initNewCards } from './newcards';
+import { initSports } from './sports/data';
 import { initViewport } from './viewport';
 import './styles.css';
 
@@ -15,6 +17,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 initViewport();
 initAutosave();
 initNewCards();
+initGames();
+initSports();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

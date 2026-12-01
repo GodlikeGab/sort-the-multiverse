@@ -1,8 +1,15 @@
 # Hub (working title) — starting with Sort the Multiverse
 
-A personal, phone-first hub for four interests: **Magic**, **games**, **health** and **sports**.
-The sections are built one at a time; Magic (Sort the Multiverse, below) is the first. The
-app's name lives in one place, `app.config.json`, and can be changed there.
+A personal, phone-first hub for four interests, each a section with a tile on the home screen:
+
+- **Magic**: Sort the Multiverse, the Commander deck-building swiper (below).
+- **Games**: library, wishlist with hype, release calendar, news for followed games, setup list.
+- **Health**: weight training with automatic progression, a run tracker, a daily routine.
+- **Sports**: Sharks, Bears and Raptors schedules, scores and news, plus league news.
+
+There is no server: everything is saved on the phone, fresh data is fetched when the app
+opens, and the automatic backup (Data page) covers every section. The app's name is a
+placeholder in `app.config.json` and can be changed there.
 
 ## Sort the Multiverse (the Magic section)
 
@@ -214,6 +221,76 @@ Notes:
   apart, per the [API guidelines](https://scryfall.com/docs/api). Browsers set the
   `User-Agent` themselves; a web page is not allowed to change it.
 
+## Games
+
+- **Lists**: Playing, Backlog (never played, unfinished, replay), Wishlist (with a hype level
+  from 1 to 5) and Completed (with favourites). Each game records the platforms you own it on
+  (Steam, PS5, Switch 2). Tap a game to move it between lists or change anything.
+- **Adding games**: search uses [RAWG](https://rawg.io/apidocs) for covers, platforms and
+  release dates. It needs a free personal API key: create an account on RAWG, then paste the
+  key on the *Add a game* page. It is stored only on the phone. Without a key, games can be
+  added by hand.
+- **Calendar**: wishlisted games by release month; undated ones are listed as not dated yet.
+  Release dates of wishlisted RAWG games refresh once a day when the app opens.
+- **News**: turn on *Follow* for any game, and choose *Everything* or *Major news only*. The
+  feed shows official Steam announcements (for games with a Steam app id, filled in
+  automatically from RAWG) and press coverage from Bing News, from the last 45 days. It
+  refreshes when the app opens, at most every six hours per game.
+- **Setup**: a to-do list for your gaming setup, tagged Do, Buy or Someday.
+- **Stats**: completions per year, shown on the Completed tab once dates exist.
+
+News trade-offs: Steam and Bing do not let web pages read them directly, and this app has no
+server, so news goes through [Jina Reader](https://jina.ai/reader), a free public service that
+fetches a page and passes it on. It sees the game titles and Steam ids being looked up, and its
+free tier allows about 20 requests a minute, so the app spaces requests out (each followed
+game takes about 7 seconds the first time). "Major news only" drops Steam patch notes and
+headlines about patches, hotfixes, guides, deals and merchandise.
+
+Not built yet, as planned: linking Steam and PlayStation accounts (the data has room for it).
+
+## Health
+
+- **Training phase** banner at the top of Health (also on the home tile); tap it to change it.
+- **Workouts**: your 4-day split is loaded on first use (Mon, Tue, Wed, Thu). Start a day,
+  log weight × reps per set; the workout is saved as you go, so it survives closing the app.
+- **Progression**, applied automatically from the last session on the same machine:
+  hypertrophy lifts (2 × 10, then a set to failure) go up after 12+ reps on the last set;
+  strength lifts (2 × 5, then a set to form failure) go up after 8+. The next weight adds the
+  exercise's weight step (2.5 lb by default, 5 lb for barbell and plate-loaded lifts; editable).
+  The squat pyramid and bench 225 for max reps are logged and charted only.
+- **Machine tags**: tag a set's setup (e.g. "Smith machine"); suggestions and charts keep
+  each tag separate.
+- **Exercises**: edit types, steps, tags, which workouts use them and which are charted. The
+  **Library** searches the open [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
+  (about 870 exercises with pictures). **New → Read a machine label** reads the name and base
+  weight from a photo, in the browser ([Tesseract.js](https://tesseract.projectnaptha.com/)); the
+  first time it downloads its reader, about 15 MB.
+- **Progress**: a line chart per charted exercise of the best estimated one-rep max per
+  session (Epley: weight × (1 + reps ÷ 30)); max-reps lifts chart the reps.
+- **Run**: one Start/Stop button with time, distance (mi and km) and pace. Each run gets a
+  5K-equivalent time (Riegel's formula) so runs of any length compare, charted over time.
+  Limitation: phones pause web apps, and their GPS, when the screen locks or another app is
+  in front. The app keeps the screen awake while running, the time always comes from the
+  clock, a pause is bridged in a straight line (shorter than a winding route), and the run is
+  saved every few seconds so reopening the app resumes it.
+- **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
+  changes the steps. An optional food log keeps what you ate, by day, without targets.
+
+## Sports
+
+- **Teams**: San Jose Sharks, Chicago Bears, Toronto Raptors, each with the record, a live
+  score while a game is on (refreshed every minute while the app is open), the last result
+  and the next game.
+- **Team page**: the season schedule by month, results, and team news (videos left out).
+- **League news**: NHL, NFL and NBA, breaking and major news only (ESPN's headline news plus
+  stories about trades, injuries, signings and the like).
+- **Fantasy**: a placeholder for the 2027 Sleeper draft prep, to plan before next season.
+
+Data comes from ESPN's public JSON endpoints, which allow browser access, so nothing extra
+is needed. They are unofficial and undocumented, so a change on ESPN's side could break a
+view until it is updated. (The NHL's own API does not allow browser access, and ESPN's
+team-details address doesn't either, so team details are read from the schedule.)
+
 ## Development (Windows)
 
 Needs [Node.js](https://nodejs.org) 20 or newer.
@@ -228,7 +305,10 @@ to `dist`; `npm run preview` serves that build on port 4173.
 
 ```
 app.config.json   the app's name (fills the title and the install manifest)
-src/hub/          hub home screen and the list of sections
+src/hub/          hub home screen, sections list, shared storage (db.ts), news relay, line chart
+src/games/        Games section
+src/health/       Health section
+src/sports/       Sports section
 src/query.ts      search builder → Scryfall query
 src/scryfall.ts   Scryfall client (paging, rate limit)
 src/store.ts      all saved data (IndexedDB): projects, rounds, undo log, bad list, backup

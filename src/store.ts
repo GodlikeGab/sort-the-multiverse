@@ -82,17 +82,19 @@ interface LogRec {
   batch?: number; // entries sharing a batch id are undone together (written by the former Bulk tool)
 }
 
-const STORES = ['projects', 'cards', 'rc', 'log', 'bad'] as const;
+const STORES = ['projects', 'cards', 'rc', 'log', 'bad', 'items'] as const;
 const now = () => new Date().toISOString();
 const fail = (msg: string): never => { throw new Error(msg); };
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
-function getDb() {
+export function getDb() {
   dbPromise ??= (async () => {
-    // Version history: 1 = projects/cards/rc/log/bad, 2 = + snapshots (automatic local backups).
-    const db = await openDB('sort-the-multiverse', 2, {
+    // Version history: 1 = projects/cards/rc/log/bad, 2 = + snapshots (automatic local backups),
+    // 3 = + items (the Games, Health and Sports sections; see src/hub/db.ts).
+    const db = await openDB('sort-the-multiverse', 3, {
       upgrade(d, oldVersion) {
         if (oldVersion < 2) d.createObjectStore('snapshots', { keyPath: 'id' });
+        if (oldVersion < 3) d.createObjectStore('items', { keyPath: ['col', 'id'] }).createIndex('col', 'col');
         if (oldVersion >= 1) return;
         d.createObjectStore('projects', { keyPath: 'id', autoIncrement: true });
         d.createObjectStore('cards', { keyPath: 'id' });
@@ -331,6 +333,8 @@ export function download(name: string, text: string, type = 'application/json') 
 let changeListener: () => void = () => {};
 /** autosave.ts registers here to hear about every saved change. */
 export function setChangeListener(fn: () => void) { changeListener = fn; }
+/** Hub sections call this after saving, so the automatic backup follows. */
+export function notifyChange() { changeListener(); }
 
 const D_CODE: Record<string, string> = { keep: 'k', cut: 'c', maybe: 'm', bad: 'b' };
 const D_NAME: Record<string, Decision> = { k: 'keep', c: 'cut', m: 'maybe', b: 'bad' };
@@ -345,16 +349,26 @@ export interface Snapshot {
   rc: [number, number, string, number, string, string, string, string?][]; // pid, round, cardId, pos, decision, name, type, newAt
   log: [number, number, string, string, string, number, number][]; // pid, round, cardId, prev, decision, badAdded, batch
   bad: [string, string][]; // cardId, addedAt
+  /** Games, Health and Sports data (caches excluded). Absent in backups made before the hub. */
+  items?: HubItem[];
 }
+
+/** A record of a hub section (see src/hub/db.ts). Collections named "cache:…" are never backed up. */
+export interface HubItem { col: string; id: string; [key: string]: unknown }
+const isCache = (col: string) => col.startsWith('cache:');
+
+/** True when a snapshot holds anything worth keeping. */
+export const hasData = (snap: Snapshot) => snap.projects.length > 0 || (snap.items?.length ?? 0) > 0;
 
 export async function buildSnapshot(deviceId: string): Promise<Snapshot> {
   const db = await getDb();
-  const tx = db.transaction(['projects', 'rc', 'log', 'bad']);
-  const [projects, rc, log, bad] = await Promise.all([
+  const tx = db.transaction(['projects', 'rc', 'log', 'bad', 'items']);
+  const [projects, rc, log, bad, items] = await Promise.all([
     tx.objectStore('projects').getAll() as Promise<ProjectRec[]>,
     tx.objectStore('rc').getAll() as Promise<Rc[]>,
     tx.objectStore('log').getAll() as Promise<LogRec[]>,
     tx.objectStore('bad').getAll() as Promise<{ cardId: string; addedAt: string }[]>,
+    tx.objectStore('items').getAll() as Promise<HubItem[]>,
   ]);
   return {
     app: 'sort-the-multiverse', version: 2, deviceId, savedAt: now(),
@@ -366,6 +380,7 @@ export async function buildSnapshot(deviceId: string): Promise<Snapshot> {
     }),
     log: log.map((l) => [l.pid, l.round, l.cardId, l.prev ? D_CODE[l.prev] : '', D_CODE[l.d], l.badAdded ? 1 : 0, l.batch ?? 0]),
     bad: bad.map((b) => [b.cardId, b.addedAt]),
+    items: items.filter((i) => !isCache(i.col)),
   };
 }
 
@@ -391,6 +406,18 @@ export async function restoreSnapshot(snap: Snapshot, onProgress: (done: number,
   }
   for (const [cardId, addedAt] of snap.bad) void tx.objectStore('bad').put({ cardId, addedAt });
   await tx.done;
+  // Hub sections: replaced only when the backup has them (older backups do not).
+  if (Array.isArray(snap.items)) {
+    const itx = db.transaction('items', 'readwrite');
+    let cur = await itx.store.openCursor();
+    while (cur) {
+      if (!isCache((cur.value as HubItem).col)) void cur.delete();
+      cur = await cur.continue();
+    }
+    for (const i of snap.items) void itx.store.put(i);
+    await itx.done;
+    window.dispatchEvent(new Event('stm:hub'));
+  }
   roundCache.clear();
   badSet = null;
 
@@ -444,8 +471,11 @@ export async function listLocalSnapshots(): Promise<Omit<LocalSnapshot, 'data'>[
 export async function getLocalSnapshot(id: string) {
   return (await (await getDb()).get('snapshots', id)) as LocalSnapshot | undefined;
 }
+/** How many projects and hub records exist (caches excluded): zero means an empty app. */
 export async function countProjects() {
-  return (await getDb()).count('projects');
+  const db = await getDb();
+  const items = ((await db.getAll('items')) as HubItem[]).filter((i) => !isCache(i.col)).length;
+  return (await db.count('projects')) + items;
 }
 
 /**
@@ -984,7 +1014,10 @@ export const api = {
   async exportBackup() {
     const db = await getDb();
     const data: Record<string, unknown> = { app: 'sort-the-multiverse', version: 1, exportedAt: now() };
-    for (const s of STORES) data[s] = await db.getAll(s);
+    for (const s of STORES) {
+      const rows = await db.getAll(s);
+      data[s] = s === 'items' ? (rows as HubItem[]).filter((i) => !isCache(i.col)) : rows;
+    }
     download(`sort-the-multiverse-${now().slice(0, 10)}.json`, JSON.stringify(data));
     try { localStorage.setItem('stm.lastBackup', now()); } catch { /* ignore */ }
   },
@@ -998,12 +1031,15 @@ export const api = {
     const db = await getDb();
     const tx = db.transaction([...STORES], 'readwrite');
     for (const s of STORES) {
+      // A file made before the hub has no "items": leave the hub sections as they are.
+      if (!Array.isArray(data[s])) continue;
       void tx.objectStore(s).clear();
-      for (const rec of data[s] ?? []) void tx.objectStore(s).put(rec);
+      for (const rec of data[s]) void tx.objectStore(s).put(rec);
     }
     await tx.done;
     roundCache.clear();
     badSet = null;
+    window.dispatchEvent(new Event('stm:hub'));
     return { projects: data.projects.length as number };
   },
 
