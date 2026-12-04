@@ -80,7 +80,7 @@ export interface Project {
   /** Position in the owner's priority order (1 = first). */
   priority: number;
   /** The art shown for the project; null = the commander's default art. */
-  art: { image: string; label: string } | null;
+  art: { image: string; card?: string; label: string } | null;
   state: ProjectState | null;
 }
 
@@ -143,6 +143,20 @@ const FORMAT_NAMES: Record<string, string> = {
 };
 export const formatName = (f: string | null | undefined) =>
   !f ? 'No format' : FORMAT_NAMES[f] ?? f.charAt(0).toUpperCase() + f.slice(1);
+
+/**
+ * The picture for a project banner: the whole card of the chosen printing (or the
+ * commander's), never a crop. Choices made before this existed stored only the art
+ * crop; Scryfall serves every size of a printing under the same path, so the card
+ * image is found by swapping the size folder.
+ */
+export function projectCardImage(p: Project): string | null {
+  if (p.art) return p.art.card ?? p.art.image.replace('/art_crop/', '/large/');
+  return p.commander?.images.large ?? p.commander?.images.normal ?? null;
+}
+
+/** A small landscape picture of the project's art, for thumbnails. */
+export const projectThumb = (p: Project) => p.art?.image ?? p.commander?.images.artCrop ?? null;
 
 export const money = (n: number | null | undefined, sym = '$') =>
   n == null ? '—' : `${sym}${n.toFixed(2)}`;

@@ -789,3 +789,11 @@ details > summary::-webkit-details-marker { display: none; }
 .project .body { margin-top: 0; padding-top: 12px; }
 .project-art { height: auto; aspect-ratio: auto; max-height: none; min-height: 60px; background: #0b0b0b; }
 .project-art img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; }
+
+/* Banners: the whole card, never cropped; black around it where the shape differs. */
+.project .art { display: flex; justify-content: center; background: #050505; padding: 12px 0 0; }
+.project .art img { width: auto; max-width: 100%; height: auto; max-height: 420px; border-radius: 4.75% / 3.4%; }
+.project-art { display: flex; justify-content: center; padding: 12px 0; background: #050505; }
+.project-art img { width: auto; max-width: 100%; max-height: 75vh; border-radius: 4.75% / 3.4%; }
+/* The art picker shows whole cards too. */
+.art-tile img { aspect-ratio: var(--card-ratio); object-fit: cover; border-radius: 4.75% / 3.4%; }

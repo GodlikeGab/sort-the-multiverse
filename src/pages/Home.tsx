@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, formatName, type Project } from '../api';
+import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { useBackupStatus } from '../autosave';
 import { SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
@@ -18,7 +18,7 @@ function ago(iso: string | null) {
 
 function ProjectCard({ p }: { p: Project }) {
   const s = p.state;
-  const art = p.art?.image ?? p.commander?.images.artCrop;
+  const art = projectCardImage(p);
   const pct = s && s.total ? (s.reviewed / s.total) * 100 : 0;
   return (
     <article className="project">
@@ -106,7 +106,7 @@ function ReorderList({ projects, onChange }: { projects: Project[]; onChange: (p
   return (
     <div className="reorder-list">
       {projects.map((p, i) => {
-        const art = p.art?.image ?? p.commander?.images.artCrop;
+        const art = projectThumb(p);
         return (
           <div key={p.id} className="reorder-row">
             <span className="rank">{i + 1}</span>

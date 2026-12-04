@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, formatName, type Project, type RoundInfo, type SortKey } from '../api';
+import { api, formatName, projectCardImage, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
 import { DeckStats, ExportBox, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
@@ -97,7 +97,7 @@ export default function ProjectPage() {
 
   const s = p.state!;
   const pct = s.total ? (s.reviewed / s.total) * 100 : 0;
-  const projectArt = p.art?.image ?? p.commander?.images.artCrop ?? null;
+  const projectArt = projectCardImage(p);
 
   return (
     <main className="page" style={{ maxWidth: 860 }}>

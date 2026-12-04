@@ -28,7 +28,7 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
     return () => { alive = false; };
   }, [card]);
 
-  const pick = (art: { image: string; label: string } | null) =>
+  const pick = (art: { image: string; card?: string; label: string } | null) =>
     void api.setArt(project.id, art).then((p) => { onSaved(p); onClose(); });
 
   const find = async () => {
@@ -54,15 +54,15 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
         <div className="art-grid">
           {project.commander && (
             <button className={`art-tile ${!chosen ? 'on' : ''}`} onClick={() => pick(null)}>
-              {project.commander.images.artCrop ? <img src={project.commander.images.artCrop} alt="" /> : <span className="thumb-empty" />}
+              {project.commander.images.normal ? <img src={project.commander.images.normal} alt="" /> : <span className="thumb-empty" />}
               <span className="print-set">Default</span>
               <span className="print-meta">The commander's usual art</span>
             </button>
           )}
           {prints?.map((pr) => (
             <button key={pr.scryfallId} className={`art-tile ${chosen === pr.artCrop ? 'on' : ''}`}
-              onClick={() => pick({ image: pr.artCrop!, label: `${card?.name ?? ''} · ${pr.setName}` })}>
-              <img src={pr.artCrop!} alt={`${card?.name}, ${pr.setName}`} loading="lazy" />
+              onClick={() => pick({ image: pr.artCrop!, card: pr.image?.replace('/normal/', '/large/') ?? undefined, label: `${card?.name ?? ''} · ${pr.setName}` })}>
+              <img src={pr.image ?? pr.artCrop!} alt={`${card?.name}, ${pr.setName}`} loading="lazy" />
               <span className="print-set">{pr.setName}</span>
               <span className="print-meta">{pr.set.toUpperCase()} · #{pr.number}{pr.labels.length ? ` · ${pr.labels.join(', ')}` : ''}</span>
             </button>

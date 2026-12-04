@@ -61,7 +61,7 @@ interface ProjectRec {
   /** Position in the owner's priority order; projects without one follow, most recent first. */
   priority?: number;
   /** Chosen project art (an art crop from Scryfall); absent = the commander's default art. */
-  art?: { image: string; label: string } | null;
+  art?: { image: string; card?: string; label: string } | null;
   /** The printing picked for each card of the finished deck, by oracle id. */
   printings?: Record<string, PrintingPick>;
 }
@@ -1011,7 +1011,7 @@ export const api = {
   },
 
   /** Sets the art shown for a project, or null for the commander's default art. */
-  async setArt(id: number | string, art: { image: string; label: string } | null): Promise<Project> {
+  async setArt(id: number | string, art: { image: string; card?: string; label: string } | null): Promise<Project> {
     const p = await getRec(id);
     p.art = art;
     await (await getDb()).put('projects', p);
