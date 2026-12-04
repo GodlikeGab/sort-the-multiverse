@@ -6,6 +6,8 @@ import { HealthRoutine } from './health/Routine';
 import { HealthRun } from './health/Run';
 import { HealthProgress, HealthTrain, WorkoutPage } from './health/Train';
 import HubHome from './hub/HubHome';
+import { SectionLogo } from './hub/logos';
+import { SECTIONS, type Section } from './hub/sections';
 import BackupPage from './pages/BackupPage';
 import HelpPage from './pages/HelpPage';
 import Home from './pages/Home';
@@ -33,20 +35,20 @@ const SECTION_TABS: Record<string, [string, string][]> = {
 export default function App() {
   const section = useLocation().pathname.split('/')[1] ?? '';
   const tabs = SECTION_TABS[section];
+  const isSection = SECTIONS.some((s) => s.id === section);
   return (
     <div className="app">
-      <header className="topbar">
-        <Link to="/" className="brand">
-          <img src="./favicon.svg" alt="" />
-          <span>{app.name}</span>
-        </Link>
-        <nav className="nav">
-          <NavLink to="/data">Data</NavLink>
-        </nav>
-      </header>
-      {tabs && (
-        <nav className="section-tabs" aria-label="Section">
-          {tabs.map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}
+      {/* One bar per section: its logo (back to the hub), its tabs, and Data. The hub
+          home has its own banner instead (see HubHome). */}
+      {section && (
+        <nav className="section-bar" aria-label="Section">
+          <Link to="/" className="home-link" aria-label={`${app.name} home`}>
+            {isSection ? <SectionLogo id={section as Section['id']} size={30} /> : <img src="./favicon.svg" alt="" width={30} height={30} />}
+          </Link>
+          <div className="section-tabs">
+            {(tabs ?? []).map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}
+          </div>
+          <NavLink to="/data" className="data-link">Data</NavLink>
         </nav>
       )}
       <Routes>

@@ -41,24 +41,6 @@ h2 { font-size: 1.1rem; font-weight: 650; }
 
 /* ---------- layout ---------- */
 .app { min-height: 100%; display: flex; flex-direction: column; }
-.topbar {
-  position: sticky; top: 0; z-index: 20;
-  height: var(--nav-h);
-  display: flex; align-items: center; gap: 12px;
-  padding: 0 16px;
-  padding-top: env(safe-area-inset-top);
-  background: rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
-}
-.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--text); white-space: nowrap; }
-.brand img { width: 26px; height: 26px; }
-.brand span { font-size: 1rem; }
-.nav { margin-left: auto; display: flex; gap: 4px; }
-.nav a {
-  padding: 7px 12px; border-radius: 999px; color: var(--text-dim); font-weight: 550; font-size: 0.93rem;
-}
-.nav a.active { background: var(--bg-elev-2); color: var(--text); }
 .page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; flex: 1; }
 .page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .page-head .spacer { flex: 1; }
@@ -315,7 +297,6 @@ h2 { font-size: 1.1rem; font-weight: 650; }
 .cmd-chosen img { width: 64px; height: 46px; object-fit: cover; border-radius: 6px; }
 
 @media (max-width: 520px) {
-  .brand span { display: none; }
   .page { padding-top: 16px; }
 }
 
@@ -460,7 +441,6 @@ a.tab { text-decoration: none; }
 .card-meta { display: flex; justify-content: center; gap: 14px; min-height: 20px; font-size: 0.8rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .type-chip.bulk { border-style: dashed; color: var(--text); }
 .actions { margin-top: 6px; }
-@media (max-width: 520px) { .nav a { padding: 7px 9px; font-size: 0.86rem; } .topbar { padding-left: 12px; padding-right: 8px; } }
 
 /* deck stats: one hue for magnitude; text stays in text colours */
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
@@ -498,12 +478,10 @@ a.tab { text-decoration: none; }
 html { overscroll-behavior-y: contain; }
 
 /* ---------- fixes from a real iPhone ---------- */
-/* The bar's own height sits below the status bar instead of being squeezed under it. */
-.topbar { height: calc(var(--nav-h) + env(safe-area-inset-top)); }
 
 /* Swiping gets the whole screen: no navigation bar (the ‹ arrow leads back), and the
    real screen height, including the strip iPhone web apps otherwise leave unused. */
-.app:has(.swipe-page) .topbar { display: none; }
+.app:has(.swipe-page) .section-bar { display: none; }
 .swipe-page {
   height: var(--app-h, 100dvh);
   padding: calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
@@ -593,11 +571,11 @@ html { overscroll-behavior-y: contain; }
   border: 1px solid var(--line); border-radius: var(--radius); background: #000; color: var(--text);
 }
 .hub-tile:active { background: #0e0e0e; }
-.hub-tile .tile-icon { width: 34px; height: 34px; margin-bottom: auto; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hub-tile .tile-icon { width: 46px; height: 46px; margin-bottom: auto; }
 .hub-tile .tile-title { font-size: 1.15rem; font-weight: 700; }
 .hub-tile .tile-sub { font-size: 0.82rem; color: var(--text-dim); line-height: 1.3; }
 .hub-tile.off { opacity: 0.4; }
-.hub-tile.off .tile-icon { stroke: var(--text-faint); }
+.hub-tile.off .tile-icon { filter: grayscale(1); }
 
 /* ---------- daily shuffle ---------- */
 .shuffle-btn { border-color: var(--accent); color: var(--accent); }
@@ -636,22 +614,7 @@ html { overscroll-behavior-y: contain; }
 .deck-row-text .name { font-weight: 600; overflow-wrap: anywhere; }
 .deck-row-price { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
 
-/* The hub name stays visible on phones (it used to be hidden when it was long). */
-@media (max-width: 520px) { .brand span { display: inline; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; } }
 
-/* ---------- hub: section tabs under the top bar ---------- */
-.section-tabs {
-  position: sticky; top: calc(var(--nav-h) + env(safe-area-inset-top)); z-index: 19;
-  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-  padding: 8px 12px; background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
-}
-.section-tabs::-webkit-scrollbar { display: none; }
-.section-tabs a {
-  flex: none; padding: 8px 14px; min-height: 36px; display: inline-flex; align-items: center;
-  border-radius: 999px; color: var(--text-dim); font-weight: 600; font-size: 0.92rem;
-}
-.section-tabs a.active { background: color-mix(in srgb, var(--accent) 14%, #000); color: var(--accent); }
-.app:has(.swipe-page) .section-tabs { display: none; }
 .seg.wrap { flex-wrap: wrap; border-radius: 16px; }
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
@@ -797,3 +760,64 @@ details > summary::-webkit-details-marker { display: none; }
 .project-art img { width: auto; max-width: 100%; max-height: 75vh; border-radius: 4.75% / 3.4%; }
 /* The art picker shows whole cards too. */
 .art-tile img { aspect-ratio: var(--card-ratio); object-fit: cover; border-radius: 4.75% / 3.4%; }
+
+/* ---------- daily goal ---------- */
+.goal-pill { padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; border: 1px solid var(--line); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.goal-pill.done { border-color: var(--keep); color: var(--keep); background: color-mix(in srgb, var(--keep) 14%, #000); }
+.daily { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.daily-days { display: flex; gap: 6px; }
+.daily-day { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.daily-day .dot {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #2a2a2a; display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 800; color: #000;
+}
+.daily-day.today .dot { border-color: var(--accent); }
+.daily-day.done .dot { background: var(--keep); border-color: var(--keep); box-shadow: 0 0 10px color-mix(in srgb, var(--keep) 45%, transparent); }
+.daily-day .wd { font-size: 0.62rem; color: var(--text-faint); text-transform: uppercase; }
+.daily-day.today .wd { color: var(--accent); }
+.daily-today { font-size: 0.86rem; font-weight: 650; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.daily-today.done { color: var(--keep); }
+.celebrate {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: rgba(0, 0, 0, 0.78); text-align: center; padding: 24px; animation: fade 0.2s ease-out;
+}
+.celebrate strong { font-size: 1.6rem; }
+.celebrate-ring {
+  width: 130px; height: 130px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 5px solid var(--keep); background: color-mix(in srgb, var(--keep) 16%, #000);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--keep) 55%, transparent); animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.celebrate-ring span { font-size: 4.2rem; font-weight: 900; color: var(--keep); line-height: 1; }
+@keyframes pop { from { transform: scale(0.3); opacity: 0; } }
+
+/* ---------- top of the screen ---------- */
+/* Nothing is ever drawn under the phone's status bar: a solid black strip covers it,
+   so text scrolling up never shows through it half hidden. */
+.app::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #000; z-index: 40;
+}
+/* One bar per section: its logo (back to the hub), its tabs, and Data. Solid black,
+   no see-through blur. */
+.section-bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+  background: #000; border-bottom: 1px solid var(--line);
+}
+.section-bar .home-link { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+.section-bar .home-link:active { background: #111; }
+.section-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.section-tabs::-webkit-scrollbar { display: none; }
+.section-bar a:not(.home-link) {
+  flex: none; padding: 8px 12px; min-height: 38px; display: inline-flex; align-items: center;
+  border-radius: 999px; color: var(--text-dim); font-weight: 600; font-size: 0.92rem; white-space: nowrap;
+}
+.section-bar a.active:not(.home-link) { background: color-mix(in srgb, var(--accent) 14%, #000); color: var(--accent); }
+.section-bar .data-link { margin-left: auto; border: 1px solid var(--line); }
+@media (max-width: 400px) { .section-bar a:not(.home-link) { padding: 8px 10px; font-size: 0.88rem; } }
+
+/* The hub's home: a banner with the app's logo and name, Data on the right. */
+.hub-page { padding-top: calc(16px + env(safe-area-inset-top)); }
+.hub-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.hub-banner h1 { font-size: 1.6rem; margin: 0; }
+.hub-banner .spacer { flex: 1; }

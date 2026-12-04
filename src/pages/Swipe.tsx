@@ -25,6 +25,8 @@ function applyLocal(s: ProjectState, card: Card, from: Decision | null, to: Deci
   if (from) n[from]--;
   else {
     if (inBatch && n.session) n.session = { ...n.session, done: Math.min(n.session.size, n.session.done + 1) };
+    const today = n.today.n + 1;
+    n.today = { ...n.today, n: today, done: n.today.done || today >= n.today.goal };
     n.remaining--;
     n.reviewed++;
     if (card.isNew) n.newCount = Math.max(0, n.newCount - 1);
@@ -90,6 +92,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const [listVersion, setListVersion] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const times = useRef<number[]>([]); // when each swipe of this session happened
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -143,6 +146,12 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
 
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;
+    // The card that reaches today's goal gets a moment of celebration.
+    if (!from && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
+      setCelebrate(true);
+      try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
+      window.setTimeout(() => setCelebrate(false), 2600);
+    }
     setSt((s) => s && applyLocal(s, card, from, d, shuffle && !from));
     done.current.add(card.id);
     if (!from) times.current.push(Date.now());
@@ -161,7 +170,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         settle(r.state);
       }).catch(() => {});
     }
-  }, [phase, pid, cat, queue.length, run, settle, shuffle]);
+  }, [phase, pid, cat, queue.length, run, settle, shuffle, st]);
 
   const undo = useCallback(() => {
     run(async () => {
@@ -247,6 +256,9 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {batch
           ? <span className="round-pill">Shuffle {batch.done}/{batch.size}</span>
           : <span className="round-pill">Round {st.round}</span>}
+        <span className={`goal-pill ${st.today.done ? 'done' : ''}`} title="Daily goal">
+          {st.today.done ? '✓ Today' : `Today ${st.today.n}/${st.today.goal}`}
+        </span>
       </div>
       <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
       <div className="stats">
@@ -321,6 +333,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         <div className="stage">
           <div className="empty batch-done">
             <h2>Batch done</h2>
+            {st.today.done && <div className="daily-today done" style={{ fontSize: '1.05rem' }}>✓ Daily goal done</div>}
             <p>{batch ? `${batch.done} of ${batch.size}` : 'All'} cards in this batch are decided. {st.remaining.toLocaleString()} left in round {st.round}.</p>
             <div className="stack" style={{ gap: 10, alignItems: 'center' }}>
               <button className="btn primary" onClick={deal}>Deal another {Math.min(BATCH, st.remaining)}</button>
@@ -398,6 +411,13 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {' '}<span className="kbd">Z</span>undo <span className="kbd">F</span>flip <span className="kbd">I</span>details
       </div>
       {info && <CardModal card={info} onClose={() => setInfo(null)} />}
+      {celebrate && (
+        <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>
+          <div className="celebrate-ring"><span>✓</span></div>
+          <strong>Daily goal done</strong>
+          <span className="muted">{st.today.goal} cards today. Keep going or call it a day.</span>
+        </div>
+      )}
     </main>
   );
 }

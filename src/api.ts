@@ -52,6 +52,10 @@ export interface ProjectState {
   deckFromPool: boolean;
   /** The daily-shuffle batch of the current round: how many of its cards are decided. */
   session: { done: number; size: number } | null;
+  /** Today's goal: new decisions made today (any mode) out of the daily target. */
+  today: { n: number; goal: number; done: boolean };
+  /** The last 7 days, oldest first: whether the daily goal was met. */
+  week: { date: string; done: boolean }[];
   /** Cards added by a new-card check that are still waiting for a decision. */
   newCount: number;
   /** Per card type this round: cards to review and how many are decided. */

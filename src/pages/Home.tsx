@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { useBackupStatus } from '../autosave';
-import { SwipeButtons } from '../components/Shared';
+import { DailyStrip, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from './BackupPage';
 
@@ -42,6 +42,7 @@ function ProjectCard({ p }: { p: Project }) {
             </div>
             <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
           </div>
+          <DailyStrip s={s} />
           <div className="pile-counts">
             <span style={{ color: 'var(--keep)' }}>{s.keep.toLocaleString()} kept</span>
             {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}

@@ -29,6 +29,9 @@ const ALL_BASICS = [
 const DECISIONS: Decision[] = ['keep', 'cut', 'maybe', 'bad'];
 /** Every deck is exactly 100 cards. Basic lands are added outside the app, in whatever slots are left. */
 const DECK_SIZE = 100;
+/** The daily goal: this many new decisions in a day (one shuffle batch). */
+export const DAILY_GOAL = 100;
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 interface RoundMeta {
   number: number;
@@ -58,6 +61,10 @@ interface ProjectRec {
   lastAdded?: { at: string; count: number; names: string[] } | null;
   /** The daily-shuffle batch: random undecided cards dealt from the current round. */
   session?: { round: number; ids: string[]; startedAt: string } | null;
+  /** New decisions made on one day (the latest day with any). */
+  daily?: { date: string; n: number } | null;
+  /** Days (local dates) on which the daily goal was met. */
+  goalDays?: string[];
   /** Position in the owner's priority order; projects without one follow, most recent first. */
   priority?: number;
   /** Chosen project art (an art crop from Scryfall); absent = the commander's default art. */
@@ -187,6 +194,26 @@ function counts(p: ProjectRec, items: Rc[], bad: Set<string>) {
   return c;
 }
 
+/** Today's count and the last 7 days of the daily goal. */
+function dailyState(p: ProjectRec): Pick<ProjectState, 'today' | 'week'> {
+  const day = localDay();
+  const n = p.daily?.date === day ? p.daily.n : 0;
+  const met = new Set(p.goalDays ?? []);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = localDay(new Date(Date.now() - (6 - i) * 86400_000));
+    return { date: d, done: met.has(d) };
+  });
+  return { today: { n, goal: DAILY_GOAL, done: met.has(day) || n >= DAILY_GOAL }, week };
+}
+
+/** Counts a new decision (or takes one back) toward today's goal. */
+function countToday(p: ProjectRec, delta: number) {
+  const day = localDay();
+  const n = Math.max(0, (p.daily?.date === day ? p.daily.n : 0) + delta);
+  p.daily = { date: day, n };
+  if (n >= DAILY_GOAL && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-120);
+}
+
 /** Everything the UI shows about where a project stands. */
 function computeState(p: ProjectRec, items: Rc[], bad: Set<string>): ProjectState {
   const c = counts(p, items, bad);
@@ -228,6 +255,7 @@ function computeState(p: ProjectRec, items: Rc[], bad: Set<string>): ProjectStat
     deckFromPool: freshFit,
     newCount,
     session,
+    ...dailyState(p),
     byType,
   };
 }
@@ -718,6 +746,7 @@ export const api = {
     const badAdded = decision === 'bad' && !bad.has(cardId);
     rc.d = decision;
     if (badAdded) bad.add(cardId);
+    if (prev === null) countToday(p, 1); // a card decided for the first time
     p.lastActivityAt = now();
     p.state = computeState(p, mem.items, bad);
     try {
@@ -763,6 +792,7 @@ export const api = {
         bad.delete(rec.cardId);
         void tx.objectStore('bad').delete(rec.cardId);
       }
+      if (rec.prev === null) countToday(p, -1);
       count++;
       if (!last.batch) break;
       c = await c.continue();

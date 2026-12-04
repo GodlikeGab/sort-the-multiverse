@@ -83,6 +83,29 @@ export function CardList({ projectId, round, list, action, version = 0, search =
 }
 
 /**
+ * The daily goal: a check for each of the last 7 days it was met, and today's
+ * progress. Days without one are simply empty (no streak counter).
+ */
+export function DailyStrip({ s }: { s: ProjectState }) {
+  const letter = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' });
+  return (
+    <div className="daily">
+      <div className="daily-days" aria-label={`Daily goal met on ${s.week.filter((w) => w.done).length} of the last 7 days`}>
+        {s.week.map((w, i) => (
+          <span key={w.date} className={`daily-day ${w.done ? 'done' : ''} ${i === 6 ? 'today' : ''}`}>
+            <span className="dot">{w.done ? '✓' : ''}</span>
+            <span className="wd">{letter(w.date)}</span>
+          </span>
+        ))}
+      </div>
+      <span className={`daily-today ${s.today.done ? 'done' : ''}`}>
+        {s.today.done ? '✓ Daily goal done' : `Today ${s.today.n}/${s.today.goal}`}
+      </span>
+    </div>
+  );
+}
+
+/**
  * The ways into swiping: in order, or a daily shuffle batch (resumed if one is
  * in progress). Once the round has no cards left to review, one button leads on.
  */

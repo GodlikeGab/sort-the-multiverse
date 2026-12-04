@@ -11,6 +11,11 @@ There is no server: everything is saved on the phone, fresh data is fetched when
 opens, and the automatic backup (Data page) covers every section. The app's name is a
 placeholder in `app.config.json` and can be changed there.
 
+Each section has its own logo (Magic uses the app logo: two cards; Games a controller; Health a
+dumbbell and plate; Sports a basketball and football) and one bar at the top: the logo (tap it
+to go back to the hub), the section's tabs, and Data. The hub's home screen has a banner with
+the app's name and Data instead.
+
 ## Sort the Multiverse (the Magic section)
 
 A Magic: The Gathering deck-building swiper for your phone. Build a Scryfall search, then
@@ -75,7 +80,11 @@ big pools (every card in a commander's colors) take a minute or two.
   you chose).
 - **Daily shuffle**: a batch of 100 random cards you have not decided yet. The header shows the
   batch progress (37/100) and the project overall. Closing the app resumes the same batch;
-  when it is done you can deal another, or stop. No streaks.
+  when it is done you can deal another, or stop.
+- **Daily goal**: 100 new decisions a day per project (one shuffle batch, though cards decided
+  in order count too). The 100th card brings up a big green check, and the project card and
+  page show the last 7 days as dots, ticked on the days the goal was met. A missed day is just
+  an empty dot: no streak counter, no reminders.
 
 A card decided in either mode is done in both, so nothing is ever shown twice.
 
@@ -154,7 +163,7 @@ text import documents. Foil is not marked in the file; ManaBox does not document
 - **Re-sort** the cards still to review at any time (for example card type in round 1, mana
   value in round 2). Cards already decided are untouched.
 - **New project from this search** opens the builder pre-filled with the project's settings.
-- **Help** in the top bar is the same guide inside the app.
+- **Help** in the section bar is the same guide inside the app.
 
 ### New cards join automatically
 
