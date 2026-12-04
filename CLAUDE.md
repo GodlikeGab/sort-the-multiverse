@@ -1,3 +1,7 @@
+## How to work on this repo (owner instruction, December 2026)
+
+Make every change the owner asks for directly on `main`: no new branches, no asking which branch to use. When a change is done and tested, commit it, push `main` and publish it (`npm run deploy`) right away, without asking first.
+
 ## History: first version of Sort the Multiverse (April 2026, built in a regular Claude chat, before this repo)
 
 Purpose: Tinder-style sorter for building a Commander deck (Lumra, Bellow of the Woods) by reviewing every card in the color identity, one card at a time, voting Yes / Maybe / No.
