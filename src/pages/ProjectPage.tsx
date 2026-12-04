@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, formatName, type Project, type RoundInfo, type SortKey } from '../api';
+import { ArtPicker } from '../components/ArtPicker';
 import { DeckStats, ExportBox, SwipeButtons, targetMessage } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from './BackupPage';
@@ -14,6 +15,7 @@ export default function ProjectPage() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
+  const [pickingArt, setPickingArt] = useState(false);
 
   const load = useCallback(() => {
     api.project(pid).then((proj) => {
@@ -96,10 +98,16 @@ export default function ProjectPage() {
   const s = p.state!;
   const msg = targetMessage(s);
   const pct = s.total ? (s.reviewed / s.total) * 100 : 0;
+  const projectArt = p.art?.image ?? p.commander?.images.artCrop ?? null;
 
   return (
     <main className="page" style={{ maxWidth: 860 }}>
       {head}
+
+      <div className="project-art" style={projectArt ? { backgroundImage: `url(${projectArt})` } : undefined}>
+        <button className="btn sm" onClick={() => setPickingArt(true)}>Change art</button>
+      </div>
+      {pickingArt && <ArtPicker project={p} onSaved={setP} onClose={() => setPickingArt(false)} />}
 
       <div className="panel stack">
         <div className="row" style={{ justifyContent: 'space-between' }}>

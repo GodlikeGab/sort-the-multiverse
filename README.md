@@ -155,6 +155,11 @@ text import documents. Foil is not marked in the file; ManaBox does not document
 
 ### Managing a project
 
+- **Priority order**: *Reorder* on the projects list puts projects in the order you want to
+  work on them (new projects go to the end). Working on a project never moves it, and the first
+  one is shown on the home screen.
+- **Project art**: *Change art* on the project page picks any printing of the commander, or of
+  any other card by name, as the project's picture.
 - **Rename** it with the ✎ next to its name.
 - **Re-sort** the cards still to review at any time (for example card type in round 1, mana
   value in round 2). Cards already decided are untouched.

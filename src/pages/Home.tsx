@@ -18,7 +18,7 @@ function ago(iso: string | null) {
 
 function ProjectCard({ p }: { p: Project }) {
   const s = p.state;
-  const art = p.commander?.images.artCrop;
+  const art = p.art?.image ?? p.commander?.images.artCrop;
   const pct = s && s.total ? (s.reviewed / s.total) * 100 : 0;
   return (
     <article className="project">
@@ -95,9 +95,38 @@ export function BackupLine({ projects }: { projects: Project[] }) {
   );
 }
 
+/** Priority order: move projects up and down; saved on every move. */
+function ReorderList({ projects, onChange }: { projects: Project[]; onChange: (ps: Project[]) => void }) {
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= projects.length) return;
+    const next = [...projects];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+    void api.setPriorities(next.map((p) => p.id));
+  };
+  return (
+    <div className="reorder-list">
+      {projects.map((p, i) => {
+        const art = p.art?.image ?? p.commander?.images.artCrop;
+        return (
+          <div key={p.id} className="reorder-row">
+            <span className="rank">{i + 1}</span>
+            {art ? <img src={art} alt="" /> : <span className="thumb-empty" />}
+            <span className="reorder-name">{p.name}</span>
+            <button className="btn sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${p.name} up`}>↑</button>
+            <button className="btn sm" onClick={() => move(i, 1)} disabled={i === projects.length - 1} aria-label={`Move ${p.name} down`}>↓</button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Home() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
 
   useEffect(() => {
     let timer = 0;
@@ -116,7 +145,10 @@ export default function Home() {
       <div className="page-head">
         <h1>Projects</h1>
         <span className="spacer" />
-        <Link className="btn primary" to="/magic/new">＋ New project</Link>
+        {(projects?.length ?? 0) > 1 && (
+          <button className={`btn ${reordering ? 'primary' : ''}`} onClick={() => setReordering((r) => !r)}>{reordering ? 'Done' : 'Reorder'}</button>
+        )}
+        {!reordering && <Link className="btn primary" to="/magic/new">＋ New project</Link>}
       </div>
       {error && <p className="error">Can't reach the server: {error}</p>}
       {!projects && !error && <div className="spinner" />}
@@ -128,7 +160,11 @@ export default function Home() {
         </div>
       )}
       {!!projects?.length && <BackupLine projects={projects} />}
-      {!!projects?.length && <div className="projects">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>}
+      {reordering && projects && <>
+        <p className="small muted" style={{ marginTop: 0 }}>Put your projects in the order you want to work on them. The first one is also shown on the home screen.</p>
+        <ReorderList projects={projects} onChange={setProjects} />
+      </>}
+      {!reordering && !!projects?.length && <div className="projects">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>}
     </main>
   );
 }

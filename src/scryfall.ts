@@ -211,6 +211,7 @@ export interface Printing {
   number: string; // collector number
   released: string;
   image: string | null;
+  artCrop: string | null; // the illustration alone, for project art
   labels: string[]; // treatments: Borderless, Showcase, Foil only, …
   finishes: string[]; // nonfoil, foil, etched
 }
@@ -259,7 +260,7 @@ export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
       const img = c.image_uris ?? c.card_faces?.[0]?.image_uris ?? {};
       out.push({
         scryfallId: c.id, set: c.set, setName: c.set_name, number: c.collector_number, released: c.released_at,
-        image: img.normal ?? img.small ?? null, labels: treatmentLabels(c), finishes: c.finishes ?? [],
+        image: img.normal ?? img.small ?? null, artCrop: img.art_crop ?? null, labels: treatmentLabels(c), finishes: c.finishes ?? [],
       });
     }
     url = page.next;
@@ -291,4 +292,15 @@ export async function fetchPricesById(ids: string[]): Promise<Map<string, { usd:
     }
   }
   return out;
+}
+
+/** The card Scryfall finds for a (possibly approximate) name, for choosing project art. */
+export async function namedCard(name: string): Promise<{ oracleId: string; name: string } | null> {
+  try {
+    const c = await getJson(`${BASE}/cards/named?fuzzy=${encodeURIComponent(name)}`);
+    const oracleId = c.oracle_id ?? c.card_faces?.[0]?.oracle_id;
+    return oracleId ? { oracleId, name: c.name } : null;
+  } catch {
+    return null;
+  }
 }

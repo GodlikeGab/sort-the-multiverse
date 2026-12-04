@@ -756,3 +756,22 @@ details > summary::-webkit-details-marker { display: none; }
 .live-box.big { font-size: 1.15rem; margin-bottom: 8px; }
 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cut); animation: pulse 1.4s infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
+
+/* ---------- Magic: project priority and art ---------- */
+.reorder-list { display: flex; flex-direction: column; gap: 8px; }
+.reorder-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.reorder-row .rank { width: 24px; text-align: center; font-weight: 800; font-size: 1.1rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.reorder-row img, .reorder-row .thumb-empty { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; background: var(--bg-elev-2); }
+.reorder-name { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.reorder-row .btn { width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.project-art {
+  position: relative; height: 150px; border-radius: var(--radius); margin-bottom: 12px; overflow: hidden;
+  background: linear-gradient(135deg, #141414, #060606) center/cover no-repeat; border: 1px solid var(--line);
+}
+.project-art .btn { position: absolute; right: 10px; bottom: 10px; background: rgba(0, 0, 0, 0.75); }
+.art-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .art-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.art-tile { display: flex; flex-direction: column; gap: 4px; padding: 5px; border: 2px solid transparent; border-radius: 12px; background: #0b0b0b; color: var(--text); text-align: left; cursor: pointer; }
+.art-tile img, .art-tile .thumb-empty { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--bg-elev-2); }
+.art-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #000); }
+.art-tile .print-meta { font-size: 0.72rem; }

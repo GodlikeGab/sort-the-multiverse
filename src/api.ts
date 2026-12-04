@@ -76,6 +76,10 @@ export interface Project {
   scannedAt: string | null;
   /** The most recent batch of cards a check added. */
   lastAdded: { at: string; count: number; names: string[] } | null;
+  /** Position in the owner's priority order (1 = first). */
+  priority: number;
+  /** The art shown for the project; null = the commander's default art. */
+  art: { image: string; label: string } | null;
   state: ProjectState | null;
 }
 

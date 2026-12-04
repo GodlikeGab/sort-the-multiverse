@@ -79,6 +79,8 @@ export default function HelpPage() {
 
       <h2>Managing projects</h2>
       <ul>
+        <li><strong>Priority order.</strong> Reorder on the projects list sets the order you work in; new projects go to the end, and the first one shows on the home screen.</li>
+        <li><strong>Project art.</strong> Change art on the project page picks any printing of the commander, or of another card by name.</li>
         <li><strong>Rename</strong> with the ✎ next to the project name.</li>
         <li><strong>Re-sort</strong> the cards still to review from the project page.</li>
         <li><strong>New project from this search</strong> opens the builder pre-filled, to tweak the search. A project's own search cannot be changed once created.</li>

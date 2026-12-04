@@ -58,6 +58,10 @@ interface ProjectRec {
   lastAdded?: { at: string; count: number; names: string[] } | null;
   /** The daily-shuffle batch: random undecided cards dealt from the current round. */
   session?: { round: number; ids: string[]; startedAt: string } | null;
+  /** Position in the owner's priority order; projects without one follow, most recent first. */
+  priority?: number;
+  /** Chosen project art (an art crop from Scryfall); absent = the commander's default art. */
+  art?: { image: string; label: string } | null;
   /** The printing picked for each card of the finished deck, by oracle id. */
   printings?: Record<string, PrintingPick>;
 }
@@ -224,7 +228,8 @@ async function toProject(p: ProjectRec, state: ProjectState | null): Promise<Pro
     commander: p.commanderId ? ((await db.get('cards', p.commanderId)) as Card) ?? null : null,
     sort: p.sort, ignoreBad: p.ignoreBad, basics: p.basics, status: p.status, load: p.load,
     createdAt: p.createdAt, lastActivityAt: p.lastActivityAt,
-    scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null, state,
+    scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null,
+    priority: p.priority ?? 0, art: p.art ?? null, state,
   };
 }
 
@@ -538,6 +543,14 @@ async function deckOf(p: ProjectRec) {
 
 const printingCache = new Map<string, Promise<Printing[]>>();
 
+/** The owner's priority order first; projects never ordered follow, most recently used first. */
+function byPriority(a: ProjectRec, b: ProjectRec) {
+  const pa = a.priority ?? Infinity;
+  const pb = b.priority ?? Infinity;
+  if (pa !== pb) return pa - pb;
+  return (b.lastActivityAt ?? b.createdAt).localeCompare(a.lastActivityAt ?? a.createdAt);
+}
+
 export const api = {
   /** Result count for a query, before a project is created. */
   async preview(q: string) {
@@ -561,8 +574,9 @@ export const api = {
   async projects(): Promise<Project[]> {
     await getBad();
     const recs = (await (await getDb()).getAll('projects')) as ProjectRec[];
-    recs.sort((a, b) => (b.lastActivityAt ?? b.createdAt).localeCompare(a.lastActivityAt ?? a.createdAt));
-    return Promise.all(recs.map((p) => toProject(p, p.status === 'ready' ? p.state : null)));
+    recs.sort(byPriority);
+    // Report each project's place in the list as its priority (1 = first).
+    return Promise.all(recs.map((p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state : null)));
   },
 
   async project(id: number | string): Promise<Project> {
@@ -579,7 +593,10 @@ export const api = {
     if (!n.query.trim()) fail('The search is empty');
     if (!(n.deckSize > 0 && n.deckSize <= 1000)) fail('Invalid deck size');
     await getBad();
+    // A new project goes to the end of the priority order.
+    const last = ((await (await getDb()).getAll('projects')) as ProjectRec[]).reduce((m, p) => Math.max(m, p.priority ?? 0), 0);
     const rec: Omit<ProjectRec, 'id'> = {
+      priority: last + 1,
       name: n.name.trim(), query: n.query.trim(), builder: n.builder, format: n.format,
       deckSize: Math.floor(n.deckSize), commanderId: n.commanderId, sort: n.sort,
       ignoreBad: false, basics: {}, currentRound: 1, status: 'loading',
@@ -960,6 +977,29 @@ export const api = {
     return hit;
   },
 
+  /** Saves the priority order: the projects' ids, first to last. */
+  async setPriorities(ids: number[]) {
+    const db = await getDb();
+    const tx = db.transaction('projects', 'readwrite');
+    const recs = (await tx.store.getAll()) as ProjectRec[];
+    const rank = new Map(ids.map((id, i) => [id, i + 1]));
+    // Projects missing from the list keep their relative order after the listed ones.
+    let next = ids.length + 1;
+    for (const p of recs.sort(byPriority)) {
+      void tx.store.put({ ...p, priority: rank.get(p.id) ?? next++ });
+    }
+    await tx.done;
+    return { ok: true as const };
+  },
+
+  /** Sets the art shown for a project, or null for the commander's default art. */
+  async setArt(id: number | string, art: { image: string; label: string } | null): Promise<Project> {
+    const p = await getRec(id);
+    p.art = art;
+    await (await getDb()).put('projects', p);
+    return toProject(p, p.status === 'ready' ? await freshState(p) : null);
+  },
+
   /** Records (or clears, with null) the printing chosen for a card. */
   async setPrinting(id: number | string, oracleId: string, pick: PrintingPick | null) {
     const p = await getRec(id);
@@ -1053,7 +1093,7 @@ export const api = {
 
 // Every method that changes saved data reports it, so the automatic backup can follow.
 for (const k of [
-  'updateProject', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'reorder', 'nextRound', 'removeBad', 'importBackup',
+  'updateProject', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'removeBad', 'importBackup',
 ] as const) {
   const fn = api[k] as (...a: any[]) => Promise<unknown>;
   (api as any)[k] = async (...a: any[]) => {
