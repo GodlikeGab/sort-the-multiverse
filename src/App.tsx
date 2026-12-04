@@ -6,7 +6,7 @@ import { HealthRoutine } from './health/Routine';
 import { HealthRun } from './health/Run';
 import { HealthProgress, HealthTrain, WorkoutPage } from './health/Train';
 import HubHome from './hub/HubHome';
-import { SectionLogo } from './hub/logos';
+import { HubLogo, SectionLogo } from './hub/logos';
 import { SECTIONS, type Section } from './hub/sections';
 import BackupPage from './pages/BackupPage';
 import HelpPage from './pages/HelpPage';
@@ -43,7 +43,7 @@ export default function App() {
       {section && (
         <nav className="section-bar" aria-label="Section">
           <Link to="/" className="home-link" aria-label={`${app.name} home`}>
-            {isSection ? <SectionLogo id={section as Section['id']} size={30} /> : <img src="./favicon.svg" alt="" width={30} height={30} />}
+            {isSection ? <SectionLogo id={section as Section['id']} size={30} /> : <HubLogo size={30} />}
           </Link>
           <div className="section-tabs">
             {(tabs ?? []).map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}

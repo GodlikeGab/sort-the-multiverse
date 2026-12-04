@@ -3,12 +3,14 @@ import type { Section } from './sections';
 
 /**
  * One logo per section, in the style of the app logo: a dark grey shape behind
- * a cyan one, tilted apart. Magic uses the app logo itself.
+ * a cyan one, with black for details. Magic keeps the original two-card logo;
+ * the hub itself has its own (`HubLogo`).
  */
 const GREY = '#3a3a3a';
 const CYAN = '#00e5ff';
 const INK = '#000';
 
+/** Two cards. */
 function Magic() {
   return <>
     <rect x="15" y="15.5" width="22" height="31" rx="3.5" fill={GREY} transform="rotate(-12 26 31)" />
@@ -16,46 +18,61 @@ function Magic() {
   </>;
 }
 
-/** A game controller: body, grips, d-pad and two buttons. */
-const PAD = 'M17 22h30c6.6 0 11.6 5.9 10.5 12.4l-2.2 12.2a5.6 5.6 0 0 1-9.8 2.6L41 44H23l-4.5 5.2a5.6 5.6 0 0 1-9.8-2.6L6.5 34.4C5.4 27.9 10.4 22 17 22Z';
+/** A sword behind a game controller (sticks, d-pad, face buttons). */
+const PAD = 'M15 0h26c6.4 0 11 5.6 10 11.9l-2 12a5.4 5.4 0 0 1-9.5 2.5L35 21H21l-4.5 5.4A5.4 5.4 0 0 1 7 23.9l-2-12C4 5.6 8.6 0 15 0Z';
 function Games() {
   return <>
-    <path d={PAD} fill={GREY} transform="rotate(-12 32 34) translate(-3 -6)" />
-    <g transform="rotate(7 32 36) translate(1 2)">
+    <g transform="translate(30 32) rotate(-135) scale(1.22)" fill={GREY}>
+      <path d="M-3.6 6V-21L0 -27.5 3.6 -21V6Z" />
+      <rect x="-11" y="5" width="22" height="4.6" rx="2.3" />
+      <rect x="-2.4" y="9" width="4.8" height="10" rx="1.6" />
+      <circle cy="21.5" r="3.4" />
+    </g>
+    <path d="M0 -20V4" transform="translate(30 32) rotate(-135) scale(1.22)" stroke={INK} strokeWidth="1.4" strokeLinecap="round" />
+    <g transform="translate(8 33)">
       <path d={PAD} fill={CYAN} />
-      <path d="M17.5 29v9M13 33.5h9" stroke={INK} strokeWidth="3.4" strokeLinecap="round" />
-      <circle cx="43" cy="30.5" r="2.6" fill={INK} />
-      <circle cx="48.5" cy="36" r="2.6" fill={INK} />
+      <path d="M14.5 7.5v8M10.5 11.5h8" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="41" cy="7.6" r="2" fill={INK} />
+      <circle cx="41" cy="15.4" r="2" fill={INK} />
+      <circle cx="37.1" cy="11.5" r="2" fill={INK} />
+      <circle cx="44.9" cy="11.5" r="2" fill={INK} />
+      <circle cx="21.5" cy="19" r="3.4" fill={INK} />
+      <circle cx="34.5" cy="19" r="3.4" fill={INK} />
+      <circle cx="21.5" cy="19" r="1.3" fill={CYAN} />
+      <circle cx="34.5" cy="19" r="1.3" fill={CYAN} />
     </g>
   </>;
 }
 
-/** A dumbbell in front of a weight plate. */
+/** A running shoe behind a dumbbell. */
 function Health() {
   return <>
-    <circle cx="26" cy="27" r="16" fill={GREY} />
-    <circle cx="26" cy="27" r="4.5" fill={INK} />
-    <g transform="rotate(-28 36 38)">
-      <rect x="20" y="35.5" width="32" height="5" rx="2.5" fill={CYAN} />
-      <rect x="13" y="27" width="8" height="22" rx="3" fill={CYAN} />
-      <rect x="51" y="27" width="8" height="22" rx="3" fill={CYAN} />
-      <rect x="8" y="31" width="5" height="14" rx="2.5" fill={CYAN} />
-      <rect x="59" y="31" width="5" height="14" rx="2.5" fill={CYAN} />
+    <path d="M5 30V15.5Q5 11 9.5 11H15Q17 17.5 23.5 17.5H27L39 22.5Q51 25 52.5 31.5V33Q52.5 36 49.5 36H8Q5 36 5 33Z" fill={GREY} />
+    <path d="M5 31.5H52.5" stroke={INK} strokeWidth="2" />
+    <path d="M26 17.5l-2.5 5M31 19.6l-2.5 5M36 21.6l-2.5 5" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+    <g transform="rotate(-22 40 45)" fill={CYAN}>
+      <rect x="25" y="42.5" width="30" height="5" rx="2.5" />
+      <rect x="19" y="35" width="7.5" height="20" rx="2.8" />
+      <rect x="53.5" y="35" width="7.5" height="20" rx="2.8" />
+      <rect x="14.5" y="38.5" width="5" height="13" rx="2.3" />
+      <rect x="60.5" y="38.5" width="5" height="13" rx="2.3" />
     </g>
   </>;
 }
 
-/** A football behind a basketball. */
+/** A hockey puck (the Sharks) behind an American football (the Bears). */
 function Sports() {
   return <>
-    <g transform="rotate(-35 22 23)">
-      <ellipse cx="22" cy="23" rx="18" ry="11" fill={GREY} />
-      <path d="M13 23h12M16 20v6M19.5 20v6M23 20v6" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+    <g transform="rotate(-10 22 20)">
+      <path d="M4 17v9a18 7 0 0 0 36 0v-9Z" fill={GREY} />
+      <ellipse cx="22" cy="17" rx="18" ry="7" fill={GREY} />
+      <ellipse cx="22" cy="17" rx="18" ry="7" fill="none" stroke={INK} strokeWidth="1.6" />
+      <path d="M4.6 21.5a18 7 0 0 0 34.8 0" fill="none" stroke={INK} strokeWidth="1.2" strokeDasharray="2.2 2.2" />
     </g>
-    <circle cx="42" cy="42" r="15" fill={CYAN} />
-    <g fill="none" stroke={INK} strokeWidth="2.4">
-      <path d="M27 42h30M42 27v30" />
-      <path d="M31.5 31.5c4.5 3.5 4.5 17.5 0 21M52.5 31.5c-4.5 3.5-4.5 17.5 0 21" />
+    <g transform="translate(38 40) rotate(-35)">
+      <path d="M-23 0C-16 -14.5 16 -14.5 23 0C16 14.5 -16 14.5 -23 0Z" fill={CYAN} />
+      <path d="M-15.5 -8.2Q-13.2 0 -15.5 8.2M15.5 -8.2Q13.2 0 15.5 8.2" fill="none" stroke={INK} strokeWidth="2" />
+      <path d="M-7.5 0H7.5M-5 -3V3M-1.7 -3V3M1.7 -3V3M5 -3V3" stroke={INK} strokeWidth="1.9" strokeLinecap="round" />
     </g>
   </>;
 }
@@ -67,6 +84,33 @@ export function SectionLogo({ id, size = 40, className }: { id: Section['id']; s
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <L />
+    </svg>
+  );
+}
+
+/**
+ * The hub's own logo, for the app as a whole (a collection of interests): a
+ * grid of tiles, like the home screen, with a cyan star in front. Kept in step
+ * with public/favicon.svg and the PNG icons.
+ */
+function HubMark() {
+  return <>
+    <g transform="rotate(-10 27 27)" fill={GREY}>
+      <rect x="8" y="8" width="17" height="17" rx="4" />
+      <rect x="29" y="8" width="17" height="17" rx="4" />
+      <rect x="8" y="29" width="17" height="17" rx="4" />
+      <rect x="29" y="29" width="17" height="17" rx="4" />
+    </g>
+    <path
+      d="M42 25.5l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L42 49.1l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5Z"
+      fill={CYAN} stroke={INK} strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" />
+  </>;
+}
+
+export function HubLogo({ size = 40, className }: { size?: number; className?: string }) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <HubMark />
     </svg>
   );
 }

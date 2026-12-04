@@ -196,11 +196,23 @@ export default function BackupPage() {
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>App version</h2>
         <span className="small"><code>{__APP_VERSION__}</code></span>
+        <span className="muted small">Screen: {screenInfo()}</span>
         <span className="muted small">Your projects and data are not affected by updating.</span>
         <div><button className="btn sm" onClick={() => void updateApp()}>Get the newest version</button></div>
       </div>
     </main>
   );
+}
+
+/** Size facts for layout questions: the status bar space iOS reports, and the window. */
+function screenInfo() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
+  document.body.appendChild(probe);
+  const top = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  probe.remove();
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  return `top ${top}px · ${window.innerWidth}×${window.innerHeight} · ${standalone ? 'installed' : 'browser'}`;
 }
 
 /**

@@ -11,8 +11,9 @@ There is no server: everything is saved on the phone, fresh data is fetched when
 opens, and the automatic backup (Data page) covers every section. The app's name is a
 placeholder in `app.config.json` and can be changed there.
 
-Each section has its own logo (Magic uses the app logo: two cards; Games a controller; Health a
-dumbbell and plate; Sports a basketball and football) and one bar at the top: the logo (tap it
+The hub's own logo is a grid of tiles with a cyan star (a collection of interests). Each
+section has its own logo: Magic two cards; Games a sword behind a controller; Health a running
+shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears) and one bar at the top: the logo (tap it
 to go back to the hub), the section's tabs, and Data. The hub's home screen has a banner with
 the app's name and Data instead.
 

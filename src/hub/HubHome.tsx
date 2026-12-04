@@ -6,7 +6,7 @@ import type { HealthSettings } from '../health/data';
 import { BackupLine } from '../pages/Home';
 import { useCollection } from './db';
 import app from '../../app.config.json';
-import { SectionLogo } from './logos';
+import { HubLogo, SectionLogo } from './logos';
 import { SECTIONS, type Section } from './sections';
 
 /** The hub's home screen: one tile per section, each with a one-line status. */
@@ -38,7 +38,7 @@ export default function HubHome() {
   return (
     <main className="page hub-page">
       <header className="hub-banner">
-        <img src="./favicon.svg" alt="" width={40} height={40} />
+        <HubLogo size={40} />
         <h1>{app.name}</h1>
         <span className="spacer" />
         <Link to="/data" className="btn sm">Data</Link>

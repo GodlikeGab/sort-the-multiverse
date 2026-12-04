@@ -794,14 +794,19 @@ details > summary::-webkit-details-marker { display: none; }
 /* Nothing is ever drawn under the phone's status bar: a solid black strip covers it,
    so text scrolling up never shows through it half hidden. */
 .app::before {
-  content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #000; z-index: 40;
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--top-pad); background: #000; z-index: 40;
 }
+/* How far down the app's content starts. In the installed app iOS dims a band just
+   below the status bar (the top of the page looked blurred, as if scrolled), so the
+   bar and banner start a little lower there, with plain black above them. */
+:root { --top-pad: env(safe-area-inset-top); }
+@media (display-mode: standalone) { :root { --top-pad: calc(env(safe-area-inset-top) + 14px); } }
 /* One bar per section: its logo (back to the hub), its tabs, and Data. Solid black,
    no see-through blur. */
 .section-bar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 6px;
-  padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+  padding: calc(6px + var(--top-pad)) 10px 6px;
   background: #000; border-bottom: 1px solid var(--line);
 }
 .section-bar .home-link { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
@@ -817,7 +822,7 @@ details > summary::-webkit-details-marker { display: none; }
 @media (max-width: 400px) { .section-bar a:not(.home-link) { padding: 8px 10px; font-size: 0.88rem; } }
 
 /* The hub's home: a banner with the app's logo and name, Data on the right. */
-.hub-page { padding-top: calc(16px + env(safe-area-inset-top)); }
+.hub-page { padding-top: calc(12px + var(--top-pad)); }
 .hub-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .hub-banner h1 { font-size: 1.6rem; margin: 0; }
 .hub-banner .spacer { flex: 1; }
