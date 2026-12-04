@@ -147,7 +147,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;
     // The card that reaches today's goal gets a moment of celebration.
-    if (!from && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
+    if (!from && project?.dailyGoal && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
       setCelebrate(true);
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
@@ -170,7 +170,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         settle(r.state);
       }).catch(() => {});
     }
-  }, [phase, pid, cat, queue.length, run, settle, shuffle, st]);
+  }, [phase, pid, cat, queue.length, run, settle, shuffle, st, project]);
 
   const undo = useCallback(() => {
     run(async () => {
@@ -256,9 +256,9 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {batch
           ? <span className="round-pill">Shuffle {batch.done}/{batch.size}</span>
           : <span className="round-pill">Round {st.round}</span>}
-        <span className={`goal-pill ${st.today.done ? 'done' : ''}`} title="Daily goal">
+        {project?.dailyGoal && <span className={`goal-pill ${st.today.done ? 'done' : ''}`} title="Daily goal">
           {st.today.done ? '✓ Today' : `Today ${st.today.n}/${st.today.goal}`}
-        </span>
+        </span>}
       </div>
       <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
       <div className="stats">
@@ -333,7 +333,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         <div className="stage">
           <div className="empty batch-done">
             <h2>Batch done</h2>
-            {st.today.done && <div className="daily-today done" style={{ fontSize: '1.05rem' }}>✓ Daily goal done</div>}
+            {project?.dailyGoal && st.today.done && <div className="daily-today done" style={{ fontSize: '1.05rem' }}>✓ Daily goal done</div>}
             <p>{batch ? `${batch.done} of ${batch.size}` : 'All'} cards in this batch are decided. {st.remaining.toLocaleString()} left in round {st.round}.</p>
             <div className="stack" style={{ gap: 10, alignItems: 'center' }}>
               <button className="btn primary" onClick={deal}>Deal another {Math.min(BATCH, st.remaining)}</button>

@@ -23,7 +23,7 @@ export default function HelpPage() {
       <ul>
         <li><strong>In order.</strong> Every card of the round, grouped by card type and A–Z (or the order you chose).</li>
         <li><strong>Daily shuffle.</strong> A batch of 100 random cards you have not decided yet. The header shows the batch (37/100) and the project overall. Close the app and the same batch resumes; when it is done you can deal another, or stop.</li>
-        <li><strong>Daily goal.</strong> 100 new decisions a day per project (in either mode). The 100th card brings up a green check, and the project shows the last 7 days as dots, ticked on the days the goal was met. No streak counter, no reminders.</li>
+        <li><strong>Daily goal.</strong> 100 new decisions a day on your first project in the priority order (in either mode). The 100th card brings up a green check, and the project shows the last 7 days as dots, ticked on the days the goal was met. No streak counter, no reminders.</li>
         <li><strong>Shared progress.</strong> A card decided in either mode is done in both and never comes back.</li>
       </ul>
 

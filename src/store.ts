@@ -265,8 +265,15 @@ async function freshState(p: ProjectRec): Promise<ProjectState | null> {
   return computeState(p, (await loadRound(p.id, p.currentRound)).items, await getBad());
 }
 
-async function toProject(p: ProjectRec, state: ProjectState | null): Promise<Project> {
+/** The first project in the priority order: the only one with the daily goal. */
+async function topProjectId(): Promise<number | null> {
+  const recs = (await (await getDb()).getAll('projects')) as ProjectRec[];
+  return recs.sort(byPriority)[0]?.id ?? null;
+}
+
+async function toProject(p: ProjectRec, state: ProjectState | null, top?: number | null): Promise<Project> {
   const db = await getDb();
+  const topId = top === undefined ? await topProjectId() : top;
   return {
     id: p.id, name: p.name, query: p.query, builder: p.builder, format: p.format,
     deckSize: p.deckSize,
@@ -276,7 +283,7 @@ async function toProject(p: ProjectRec, state: ProjectState | null): Promise<Pro
     scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null,
     // The daily goal is always worked out afresh: a cached state may be from an older
     // version (no daily fields) or from another day.
-    priority: p.priority ?? 0, art: p.art ?? null, state: state && { ...state, ...dailyState(p) },
+    priority: p.priority ?? 0, art: p.art ?? null, dailyGoal: p.id === topId, state: state && { ...state, ...dailyState(p) },
   };
 }
 
@@ -624,7 +631,8 @@ export const api = {
     const recs = (await (await getDb()).getAll('projects')) as ProjectRec[];
     recs.sort(byPriority);
     // Report each project's place in the list as its priority (1 = first).
-    return Promise.all(recs.map((p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state : null)));
+    const top = recs[0]?.id ?? null;
+    return Promise.all(recs.map((p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state : null, top)));
   },
 
   async project(id: number | string): Promise<Project> {

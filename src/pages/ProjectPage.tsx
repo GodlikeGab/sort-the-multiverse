@@ -120,7 +120,7 @@ export default function ProjectPage() {
           {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
         </div>
         {p.load.warning && <div className="notice">{p.load.warning}</div>}
-        <DailyStrip s={s} />
+        {p.dailyGoal && <DailyStrip s={s} />}
         <div className="row">
           <SwipeButtons projectId={p.id} s={s} />
           {s.resolved && s.keep > 0 && <Link className="btn" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}

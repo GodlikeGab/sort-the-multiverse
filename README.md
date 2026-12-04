@@ -82,7 +82,7 @@ big pools (every card in a commander's colors) take a minute or two.
 - **Daily shuffle**: a batch of 100 random cards you have not decided yet. The header shows the
   batch progress (37/100) and the project overall. Closing the app resumes the same batch;
   when it is done you can deal another, or stop.
-- **Daily goal**: 100 new decisions a day per project (one shuffle batch, though cards decided
+- **Daily goal**: 100 new decisions a day on the first project in the priority order (the others have none) (one shuffle batch, though cards decided
   in order count too). The 100th card brings up a big green check, and the project card and
   page show the last 7 days as dots, ticked on the days the goal was met. A missed day is just
   an empty dot: no streak counter, no reminders.

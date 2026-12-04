@@ -42,7 +42,7 @@ function ProjectCard({ p }: { p: Project }) {
             </div>
             <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
           </div>
-          <DailyStrip s={s} />
+          {p.dailyGoal && <DailyStrip s={s} />}
           <div className="pile-counts">
             <span style={{ color: 'var(--keep)' }}>{s.keep.toLocaleString()} kept</span>
             {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
