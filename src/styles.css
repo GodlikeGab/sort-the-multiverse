@@ -781,3 +781,11 @@ details > summary::-webkit-details-marker { display: none; }
 .project .art::after { background: linear-gradient(transparent 70%, var(--bg-elev)); }
 .project .body { margin-top: -18px; }
 .project-art { height: auto; aspect-ratio: 626 / 457; max-height: 70vh; background-size: cover; background-position: center; }
+
+/* Project art at its own shape, uncropped, with nothing laid over it. */
+.project .art { height: auto; aspect-ratio: auto; min-height: 56px; background: #0b0b0b; }
+.project .art::after { display: none; }
+.project .art img { display: block; width: 100%; height: auto; }
+.project .body { margin-top: 0; padding-top: 12px; }
+.project-art { height: auto; aspect-ratio: auto; max-height: none; min-height: 60px; background: #0b0b0b; }
+.project-art img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; }

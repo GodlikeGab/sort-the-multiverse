@@ -22,7 +22,7 @@ function ProjectCard({ p }: { p: Project }) {
   const pct = s && s.total ? (s.reviewed / s.total) * 100 : 0;
   return (
     <article className="project">
-      <Link to={`/magic/projects/${p.id}`} className="art" style={art ? { backgroundImage: `url(${art})` } : undefined} aria-label={p.name} />
+      <Link to={`/magic/projects/${p.id}`} className="art" aria-label={p.name}>{art && <img src={art} alt="" loading="lazy" />}</Link>
       <div className="body">
         <div>
           <Link to={`/magic/projects/${p.id}`} className="title">{p.name}</Link>

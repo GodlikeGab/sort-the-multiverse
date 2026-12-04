@@ -103,7 +103,8 @@ export default function ProjectPage() {
     <main className="page" style={{ maxWidth: 860 }}>
       {head}
 
-      <div className="project-art" style={projectArt ? { backgroundImage: `url(${projectArt})` } : undefined}>
+      <div className="project-art">
+        {projectArt && <img src={projectArt} alt="" />}
         <button className="btn sm" onClick={() => setPickingArt(true)}>Change art</button>
       </div>
       {pickingArt && <ArtPicker project={p} onSaved={setP} onClose={() => setPickingArt(false)} />}
