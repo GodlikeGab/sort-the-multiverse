@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, DECISION_META, type Decision, type RoundInfo } from '../api';
 import { CardList, MoveButtons } from '../components/Shared';
 
-const LISTS: Decision[] = ['keep', 'maybe', 'cut', 'bad'];
+const LISTS: Decision[] = ['keep', 'maybe', 'cut'];
 
 export default function RoundPage() {
   const { id, n } = useParams();

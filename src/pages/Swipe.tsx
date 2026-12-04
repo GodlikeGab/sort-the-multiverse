@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, DECISION_META, type Card, type Decision, type Project, type ProjectState } from '../api';
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
-import { CardList, ExportBox, MoveButtons, targetMessage } from '../components/Shared';
+import { CardList, ExportBox, MoveButtons } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
 
 type Phase = 'swipe' | 'maybe' | 'summary' | 'batchDone';
@@ -42,7 +42,6 @@ const KEYS: Record<string, Decision> = {
   Enter: 'keep', ArrowRight: 'keep',
   ' ': 'cut', ArrowLeft: 'cut',
   ArrowDown: 'maybe', ArrowUp: 'maybe',
-  b: 'bad', B: 'bad',
 };
 
 /**
@@ -231,10 +230,9 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   if (error && !st) return <main className="page"><p className="error">{error}</p><Link to="/magic">Back to projects</Link></main>;
   if (!project || !st || !phase) return <main className="page"><div className="spinner" /></main>;
 
-  const allowed: Decision[] = phase === 'maybe' ? ['keep', 'cut'] : ['keep', 'cut', 'maybe', 'bad'];
+  const allowed: Decision[] = phase === 'maybe' ? ['keep', 'cut'] : ['keep', 'cut', 'maybe'];
   const batch = shuffle && phase !== 'maybe' && phase !== 'summary' ? st.session : null;
   const pct = batch ? (batch.done / batch.size) * 100 : st.total ? (st.reviewed / st.total) * 100 : 0;
-  const msg = targetMessage(st);
   const canUndo = st.reviewed > 0;
   const types = CATEGORIES.filter((c) => st.byType[c]);
   const ready = loaded?.phase === phase && loaded.cat === cat;
@@ -255,7 +253,6 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         <span><strong>{st.reviewed.toLocaleString()}</strong> of {st.total.toLocaleString()} reviewed</span>
         <span><strong>{st.remaining.toLocaleString()}</strong> left</span>
         <span style={{ color: 'var(--keep)' }}><strong>{st.keep.toLocaleString()}</strong> kept</span>
-        <span>target <strong>{st.target}</strong></span>
         {st.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{st.maybe} maybe</span>}
         {eta && <span className="eta">{eta} left{batch ? ' in this batch' : ''} at your pace</span>}
       </div>
@@ -275,27 +272,24 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
               <span style={{ color: 'var(--keep)' }}>{st.keep.toLocaleString()}</span>
               <span className="cap">pool → kept</span>
             </div>
-            <div className={`verdict ${msg.tone}`}>{msg.text}</div>
           </div>
           <div className="pile-counts">
             <span><span className="dot" style={{ background: 'var(--keep)' }} />Kept {st.keep}</span>
             <span><span className="dot" style={{ background: 'var(--cut)' }} />Cut {st.cut}</span>
-            <span><span className="dot" style={{ background: 'var(--bad)' }} />Bad {st.bad}</span>
-            {st.hidden > 0 && <span className="faint">{st.hidden} hidden by the bad list</span>}
           </div>
           {error && <p className="error small">{error}</p>}
           <div className="row">
-            {st.complete && <Link className="btn primary" to={`/magic/projects/${pid}/printings`}>Pick printings</Link>}
-            <button className={st.complete ? 'btn' : 'btn primary'} disabled={st.keep === 0 || starting} onClick={nextRound}>
-              {st.complete ? `Trim further in round ${st.round + 1}` : `Start round ${st.round + 1} with ${st.keep.toLocaleString()} cards`}
+            <button className="btn primary" disabled={st.keep === 0 || starting} onClick={nextRound}>
+              Start round {st.round + 1} with {st.keep.toLocaleString()} cards
             </button>
+            {st.keep > 0 && <Link className="btn" to={`/magic/projects/${pid}/printings`}>Pick printings</Link>}
             <button className="btn" onClick={undo} disabled={!canUndo}>↶ Undo</button>
             <Link className="btn ghost" to={`/magic/projects/${pid}/rounds/${st.round}`}>Review all lists</Link>
           </div>
           {st.keep === 0 && <p className="muted small">Nothing was kept. Move cards back from the cut list below, or undo.</p>}
         </div>
 
-        {st.complete && (
+        {st.keep > 0 && (
           <div className="panel" style={{ marginTop: 14 }}>
             <h2 style={{ marginBottom: 10 }}>Decklist</h2>
             <ExportBox projectId={pid} version={`${st.keep}-${st.round}-${st.complete}`} />
@@ -382,7 +376,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       {/* Reminders of what each swipe direction means. They react to a mouse click
           (for a computer) but not to touch, so a stray thumb cannot decide a card. */}
       <div className="legend">
-        {(['cut', 'bad', 'maybe', 'keep'] as Decision[]).filter((d) => allowed.includes(d)).map((d) => (
+        {(['cut', 'maybe', 'keep'] as Decision[]).filter((d) => allowed.includes(d)).map((d) => (
           <button key={d} className={`dir ${d}`} tabIndex={-1} onClick={() => deck.current?.swipe(d)} disabled={!queue.length}>
             <span className="arrow">{DECISION_META[d].arrow}</span>{DECISION_META[d].label}
           </button>
@@ -400,7 +394,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       </div>
       <div className="kbd-hint">
         <span className="kbd">Enter</span>keep <span className="kbd">Space</span>cut
-        {phase === 'swipe' && <> <span className="kbd">↓</span>maybe <span className="kbd">B</span>bad</>}
+        {phase === 'swipe' && <> <span className="kbd">↓</span>maybe</>}
         {' '}<span className="kbd">Z</span>undo <span className="kbd">F</span>flip <span className="kbd">I</span>details
       </div>
       {info && <CardModal card={info} onClose={() => setInfo(null)} />}

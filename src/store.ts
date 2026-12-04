@@ -94,11 +94,28 @@ let dbPromise: Promise<IDBPDatabase> | null = null;
 export function getDb() {
   dbPromise ??= (async () => {
     // Version history: 1 = projects/cards/rc/log/bad, 2 = + snapshots (automatic local backups),
-    // 3 = + items (the Games, Health and Sports sections; see src/hub/db.ts).
-    const db = await openDB('sort-the-multiverse', 3, {
-      upgrade(d, oldVersion) {
+    // 3 = + items (the Games, Health and Sports sections; see src/hub/db.ts),
+    // 4 = Bad cards retired: Bad decisions become Cut and the global bad list is emptied.
+    const db = await openDB('sort-the-multiverse', 4, {
+      async upgrade(d, oldVersion, _newVersion, tx) {
         if (oldVersion < 2) d.createObjectStore('snapshots', { keyPath: 'id' });
         if (oldVersion < 3) d.createObjectStore('items', { keyPath: ['col', 'id'] }).createIndex('col', 'col');
+        if (oldVersion >= 1 && oldVersion < 4) {
+          let rc = await tx.objectStore('rc').openCursor();
+          while (rc) {
+            if (rc.value.d === 'bad') void rc.update({ ...rc.value, d: 'cut' });
+            rc = await rc.continue();
+          }
+          let lg = await tx.objectStore('log').openCursor();
+          while (lg) {
+            const v = lg.value;
+            if (v.d === 'bad' || v.prev === 'bad' || v.badAdded) {
+              void lg.update({ ...v, d: v.d === 'bad' ? 'cut' : v.d, prev: v.prev === 'bad' ? 'cut' : v.prev, badAdded: false });
+            }
+            lg = await lg.continue();
+          }
+          void tx.objectStore('bad').clear();
+        }
         if (oldVersion >= 1) return;
         d.createObjectStore('projects', { keyPath: 'id', autoIncrement: true });
         d.createObjectStore('cards', { keyPath: 'id' });
@@ -342,7 +359,8 @@ export function setChangeListener(fn: () => void) { changeListener = fn; }
 export function notifyChange() { changeListener(); }
 
 const D_CODE: Record<string, string> = { keep: 'k', cut: 'c', maybe: 'm', bad: 'b' };
-const D_NAME: Record<string, Decision> = { k: 'keep', c: 'cut', m: 'maybe', b: 'bad' };
+// "b" (Bad) comes from backups made before Bad cards were retired: it is restored as Cut.
+const D_NAME: Record<string, Decision> = { k: 'keep', c: 'cut', m: 'maybe', b: 'cut' };
 
 /** Everything needed to rebuild all progress, without the card texts (those are re-downloaded). */
 export interface Snapshot {
@@ -405,11 +423,11 @@ export async function restoreSnapshot(snap: Snapshot, onProgress: (done: number,
     void tx.objectStore('rc').put(rec);
   }
   for (const [pid, round, cardId, prev, d, badAdded, batch] of snap.log) {
-    const rec: LogRec = { pid, round, cardId, prev: prev ? D_NAME[prev] : null, d: D_NAME[d], badAdded: !!badAdded };
+    const rec: LogRec = { pid, round, cardId, prev: prev ? D_NAME[prev] : null, d: D_NAME[d], badAdded: false && !!badAdded };
     if (batch) rec.batch = batch;
     void tx.objectStore('log').add(rec);
   }
-  for (const [cardId, addedAt] of snap.bad) void tx.objectStore('bad').put({ cardId, addedAt });
+  // The global bad list is retired: backups that still have one leave it out.
   await tx.done;
   // Hub sections: replaced only when the backup has them (older backups do not).
   if (Array.isArray(snap.items)) {
@@ -1074,7 +1092,12 @@ export const api = {
       // A file made before the hub has no "items": leave the hub sections as they are.
       if (!Array.isArray(data[s])) continue;
       void tx.objectStore(s).clear();
-      for (const rec of data[s]) void tx.objectStore(s).put(rec);
+      if (s === 'bad') continue; // retired
+      for (const rec of data[s]) {
+        if (s === 'rc' && rec.d === 'bad') rec.d = 'cut';
+        if (s === 'log') { if (rec.d === 'bad') rec.d = 'cut'; if (rec.prev === 'bad') rec.prev = 'cut'; rec.badAdded = false; }
+        void tx.objectStore(s).put(rec);
+      }
     }
     await tx.done;
     roundCache.clear();

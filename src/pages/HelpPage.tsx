@@ -33,7 +33,6 @@ export default function HelpPage() {
           <tr><td style={{ color: 'var(--keep)' }}>Keep</td><td>right</td><td>Enter or →</td></tr>
           <tr><td style={{ color: 'var(--cut)' }}>Cut</td><td>left</td><td>Space or ←</td></tr>
           <tr><td style={{ color: 'var(--maybe)' }}>Maybe</td><td>up</td><td>↓ or ↑</td></tr>
-          <tr><td style={{ color: 'var(--bad)' }}>Bad</td><td>down</td><td>B</td></tr>
           <tr><td>Undo</td><td>the wide Undo bar</td><td>Z</td></tr>
           <tr><td>Flip a double-faced card</td><td>tap the card</td><td>F</td></tr>
           <tr><td>Oracle text</td><td>long-press or <em>i</em></td><td>I</td></tr>
@@ -44,29 +43,26 @@ export default function HelpPage() {
         <li><strong>Undo is unlimited</strong> within the current round.</li>
         <li><strong>Type filter.</strong> The chips above the card show reviewed/total per card type. Tap one to swipe only that type.</li>
         <li><strong>Nothing to sway you.</strong> The app never shows a card's price or how popular it is, so each card is judged on what it does. The header estimates the time left at your pace.</li>
-        <li><strong>Bad</strong> adds the card to a global list. Those cards are hidden from all your projects, unless a project is set to ignore the list.</li>
       </ul>
 
       <h2>3. Finish the round</h2>
       <ul>
         <li><strong>Resolve maybes.</strong> Each Maybe comes back for a final Keep or Cut.</li>
-        <li><strong>Summary.</strong> Pool size → kept count, and how many are still to cut to reach your target.</li>
-        <li><strong>Review lists.</strong> Keep, Maybe, Cut and Bad, grouped by card type. Search by name, tap a card to move it to another list.</li>
-        <li><strong>Start the next round.</strong> The kept cards become the new pool. Repeat until the kept count equals the target.</li>
+        <li><strong>Summary.</strong> Pool size → kept count for the round.</li>
+        <li><strong>Review lists.</strong> Keep, Maybe and Cut, grouped by card type. Search by name, tap a card to move it to another list.</li>
+        <li><strong>Start the next round.</strong> The kept cards become the new pool. Repeat as many rounds as you like.</li>
         <li><strong>History.</strong> Every round's lists stay available from the project page.</li>
       </ul>
 
-      <h2>4. Target and stats</h2>
+      <h2>4. Kept cards</h2>
       <ul>
-        <li><strong>Target.</strong> A deck is 100 cards, so you can keep at most 99 besides the commander.</li>
-        <li><strong>Basic lands</strong> are not tracked here. Whatever slots your kept cards leave open are for basics, which you add in ManaBox. The summary tells you how many slots are left.</li>
+        <li><strong>Basic lands</strong> are not tracked here; add them in ManaBox.</li>
         <li><strong>Kept cards.</strong> How many cards you kept, lands kept, and counts by card type.</li>
-        <li><strong>Deck ready</strong> appears when a finished round's kept cards fit in the deck. You can still start another round to trim further.</li>
       </ul>
 
       <h2>5. Pick printings</h2>
       <ul>
-        <li><strong>When the deck is ready</strong>, <em>Pick printings</em> shows every paper printing of each card: arts, variants and treatments such as borderless, showcase or foil-only. Tap the one you want; the next card follows.</li>
+        <li><strong>Once a round is finished</strong>, <em>Pick printings</em> shows every paper printing of each card: arts, variants and treatments such as borderless, showcase or foil-only. Tap the one you want; the next card follows.</li>
         <li><strong>Foil.</strong> Where a printing exists in regular and foil, tick “I'll buy this one foil”.</li>
         <li><strong>Price.</strong> Once every card has a printing, the Deck tab shows the deck's total in USD for exactly those printings, with each card's price. Prices never appear while swiping.</li>
       </ul>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, formatName, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
-import { DeckStats, ExportBox, SwipeButtons, targetMessage } from '../components/Shared';
+import { DeckStats, ExportBox, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from './BackupPage';
 
@@ -96,7 +96,6 @@ export default function ProjectPage() {
   }
 
   const s = p.state!;
-  const msg = targetMessage(s);
   const pct = s.total ? (s.reviewed / s.total) * 100 : 0;
   const projectArt = p.art?.image ?? p.commander?.images.artCrop ?? null;
 
@@ -112,20 +111,17 @@ export default function ProjectPage() {
       <div className="panel stack">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="round-pill">Round {s.round}</span>
-          {s.complete && <span className="complete-badge">✓ Deck ready</span>}
         </div>
         <div className="progress"><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
         <div className="stats">
           <span><strong>{s.reviewed.toLocaleString()}</strong> of {s.total.toLocaleString()} reviewed</span>
           <span style={{ color: 'var(--keep)' }}><strong>{s.keep.toLocaleString()}</strong> kept</span>
-          <span>target <strong>{s.target}</strong></span>
           {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
         </div>
-        {(s.resolved || s.complete) && <div className={`verdict ${msg.tone}`}>{msg.text}</div>}
         {p.load.warning && <div className="notice">{p.load.warning}</div>}
         <div className="row">
           <SwipeButtons projectId={p.id} s={s} />
-          {s.complete && <Link className="btn primary" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}
+          {s.resolved && s.keep > 0 && <Link className="btn" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}
           <Link className="btn" to={`/magic/projects/${p.id}/rounds/${s.round}`}>This round's lists</Link>
         </div>
       </div>
@@ -154,23 +150,6 @@ export default function ProjectPage() {
       </div>
 
       <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Bad cards</h2>
-        <label className="check">
-          <input type="checkbox" checked={p.ignoreBad}
-            onChange={(e) => api.updateProject(p.id, { ignoreBad: e.target.checked }).then(setP)} />
-          Ignore the global bad-cards list in this project
-        </label>
-        <span className="muted small">
-          {p.ignoreBad
-            ? 'Cards on your bad list are shown here like any other card.'
-            : s.hidden > 0
-              ? `${s.hidden} card${s.hidden === 1 ? ' is' : 's are'} hidden from this round because ${s.hidden === 1 ? 'it is' : 'they are'} on your bad list.`
-              : 'Cards you swipe down anywhere are hidden from this project.'}{' '}
-          <Link to="/magic/bad">Manage the list</Link>
-        </span>
-      </div>
-
-      <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Kept cards</h2>
         <DeckStats projectId={p.id} version={`${s.keep}-${s.round}`} />
       </div>
@@ -185,7 +164,7 @@ export default function ProjectPage() {
                 {(r.pool - r.hidden).toLocaleString()} <span className="muted">→</span>{' '}
                 <span style={{ color: 'var(--keep)' }}>{r.keep.toLocaleString()}</span>
               </span>
-              <span className="muted small">cut {r.cut} · bad {r.bad}{r.maybe ? ` · maybe ${r.maybe}` : ''}</span>
+              <span className="muted small">cut {r.cut}{r.maybe ? ` · maybe ${r.maybe}` : ''}</span>
               <span className={`small ${r.status === 'active' ? '' : 'faint'}`} style={{ marginLeft: 'auto' }}>
                 {r.status === 'active' ? 'in progress' : 'closed'} ›
               </span>

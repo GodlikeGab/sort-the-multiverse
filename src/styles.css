@@ -775,3 +775,9 @@ details > summary::-webkit-details-marker { display: none; }
 .art-tile img, .art-tile .thumb-empty { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--bg-elev-2); }
 .art-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #000); }
 .art-tile .print-meta { font-size: 0.72rem; }
+
+/* Project art shown whole, at the art's own shape (Scryfall art crops are about 4:3). */
+.project .art { height: auto; aspect-ratio: 626 / 457; background-size: cover; background-position: center; }
+.project .art::after { background: linear-gradient(transparent 70%, var(--bg-elev)); }
+.project .body { margin-top: -18px; }
+.project-art { height: auto; aspect-ratio: 626 / 457; max-height: 70vh; background-size: cover; background-position: center; }

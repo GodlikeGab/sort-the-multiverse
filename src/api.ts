@@ -1,5 +1,6 @@
 import type { Builder } from './query';
 
+/** 'bad' is retired (old data is converted to 'cut'); it stays in the type for old records. */
 export type Decision = 'keep' | 'cut' | 'maybe' | 'bad';
 /** Swipe orders. Price and popularity are deliberately not offered. */
 export type SortKey = 'type' | 'name' | 'cmc' | 'color' | 'random';

@@ -7,7 +7,6 @@ import { HealthRun } from './health/Run';
 import { HealthProgress, HealthTrain, WorkoutPage } from './health/Train';
 import HubHome from './hub/HubHome';
 import BackupPage from './pages/BackupPage';
-import BadPage from './pages/BadPage';
 import HelpPage from './pages/HelpPage';
 import Home from './pages/Home';
 import NewProject from './pages/NewProject';
@@ -25,7 +24,7 @@ function LegacyRedirect() {
 
 /** Each section's own tabs, under the top bar. */
 const SECTION_TABS: Record<string, [string, string][]> = {
-  magic: [['/magic', 'Projects'], ['/magic/bad', 'Bad cards'], ['/magic/help', 'Help']],
+  magic: [['/magic', 'Projects'], ['/magic/help', 'Help']],
   games: [['/games', 'Library'], ['/games/calendar', 'Calendar'], ['/games/news', 'News'], ['/games/setup', 'Setup']],
   health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
@@ -56,7 +55,7 @@ export default function App() {
 
         <Route path="/magic" element={<Home />} />
         <Route path="/magic/new" element={<NewProject />} />
-        <Route path="/magic/bad" element={<BadPage />} />
+        <Route path="/magic/bad" element={<Navigate to="/magic" replace />} />
         <Route path="/magic/help" element={<HelpPage />} />
         <Route path="/magic/projects/:id" element={<ProjectPage />} />
         <Route path="/magic/projects/:id/swipe" element={<Swipe />} />
@@ -83,7 +82,7 @@ export default function App() {
 
         <Route path="/projects/*" element={<LegacyRedirect />} />
         <Route path="/new" element={<Navigate to="/magic/new" replace />} />
-        <Route path="/bad" element={<Navigate to="/magic/bad" replace />} />
+        <Route path="/bad" element={<Navigate to="/magic" replace />} />
         <Route path="/help" element={<Navigate to="/magic/help" replace />} />
         <Route path="*" element={<main className="page"><h1>Not found</h1><Link to="/">Go home</Link></main>} />
       </Routes>

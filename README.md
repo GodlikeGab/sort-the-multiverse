@@ -86,7 +86,6 @@ A card decided in either mode is done in both, so nothing is ever shown twice.
 | Keep   | right | `Enter` or `→` |
 | Cut    | left  | `Space` or `←` |
 | Maybe  | up    | `↓` or `↑` |
-| Bad    | down  | `B` |
 | Undo (unlimited) | the wide Undo bar | `Z` |
 | Flip a double-faced card | tap the card | `F` |
 | Oracle text | long-press, or the *i* button | `I` |
@@ -100,36 +99,27 @@ reviewed/total for each card type. Tap one to swipe only that type; tap it again
 cannot order cards by either, so every card is judged on what it does. The header
 estimates the time left at your current pace.
 
-**Bad** puts the card on a global bad-cards list. Those cards are hidden from all your
-projects. Each project has a toggle to ignore the list, and the *Bad cards* page lets you take
-cards off it.
-
 ### Rounds
 
 - Round 1's pool is the full search result.
 - When every card is reviewed, you **resolve each Maybe** as Keep or Cut.
 - The **summary** shows pool size → kept count and how many cards are still to cut.
-- **Review lists.** Each round has Keep, Maybe, Cut and Bad lists, grouped by card type and
+- **Review lists.** Each round has Keep, Maybe and Cut lists, grouped by card type and
   sorted A–Z, with a search box to find a card by name. In the current round, tap any card to
   move it to another list.
 - **Start next round** makes the kept cards the new pool.
 - The project page keeps the **history of all rounds**; open any round to see its lists.
 
-### The target
+### Basic lands
 
-A deck is exactly 100 cards, so you can keep at most 99 besides the commander. Basic lands are
-not tracked in the app: whatever slots your kept cards leave open are for basics, which you add
-in ManaBox. The round summary says how many you are over, or how many slots are left.
-
-When a finished round's kept cards fit in the deck, the project is marked **Deck ready**. You
-can still start another round to trim further.
+Basic lands are not tracked in the app; add them in ManaBox after exporting.
 
 **Kept cards** on the project page shows how many cards you kept, lands kept, and counts by
 card type.
 
 ### Picking printings (the final round)
 
-When the deck is ready, **Pick printings** shows every paper printing of each card (arts,
+Once a round is finished, **Pick printings** shows every paper printing of each card (arts,
 variants and treatments such as borderless, showcase or foil-only). Tap the one you want and
 the next card follows. Where a printing comes in both regular and foil, tick *I'll buy this
 one foil*. Once every card has a printing, the **Deck** tab shows the deck's total price in
@@ -316,7 +306,7 @@ src/health/       Health section
 src/sports/       Sports section
 src/query.ts      search builder → Scryfall query
 src/scryfall.ts   Scryfall client (paging, rate limit)
-src/store.ts      all saved data (IndexedDB): projects, rounds, undo log, bad list, backup
+src/store.ts      all saved data (IndexedDB): projects, rounds, undo log, backup
 src/pages/        the Magic screens (PrintingsPage.tsx is the final round)
 public/sw.js      keeps the app itself available offline
 ```

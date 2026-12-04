@@ -102,15 +102,6 @@ export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectSt
   );
 }
 
-/** One line describing how the kept cards compare to the 100-card deck. */
-export function targetMessage(s: ProjectState): { text: string; tone: 'ok' | 'warn' | 'info' } {
-  if (s.toCut > 0) return { text: `${s.toCut} over the ${s.target}-card limit — cut more`, tone: 'info' };
-  const open = -s.toCut;
-  const slots = `${open} slot${open === 1 ? '' : 's'}`;
-  if (s.complete) return { text: open ? `Deck ready — ${slots} left for basic lands` : 'Deck complete — every slot is filled', tone: 'ok' };
-  return { text: open ? `${slots} still open` : `Exactly ${s.target} kept`, tone: 'info' };
-}
-
 /** Numbers about the kept cards: how many, lands, and counts by card type. */
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
@@ -171,8 +162,7 @@ export function ExportBox({ projectId, version }: { projectId: number | string; 
   return (
     <div className="stack" style={{ gap: 10 }}>
       <span className="muted small">
-        {data.count} of {data.deckSize} cards
-        {data.openSlots > 0 ? ` · ${data.openSlots} slot${data.openSlots === 1 ? '' : 's'} left for basic lands` : ''}
+        {data.count} card{data.count === 1 ? '' : 's'}
       </span>
       <div className="row">
         <button className="btn primary" disabled={!data.text}

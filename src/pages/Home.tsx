@@ -39,13 +39,11 @@ function ProjectCard({ p }: { p: Project }) {
                 <span className="round-pill">Round {s.round}</span>{' '}
                 <strong>{s.reviewed.toLocaleString()}</strong> <span className="muted">of {s.total.toLocaleString()} reviewed</span>
               </span>
-              {s.complete && <span className="complete-badge">✓ Deck ready</span>}
             </div>
-            <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: s.complete ? 'var(--keep)' : 'var(--accent)' }} /></div>
+            <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
           </div>
           <div className="pile-counts">
             <span style={{ color: 'var(--keep)' }}>{s.keep.toLocaleString()} kept</span>
-            <span>target {s.target}</span>
             {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
             {s.newCount > 0 && <span className="new-pill">{s.newCount} new</span>}
           </div>
