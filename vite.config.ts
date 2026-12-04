@@ -1,6 +1,14 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 import app from './app.config.json';
+
+/** Shown on the Data page, so it is easy to tell which version a phone is running. */
+function version() {
+  let commit = 'dev';
+  try { commit = execSync('git rev-parse --short HEAD').toString().trim(); } catch { /* not a git checkout */ }
+  return `${commit} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
 
 /**
  * The app's name lives only in app.config.json. This fills it into index.html
@@ -46,6 +54,7 @@ function appIdentity(): Plugin {
 
 export default defineConfig({
   plugins: [react(), appIdentity()],
+  define: { __APP_VERSION__: JSON.stringify(version()) },
   base: './', // works from any address, e.g. https://name.github.io/repo/
   server: { host: true, port: 5173 },
 });

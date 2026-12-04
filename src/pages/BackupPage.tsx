@@ -192,6 +192,25 @@ export default function BackupPage() {
           </span>
         )}
       </div>
+
+      <div className="panel stack" style={{ marginTop: 14 }}>
+        <h2>App version</h2>
+        <span className="small"><code>{__APP_VERSION__}</code></span>
+        <span className="muted small">Your projects and data are not affected by updating.</span>
+        <div><button className="btn sm" onClick={() => void updateApp()}>Get the newest version</button></div>
+      </div>
     </main>
   );
+}
+
+/**
+ * Throws away the app's saved copy of itself (not your data) and reloads, so
+ * the newest published version is fetched.
+ */
+async function updateApp() {
+  try {
+    for (const r of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await r.update().catch(() => {});
+    for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k);
+  } catch { /* nothing cached */ }
+  location.reload();
 }
