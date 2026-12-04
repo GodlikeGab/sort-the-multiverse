@@ -274,7 +274,9 @@ async function toProject(p: ProjectRec, state: ProjectState | null): Promise<Pro
     sort: p.sort, ignoreBad: p.ignoreBad, basics: p.basics, status: p.status, load: p.load,
     createdAt: p.createdAt, lastActivityAt: p.lastActivityAt,
     scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null,
-    priority: p.priority ?? 0, art: p.art ?? null, state,
+    // The daily goal is always worked out afresh: a cached state may be from an older
+    // version (no daily fields) or from another day.
+    priority: p.priority ?? 0, art: p.art ?? null, state: state && { ...state, ...dailyState(p) },
   };
 }
 
