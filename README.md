@@ -346,6 +346,15 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   and scales the sauce amounts), with an ingredient list (protein, carbs, fat, vegetables, sauce) and numbered steps for the marinade
   or seasoning, the carb, the sauce, the vegetables, the protein (method, time and safe
   temperature), putting it together and the fat, storage when there are leftovers, and an estimated total time.
+  **Pick 3 for the week** (a *Pick* button on each idea; *New ideas* keeps the ones already picked):
+  with three picked they lock in, and the tab shows just those three and a **grocery list** for
+  them at the chosen portions: protein and carbs from a per-portion weight (150 g raw protein and
+  75 g dry carbs unless changed under *Weighed amounts*; potatoes, bread and tortillas scale from
+  it), typical amounts per portion for the vegetables, and every sauce ingredient added up across
+  the three recipes, rounded up to what you buy (limes, bunches of herbs, cloves of garlic, cans
+  of coconut milk), grouped Meat and fish / Produce / Carbs / Dairy and eggs / Pantry / Spices.
+  Tap an item to tick it off in the store. *Change picks* unlocks the week. Meal weeks start on
+  Saturday, the planning and shopping day.
 - **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
   changes the steps. An optional food log keeps what you ate, by day, without targets.
 

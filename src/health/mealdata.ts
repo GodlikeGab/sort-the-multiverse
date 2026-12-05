@@ -106,16 +106,28 @@ export const MEALS: Meal[] = [
 
 export const byId = new Map(MEALS.map((x) => [x.id, x]));
 
-export interface MealWeek { id: string; week: string; ids: string[] } // week = Sunday's date
-export interface MealPrefs { id: string; liked: string[]; hidden: string[]; shown: { week: string; ids: string[] }[]; /** Portions a recipe makes. */ portions?: number }
+export interface MealWeek {
+  id: string; week: string; ids: string[]; // week = the Saturday it starts (Sunday for weeks saved before December 2026)
+  /** The meals chosen for the week (up to PICKS); locked once complete. */
+  picked?: string[]; locked?: boolean;
+  /** Grocery items checked off (GroceryItem keys). */
+  got?: string[];
+}
+export interface MealPrefs {
+  id: string; liked: string[]; hidden: string[]; shown: { week: string; ids: string[] }[];
+  /** Portions a recipe makes. */ portions?: number;
+  /** Grocery estimates: raw protein and dry carbs per portion, in grams. */ proteinG?: number; carbG?: number;
+}
 /** Each meal is eaten three times a week by two people. */
 export const DEFAULT_PORTIONS = 6;
+/** Meals chosen each week. */
+export const PICKS = 3;
 export const PREF_DEFAULTS: MealPrefs = { id: 'main', liked: [], hidden: [], shown: [] };
 
-/** Sunday of this week, as a local date. */
+/** The Saturday this meal week started (planning and shopping happen on Saturday), as a local date. */
 export function thisWeek(d = new Date()) {
   const x = new Date(d);
-  x.setDate(x.getDate() - x.getDay());
+  x.setDate(x.getDate() - ((x.getDay() + 1) % 7));
   return localDate(x);
 }
 

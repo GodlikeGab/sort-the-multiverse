@@ -982,3 +982,23 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .recipe-steps li { display: flex; gap: 12px; align-items: flex-start; }
 .recipe-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; color: var(--accent); background: rgba(0, 229, 255, 0.1); }
 .recipe-steps p { margin: 3px 0 0; line-height: 1.5; color: var(--text-dim); }
+
+/* Meal picks and grocery list */
+.meal-card.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(0, 229, 255, 0.18); }
+.meal-card .row .btn.sm { padding-left: 13px; padding-right: 13px; }
+.meal-pickbar { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; font-size: 0.92rem; color: var(--text-dim); }
+.meal-pickbar strong { color: var(--text); font-size: 1rem; }
+.meal-pickbar.some { border-style: solid; border-color: rgba(0, 229, 255, 0.45); }
+.meal-pickbar.some strong { color: var(--accent); }
+.grocery { margin-top: 8px; }
+.grocery-amounts { margin: 12px 0 4px; }
+.grocery-amounts summary { cursor: pointer; color: var(--text-dim); min-height: 32px; display: flex; align-items: center; gap: 6px; }
+.grocery-section { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.grocery-items { list-style: none; margin: 0; padding: 4px 0; }
+.grocery-items li + li { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.grocery-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 8px 14px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.grocery-box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--text-faint); display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; color: #000; }
+.grocery-name { flex: 1; min-width: 0; }
+.grocery-amt { flex: none; max-width: 48%; text-align: right; color: var(--accent); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.grocery-item.got .grocery-box { background: var(--keep); border-color: var(--keep); }
+.grocery-item.got .grocery-name, .grocery-item.got .grocery-amt { color: var(--text-faint); text-decoration: line-through; }
