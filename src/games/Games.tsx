@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDebounced } from '../hooks';
 import { Modal } from '../components/CardModal';
-import { put, remove, uid, useCollection, useDoc } from '../hub/db';
+import { put, remove, uid, useCollection } from '../hub/db';
 import { when } from '../pages/BackupPage';
 import {
-  cachedNews, COL, LISTS, PLATFORMS, REASONS, refreshNews, saveGame, searchGames, steamAppIdFor, today,
+  cachedNews, COL, LISTS, PLATFORMS, REASONS, refreshNews, saveGame, searchGames, today,
   type Found, type Game, type GameList, type NewsItem, type Platform, type SetupItem,
 } from './data';
 
@@ -106,7 +107,7 @@ function GameSheet({ game, onClose }: { game: Game; onClose: () => void }) {
             <label className="label" htmlFor="g-steam">Steam app id</label>
             <input id="g-steam" className="input" inputMode="numeric" value={g.steamAppId ?? ''} placeholder="Adds official Steam announcements"
               onChange={(e) => set({ steamAppId: Number(e.target.value.replace(/\D/g, '')) || null })} />
-            <span className="hint">Filled in automatically for games found on RAWG that are on Steam.</span>
+            <span className="hint">Filled in automatically for games found by search that are on Steam.</span>
           </div>
         )}
         <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -148,7 +149,7 @@ export function GamesLibrary() {
       <div className="page-head">
         <h1>Games</h1>
         <span className="spacer" />
-        <Link className="btn primary" to="/games/add">＋ Add game</Link>
+        <Link className="btn primary" to={`/games/add?list=${tab}`}>＋ Add game</Link>
       </div>
       <div className="tabs">
         {LISTS.map((l) => (
@@ -160,7 +161,7 @@ export function GamesLibrary() {
       {tab === 'completed' && perYear.length > 0 && (
         <p className="small muted" style={{ marginTop: 0 }}>Completed per year: {perYear.map(([y, n]) => `${y} ${n}`).join(' · ')}</p>
       )}
-      {rows.length === 0 && <div className="empty"><p>Nothing here yet.</p><Link className="btn" to="/games/add">Add a game</Link></div>}
+      {rows.length === 0 && <div className="empty"><p>Nothing here yet.</p><Link className="btn" to={`/games/add?list=${tab}`}>Add a game</Link></div>}
       <div className="game-rows">
         {rows.map((g) => (
           <button key={g.id} className="game-row" onClick={() => setOpen(g)}>
@@ -188,44 +189,49 @@ export function GamesLibrary() {
 
 export function AddGame() {
   const navigate = useNavigate();
-  const [settings, saveSettings, loaded] = useDoc<{ rawgKey?: string }>('gamesettings', {});
-  const [keyDraft, setKeyDraft] = useState('');
+  const [params] = useSearchParams();
   const [q, setQ] = useState('');
+  const typed = useDebounced(q.trim(), 450);
   const [results, setResults] = useState<Found[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Found | null>(null);
-  const [list, setList] = useState<GameList>('wishlist');
+  const [list, setList] = useState<GameList>(() => (LISTS.some((l) => l.v === params.get('list')) ? params.get('list') as GameList : 'wishlist'));
   const [owned, setOwned] = useState<Platform[]>([]);
   const games = useCollection<Game>(COL);
-  const key = settings.rawgKey?.trim() || '';
 
-  const search = async () => {
-    if (!q.trim() || !key) return;
+  // Results appear as you type (after a short pause); the newest search wins.
+  const seq = useRef(0);
+  const search = useCallback(async (text: string) => {
+    const n = ++seq.current;
+    if (text.length < 2) { setResults(null); setBusy(false); return; }
     setBusy(true); setError(null);
-    try { setResults(await searchGames(q.trim(), key)); } catch (e) { setError((e as Error).message); }
-    setBusy(false);
-  };
+    try {
+      const r = await searchGames(text);
+      if (n === seq.current) setResults(r);
+    } catch (e) { if (n === seq.current) setError((e as Error).message); }
+    if (n === seq.current) setBusy(false);
+  }, []);
+  useEffect(() => { void search(typed); }, [typed, search]);
 
   const add = async (f: Found | null, manual?: { title: string; released: string | null }) => {
     const t = new Date().toISOString();
     const g: Game = {
       id: uid(), title: f?.title ?? manual!.title, list, owned, cover: f?.cover ?? null,
       released: f ? f.released : manual!.released, platformsOut: f?.platformsOut ?? [],
-      rawgId: f?.rawgId, steamAppId: null, addedAt: t, updatedAt: t,
+      wikiId: f?.wikiId, steamAppId: f?.steamAppId ?? null, addedAt: t, updatedAt: t,
       completedAt: list === 'completed' ? today() : null,
       hype: list === 'wishlist' ? 3 : undefined,
       backlogReason: list === 'backlog' ? 'unplayed' : undefined,
     };
     await put(COL, g);
-    if (f && key) void steamAppIdFor(f.rawgId, key).then((id) => { if (id) void saveGame({ ...g, steamAppId: id }); });
     try { localStorage.setItem('stm.gamesTab', list); } catch { /* ignore */ }
     navigate('/games');
   };
 
   const [manualTitle, setManualTitle] = useState('');
   const [manualDate, setManualDate] = useState('');
-  const already = (f: Found) => (games ?? []).some((g) => g.rawgId === f.rawgId);
+  const already = (f: Found) => (games ?? []).some((g) => g.wikiId === f.wikiId);
 
   const listPicker = (
     <div className="stack" style={{ gap: 10 }}>
@@ -252,45 +258,27 @@ export function AddGame() {
       <Link to="/games" className="back-link">‹ Games</Link>
       <h1 style={{ marginBottom: 14 }}>Add a game</h1>
 
-      {loaded && !key && (
-        <div className="panel stack" style={{ marginBottom: 14 }}>
-          <h2>Connect the game database</h2>
-          <p className="muted small" style={{ margin: 0 }}>
-            Search, covers and release dates come from RAWG. It needs a free API key: create an account at{' '}
-            <a href="https://rawg.io/apidocs" target="_blank" rel="noreferrer">rawg.io/apidocs ↗</a>, then paste the key here.
-            It stays on this device. You can also add games by hand below.
-          </p>
-          <div className="row">
-            <input className="input" style={{ flex: 1, minWidth: 180 }} value={keyDraft} placeholder="RAWG API key" autoCapitalize="none"
-              spellCheck={false} onChange={(e) => setKeyDraft(e.target.value)} />
-            <button className="btn primary" disabled={!keyDraft.trim()} onClick={() => saveSettings({ rawgKey: keyDraft.trim() })}>Save key</button>
-          </div>
+      <div className="panel stack">
+        <form className="row" onSubmit={(e) => { e.preventDefault(); void search(q.trim()); }}>
+          <input className="input" style={{ flex: 1, minWidth: 180 }} type="search" value={q} autoFocus
+            placeholder="Type a game's name…" onChange={(e) => setQ(e.target.value)} />
+        </form>
+        {error && <p className="error small" style={{ margin: 0 }}>{error}</p>}
+        {busy && <div className="spinner" style={{ margin: '10px auto' }} />}
+        {!busy && results?.length === 0 && <p className="muted small" style={{ margin: 0 }}>No games found. Try the full title, or add it by hand below.</p>}
+        <div className="game-rows">
+          {results?.map((f) => (
+            <button key={f.wikiId} className="game-row" disabled={already(f)} onClick={() => setChosen(f)}>
+              <Cover g={f} />
+              <span className="game-text">
+                <span className="name">{f.title}</span>
+                <span className="small muted">{[f.released ? year(f.released) : f.year ?? 'TBA', f.platformsOut.slice(0, 4).join(', ')].filter(Boolean).join(' · ')}{already(f) ? ' · already added' : ''}</span>
+              </span>
+            </button>
+          ))}
         </div>
-      )}
-
-      {key && (
-        <div className="panel stack">
-          <form className="row" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-            <input className="input" style={{ flex: 1, minWidth: 180 }} type="search" value={q} placeholder="Search for a game…" onChange={(e) => setQ(e.target.value)} />
-            <button className="btn primary" disabled={busy || !q.trim()}>Search</button>
-          </form>
-          {error && <p className="error small" style={{ margin: 0 }}>{error}</p>}
-          {busy && <div className="spinner" style={{ margin: '10px auto' }} />}
-          {results?.length === 0 && <p className="muted small" style={{ margin: 0 }}>No games found.</p>}
-          <div className="game-rows">
-            {results?.map((f) => (
-              <button key={f.rawgId} className="game-row" disabled={already(f)} onClick={() => setChosen(f)}>
-                <Cover g={f} />
-                <span className="game-text">
-                  <span className="name">{f.title}</span>
-                  <span className="small muted">{[year(f.released) || 'TBA', f.platformsOut.slice(0, 4).join(', ')].filter(Boolean).join(' · ')}{already(f) ? ' · already added' : ''}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => { if (confirm('Remove the saved RAWG key?')) saveSettings({ rawgKey: '' }); }}>Change API key</button>
-        </div>
-      )}
+        {!results && <p className="muted small" style={{ margin: 0 }}>Games, covers, release dates and platforms come from Wikipedia. No account or key needed.</p>}
+      </div>
 
       <details className="panel" style={{ marginTop: 14 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 650 }}>Add by hand</summary>
@@ -310,7 +298,7 @@ export function AddGame() {
           <div className="stack">
             <div className="row" style={{ flexWrap: 'nowrap' }}>
               <Cover g={chosen} size={72} />
-              <div><strong>{chosen.title}</strong><div className="small muted">{chosen.released ? fmtDate(chosen.released) : 'TBA'}</div></div>
+              <div><strong>{chosen.title}</strong><div className="small muted">{chosen.released ? fmtDate(chosen.released) : chosen.year ? `${chosen.year} (exact date not announced)` : 'TBA'}</div></div>
             </div>
             {listPicker}
             <button className="btn primary" onClick={() => void add(chosen)}>Add</button>

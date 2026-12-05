@@ -231,15 +231,16 @@ Notes:
 - **Lists**: Playing, Backlog (never played, unfinished, replay), Wishlist (with a hype level
   from 1 to 5) and Completed (with favourites). Each game records the platforms you own it on
   (Steam, PS5, Switch 2). Tap a game to move it between lists or change anything.
-- **Adding games**: search uses [RAWG](https://rawg.io/apidocs) for covers, platforms and
-  release dates. It needs a free personal API key: create an account on RAWG, then paste the
-  key on the *Add a game* page. It is stored only on the phone. Without a key, games can be
-  added by hand.
+- **Adding games**: type a game's name and results appear as you type, with the cover, release
+  date and platforms, from Wikipedia and Wikidata. No account or key is needed. *Add game* opens
+  with the tab you were on already chosen (Playing, Backlog, Wishlist or Completed). Games
+  Wikipedia does not know can be added by hand.
 - **Calendar**: wishlisted games by release month; undated ones are listed as not dated yet.
-  Release dates of wishlisted RAWG games refresh once a day when the app opens.
+  Release dates of wishlisted games found by search refresh once a day when the app opens; a
+  game announced only for a year stays undated until it has an exact day.
 - **News**: turn on *Follow* for any game, and choose *Everything* or *Major news only*. The
   feed shows official Steam announcements (for games with a Steam app id, filled in
-  automatically from RAWG) and press coverage from Bing News, from the last 45 days. It
+  automatically from Wikidata) and press coverage from Bing News, from the last 45 days. It
   refreshes when the app opens, at most every six hours per game.
 - **Setup**: a to-do list for your gaming setup, tagged Do, Buy or Someday.
 - **Stats**: completions per year, shown on the Completed tab once dates exist.

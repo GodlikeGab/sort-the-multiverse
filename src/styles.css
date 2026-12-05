@@ -627,7 +627,7 @@ details > summary::-webkit-details-marker { display: none; }
 }
 .game-row:first-child { border-top: 0; }
 .game-row:disabled { opacity: 0.45; cursor: default; }
-.game-cover { flex: none; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; background: var(--bg-elev-2); }
+.game-cover { flex: none; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; border-radius: 8px; background: var(--bg-elev-2); }
 .game-cover.empty { display: inline-flex; align-items: center; justify-content: center; color: var(--text-faint); font-weight: 700; }
 .game-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .game-text .name { font-weight: 650; overflow-wrap: anywhere; }

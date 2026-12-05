@@ -1,10 +1,6 @@
 /**
- * Games section: records, the RAWG game database, and the news feed.
- *
- * RAWG (https://rawg.io/apidocs) supplies covers, platforms and release dates.
- * It needs a free personal API key, which the owner enters once in the app; it
- * is stored only on the device (the repository is public, so no key is built in).
- * Games can always be added by hand without it.
+ * Games section: records, game search (Wikipedia + Wikidata, no key needed),
+ * and the news feed. Games can always be added by hand too.
  */
 import { get, list, put, relayText } from '../hub/db';
 
@@ -19,13 +15,16 @@ export interface Game {
   owned: Platform[];
   cover: string | null;
   released: string | null; // YYYY-MM-DD, null when unknown / TBA
-  platformsOut: string[]; // platforms the game is released on (from RAWG)
+  platformsOut: string[]; // platforms the game is released on
   favorite?: boolean;
   backlogReason?: BacklogReason;
   hype?: number; // 1–5, wishlist
   follow?: boolean;
   newsDetail?: 'all' | 'major';
   completedAt?: string | null; // YYYY-MM-DD
+  /** Wikidata item of a game found by search (used to refresh its release date). */
+  wikiId?: string;
+  /** From the RAWG search used before December 2026 (no longer used). */
   rawgId?: number;
   steamAppId?: number | null;
   /** Room for linking Steam / PlayStation accounts later (not built). */
@@ -61,63 +60,109 @@ export async function saveGame(g: Game) {
   await put(COL, { ...g, updatedAt: new Date().toISOString() });
 }
 
-// ---------- RAWG ----------
+// ---------- game search: Wikipedia + Wikidata ----------
+// Neither needs a key and both allow requests from the browser (origin=*).
+// Wikipedia finds the game and its cover (the infobox image is usually the box
+// art); Wikidata adds the release date, platforms and the Steam app id.
 
-export interface Found { rawgId: number; title: string; cover: string | null; released: string | null; platformsOut: string[] }
+export interface Found { wikiId: string; title: string; cover: string | null; released: string | null; year: string | null; platformsOut: string[]; steamAppId: number | null }
 
-export async function rawgKey(): Promise<string | null> {
-  return (await get<{ rawgKey?: string }>('gamesettings', 'main'))?.rawgKey?.trim() || null;
-}
+const WP = 'https://en.wikipedia.org/w/api.php?format=json&origin=*';
+const WD = 'https://www.wikidata.org/w/api.php?format=json&origin=*';
 
-async function rawg(path: string, key: string): Promise<any> {
-  const sep = path.includes('?') ? '&' : '?';
+async function getJson(url: string): Promise<any> {
   let res: Response;
-  try {
-    res = await fetch(`https://api.rawg.io/api/${path}${sep}key=${encodeURIComponent(key)}`);
-  } catch {
-    throw new Error('Could not reach RAWG. Check your connection, or the key.');
-  }
-  if (res.status === 401) throw new Error('RAWG rejected the API key. Check it in Games → Library → Settings.');
-  if (!res.ok) throw new Error(`RAWG answered ${res.status}.`);
+  try { res = await fetch(url); } catch { throw new Error('Could not reach Wikipedia. Check your connection.'); }
+  if (!res.ok) throw new Error(`Wikipedia answered ${res.status}.`);
   return res.json();
 }
 
-const toFound = (r: any): Found => ({
-  rawgId: r.id,
-  title: r.name,
-  cover: r.background_image ?? null,
-  released: r.tba ? null : (r.released ?? null),
-  platformsOut: (r.platforms ?? []).map((p: any) => p.platform?.name).filter(Boolean),
-});
+/** Short names for common platforms; anything else uses its Wikidata label. */
+const PLATFORM_NAMES: Record<string, string> = {
+  Q1406: 'PC', Q63184502: 'PS5', Q5014725: 'PS4', Q10683: 'PS3', Q98973368: 'Xbox Series X|S', Q13361286: 'Xbox One',
+  Q132020: 'Xbox 360', Q19610114: 'Switch', Q122761124: 'Switch 2', Q14116: 'macOS', Q388: 'Linux', Q94: 'Android', Q48493: 'iOS',
+};
+/** The owner's platforms first (Steam = PC), then the other current ones. */
+const ORDER = ['PC', 'PS5', 'Switch 2', 'Switch', 'Xbox Series X|S', 'PS4', 'Xbox One'];
+const rank = (p: string) => { const i = ORDER.indexOf(p); return i < 0 ? ORDER.length : i; };
+const IS_GAME = /video game/i;
+const NOT_A_GAME = /series|franchise|award|character|community|film|engine|company|developer|publisher|designer|composer|genre|console|soundtrack|convention|esports|tournament/i;
 
-export async function searchGames(q: string, key: string): Promise<Found[]> {
-  const data = await rawg(`games?search=${encodeURIComponent(q)}&page_size=15`, key);
-  return (data.results ?? []).map(toFound);
-}
+interface Facts { released: string | null; year: string | null; platformsOut: string[]; steamAppId: number | null }
 
-/** The game's Steam app id, from RAWG's store links (needed for official Steam news). */
-export async function steamAppIdFor(rawgId: number, key: string): Promise<number | null> {
-  try {
-    const data = await rawg(`games/${rawgId}/stores`, key);
-    for (const s of data.results ?? []) {
-      const m = /store\.steampowered\.com\/app\/(\d+)/.exec(s.url ?? '');
-      if (m) return Number(m[1]);
-    }
-  } catch { /* no Steam link */ }
-  return null;
-}
-
-/** Refreshes release dates of wishlisted games, at most once a day each. */
-export async function refreshReleaseDates() {
-  const key = await rawgKey();
-  if (!key || !navigator.onLine) return;
-  const day = today();
-  for (const g of await list<Game>(COL)) {
-    if (g.list !== 'wishlist' || !g.rawgId || g.checkedAt === day) continue;
+/** Release date (earliest exact one), platforms and Steam id for Wikidata items. */
+async function wikidataFacts(ids: string[]): Promise<Record<string, Facts>> {
+  const out: Record<string, Facts> = {};
+  if (!ids.length) return out;
+  const data = await getJson(`${WD}&action=wbgetentities&props=claims&ids=${ids.slice(0, 50).join('|')}`);
+  const unknown = new Set<string>();
+  const raw: Record<string, { dates: { time: string; precision: number }[]; plats: string[]; steam: number | null }> = {};
+  for (const [id, e] of Object.entries<any>(data.entities ?? {})) {
+    const c = e.claims ?? {};
+    const vals = (p: string) => (c[p] ?? []).filter((s: any) => s.rank !== 'deprecated').map((s: any) => s.mainsnak?.datavalue?.value).filter(Boolean);
+    const plats = vals('P400').map((v: any) => v.id as string);
+    plats.forEach((p: string) => { if (!PLATFORM_NAMES[p]) unknown.add(p); });
+    const steam = Number(vals('P1733')[0]) || null;
+    raw[id] = { dates: vals('P577'), plats, steam };
+  }
+  const labels: Record<string, string> = {};
+  if (unknown.size) {
     try {
-      const f = toFound(await rawg(`games/${g.rawgId}`, key));
-      await put(COL, { ...g, released: f.released, platformsOut: f.platformsOut, cover: g.cover ?? f.cover, checkedAt: day });
-    } catch { return; }
+      const l = await getJson(`${WD}&action=wbgetentities&props=labels&languages=en&ids=${[...unknown].slice(0, 50).join('|')}`);
+      for (const [id, e] of Object.entries<any>(l.entities ?? {})) if (e.labels?.en?.value) labels[id] = e.labels.en.value;
+    } catch { /* platforms without names are left out */ }
+  }
+  for (const [id, r] of Object.entries(raw)) {
+    const exact = r.dates.filter((d) => d.precision >= 11).map((d) => d.time.slice(1, 11)).sort();
+    const years = r.dates.map((d) => d.time.slice(1, 5)).filter((y) => y !== '0000').sort();
+    out[id] = {
+      released: exact[0] ?? null,
+      year: exact[0]?.slice(0, 4) ?? years[0] ?? null,
+      platformsOut: [...new Set(r.plats.map((p) => PLATFORM_NAMES[p] ?? labels[p]).filter(Boolean))].sort((x, y) => rank(x) - rank(y)),
+      steamAppId: r.steam,
+    };
+  }
+  return out;
+}
+
+/** Search by name: games (and expansions) only, with cover, release date and platforms. */
+export async function searchGames(q: string): Promise<Found[]> {
+  const data = await getJson(`${WP}&action=query&generator=search&gsrsearch=${encodeURIComponent(`${q} video game`)}&gsrlimit=20`
+    + '&prop=pageimages|description|pageprops&piprop=thumbnail&pithumbsize=400&pilicense=any&ppprop=wikibase_item');
+  const pages = Object.values<any>(data.query?.pages ?? {})
+    .sort((x, y) => x.index - y.index)
+    .filter((p) => p.pageprops?.wikibase_item && IS_GAME.test(p.description ?? '') && !NOT_A_GAME.test(p.description ?? ''));
+  const facts = await wikidataFacts(pages.map((p) => p.pageprops.wikibase_item)).catch(() => ({} as Record<string, Facts>));
+  return pages.map((p) => {
+    const id = p.pageprops.wikibase_item as string;
+    const f = facts[id] ?? { released: null, year: null, platformsOut: [], steamAppId: null };
+    return {
+      wikiId: id,
+      // "Doom (2016 video game)" → "Doom"
+      title: String(p.title).replace(/\s*\((?:\d{4} )?video game\)$/i, ''),
+      cover: p.thumbnail?.source ?? (f.steamAppId ? steamCover(f.steamAppId) : null),
+      ...f,
+    };
+  });
+}
+
+/** Steam's own portrait cover, for games Wikipedia has no picture for. */
+const steamCover = (appId: number) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`;
+
+/** Refreshes release dates of wishlisted games found by search, at most once a day. */
+export async function refreshReleaseDates() {
+  if (!navigator.onLine) return;
+  const day = today();
+  const due = (await list<Game>(COL)).filter((g) => g.list === 'wishlist' && g.wikiId && g.checkedAt !== day);
+  if (!due.length) return;
+  const facts = await wikidataFacts(due.map((g) => g.wikiId!));
+  for (const g of due) {
+    const f = facts[g.wikiId!];
+    if (!f) continue;
+    await put(COL, {
+      ...g, released: f.released, platformsOut: f.platformsOut.length ? f.platformsOut : g.platformsOut,
+      steamAppId: g.steamAppId ?? f.steamAppId, checkedAt: day,
+    });
   }
 }
 
