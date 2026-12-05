@@ -330,11 +330,14 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   score while a game is on (refreshed every minute while the app is open), the last result
   and the next game.
 - **Team page**: the season schedule by month, results, and team news (videos left out).
-- **Where to watch**: *Your TV channels* at the bottom of Teams lists the national channels and
-  the teams' own local channels ESPN gives for the season; tap the ones you get. An upcoming game
-  on one of them shows 📺 and the channel under it; other games show no channel at all. ESPN
-  lists only US broadcasters, so Canadian channels (TSN, Sportsnet) and packages such as NFL
-  RedZone never appear.
+- **Where to watch (Canada)**: *Your TV channels* at the bottom of Teams lists Canadian channels,
+  preset to what you get in Sherbrooke (Sportsnet, Sportsnet East, TVA Sports 1 and 2, RDS 1 and
+  2, Prime Video); tap to change. An upcoming game on one of them shows 📺 and the channel under
+  it; other games show no channel at all. Listings: the NHL's own schedule for the Sharks
+  (national and regional Canadian channels), nba.com for the Raptors (TSN or Sportsnet, without
+  saying which Sportsnet channel). No source lists Canadian NFL broadcasts, so Bears games show
+  none. Both sources refuse direct browser access and go through the same relay as game news,
+  read at most every 12 hours.
 - **League news**: NHL, NFL and NBA, breaking and major news only (ESPN's headline news plus
   stories about trades, injuries, signings and the like). Stories show ESPN's picture beside the
   headline.

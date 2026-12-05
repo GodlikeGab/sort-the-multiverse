@@ -3,14 +3,18 @@
  * (site.api.espn.com), which allow browser access, so no server is needed.
  * They are unofficial and undocumented, so their shape could change.
  */
-import { get, put } from '../hub/db';
+import { get, put, relayText } from '../hub/db';
 
-export interface Team { key: string; name: string; short: string; sport: string; league: 'nhl' | 'nfl' | 'nba'; abbr: string }
+export interface Team {
+  key: string; name: string; short: string; sport: string; league: 'nhl' | 'nfl' | 'nba'; abbr: string;
+  /** Where the Canadian TV listings come from: the NHL's team code, or the team's nba.com page. */
+  nhl?: string; nbaSlug?: string;
+}
 
 export const TEAMS: Team[] = [
-  { key: 'sharks', name: 'San Jose Sharks', short: 'Sharks', sport: 'hockey', league: 'nhl', abbr: 'sj' },
+  { key: 'sharks', name: 'San Jose Sharks', short: 'Sharks', sport: 'hockey', league: 'nhl', abbr: 'sj', nhl: 'SJS' },
   { key: 'bears', name: 'Chicago Bears', short: 'Bears', sport: 'football', league: 'nfl', abbr: 'chi' },
-  { key: 'raptors', name: 'Toronto Raptors', short: 'Raptors', sport: 'basketball', league: 'nba', abbr: 'tor' },
+  { key: 'raptors', name: 'Toronto Raptors', short: 'Raptors', sport: 'basketball', league: 'nba', abbr: 'tor', nbaSlug: 'raptors' },
 ];
 export const LEAGUES: { league: Team['league']; sport: string; label: string }[] = [
   { league: 'nhl', sport: 'hockey', label: 'NHL' },
@@ -40,7 +44,7 @@ async function cached(url: string, ttl: number, force = false): Promise<any> {
 export interface Side { abbr: string; name: string; logo: string | null; score: string | null; winner: boolean; home: boolean }
 export interface Game {
   id: string; date: string; state: 'pre' | 'in' | 'post'; detail: string;
-  /** Every TV channel and streaming service ESPN lists (US listings only). */
+  /** Canadian TV channels showing the game (see canadaTv); empty when none are known. */
   channels: string[];
   /** The start time is not set yet (ESPN lists those at midnight). */
   tbd: boolean;
@@ -66,10 +70,7 @@ function toGame(e: any, team: Team): Game | null {
   return {
     id: e.id, date: e.date, state: c.status?.type?.state ?? 'pre',
     detail: c.status?.type?.shortDetail ?? c.status?.type?.detail ?? '',
-    // National channels, plus our team's own local ones (the opponent's local channel is left out).
-    channels: [...new Set<string>((c.broadcasts ?? [])
-      .filter((b: any) => { const m = b.market?.type; return m !== 'Home' && m !== 'Away' ? true : (m === 'Home') === us.home; })
-      .flatMap((b: any) => b.media?.shortName ? [b.media.shortName] : (b.names ?? [])).filter(Boolean))],
+    channels: [], // ESPN lists US channels only; Canadian ones are added from canadaTv
     tbd: c.timeValid === false,
     us, them,
   };
@@ -138,9 +139,85 @@ export async function leagueNews(sport: string, league: string, force = false): 
     s.url && (s.type === 'HeadlineNews' || (s.type === 'Story' && MAJOR.test(s.headline) && !NOT_MAJOR.test(s.headline))));
 }
 
-/** The channels you get (Teams → Your TV channels); a game shows only those. */
-export interface SportSettings { id: string; channels: string[] }
-export const SPORT_DEFAULTS: SportSettings = { id: 'main', channels: [] };
+/* ---------- Canadian TV listings ----------
+   The owner lives in Quebec, and ESPN lists only US channels. The NHL's own schedule
+   (api-web.nhle.com) gives every Canadian broadcast per game (national and regional, with
+   network codes), and a team's nba.com schedule page carries the NBA's broadcaster data
+   (TSN or Sportsnet for the Raptors). Neither allows browser access, so both go through the
+   relay. No source lists Canadian NFL broadcasts, so Bears games get none. */
+
+/** NHL network codes → the channel names shown in the app. */
+const NHL_NAMES: Record<string, string> = {
+  SN: 'Sportsnet', SN1: 'Sportsnet One', SN360: 'Sportsnet 360', 'SN+': 'Sportsnet+', SNE: 'Sportsnet East',
+  SNO: 'Sportsnet Ontario', SNW: 'Sportsnet West', SNP: 'Sportsnet Pacific', TVAS: 'TVA Sports', TVAS2: 'TVA Sports 2',
+  TVAS3: 'TVA Sports 3', RDS: 'RDS', RDS2: 'RDS 2', RDSI: 'RDS Info', CBC: 'CBC', CITY: 'Citytv', Prime: 'Prime Video',
+};
+/** Every Canadian channel offered in the picker, even before a game on it is listed. */
+export const CA_CHANNELS = ['Sportsnet', 'Sportsnet East', 'Sportsnet Ontario', 'Sportsnet West', 'Sportsnet Pacific',
+  'Sportsnet One', 'Sportsnet 360', 'Sportsnet+', 'TSN', 'RDS', 'RDS 2', 'TVA Sports', 'TVA Sports 2', 'CBC', 'Citytv',
+  'Prime Video', 'NBA TV Canada'];
+const nbaName = (s: string) => (/^TSN\//.test(s) ? 'TSN' : /^SN\//.test(s) ? 'Sportsnet' : s);
+const CANADIAN = /\b(TSN\d?|Sportsnet|RDS|TVA|CBC|Citytv|Canada)\b/;
+
+interface TvSlot { t: number; ch: string[] }
+
+async function fetchCanadaTv(team: Team): Promise<TvSlot[]> {
+  if (team.nhl) {
+    const d = JSON.parse(await relayText(`https://api-web.nhle.com/v1/club-schedule-season/${team.nhl}/now`));
+    return (d.games ?? []).map((g: any) => ({
+      t: Date.parse(g.startTimeUTC),
+      ch: [...new Set<string>((g.tvBroadcasts ?? []).filter((b: any) => b.countryCode === 'CA')
+        .sort((a: any, b: any) => (a.sequenceNumber ?? 0) - (b.sequenceNumber ?? 0))
+        .map((b: any) => NHL_NAMES[String(b.network).trim()] ?? String(b.network).trim()))],
+    }));
+  }
+  if (team.nbaSlug) {
+    const html = await relayText(`https://www.nba.com/${team.nbaSlug}/schedule`, 'html');
+    const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+    if (!m) throw new Error('nba.com schedule not readable');
+    const games: any[] = JSON.parse(m[1]).props?.pageProps?.scheduleData?.schedule ?? [];
+    const code = team.abbr.toUpperCase();
+    return games.map((g) => {
+      const side = g.homeTeam?.teamTricode === code ? 'home' : 'away';
+      const b = g.broadcasters ?? {};
+      const list: any[] = [...(b.nationalBroadcasters ?? []), ...(b[`${side}TvBroadcasters`] ?? [])];
+      return {
+        t: Date.parse(g.gameTimeUTC ?? g.gameDateUTC),
+        ch: [...new Set(list.filter((x) => x.broadcasterMedia !== 'radio').map((x) => nbaName(String(x.broadcasterDisplay))).filter((n) => CANADIAN.test(n)))],
+      };
+    });
+  }
+  return [];
+}
+
+/** Canadian channels per game time, cached 12 hours (offline: the last copy). */
+export async function canadaTv(team: Team): Promise<TvSlot[]> {
+  if (!team.nhl && !team.nbaSlug) return [];
+  const id = `tvca:${team.key}`;
+  const c = await get<{ at: string; data: TvSlot[] }>('cache:sports', id);
+  if (c && Date.now() - new Date(c.at).getTime() < 12 * 3600_000) return c.data;
+  try {
+    const data = await fetchCanadaTv(team);
+    await put('cache:sports', { id, at: new Date().toISOString(), data });
+    return data;
+  } catch (err) {
+    if (c) return c.data;
+    throw err;
+  }
+}
+
+/** The Canadian channels of one ESPN game: the listing that starts within a few hours of it. */
+export function withTv(g: Game, tv: TvSlot[]): Game {
+  const t = Date.parse(g.date);
+  const slot = tv.find((s) => Math.abs(s.t - t) < 6 * 3600_000);
+  return slot ? { ...g, channels: slot.ch } : g;
+}
+
+/** The channels you get (Teams → Your TV channels); a game shows only those. `channels` held
+    US names from the first version and is no longer read. */
+export interface SportSettings { id: string; tv: string[]; channels?: string[] }
+/** Preset to what the owner said they get in Sherbrooke (December 2026). */
+export const SPORT_DEFAULTS: SportSettings = { id: 'main', tv: ['Sportsnet', 'Sportsnet East', 'TVA Sports', 'TVA Sports 2', 'RDS', 'RDS 2', 'Prime Video'] };
 
 /** Runs when the app opens: refreshes the three teams in the background. */
 export function initSports() {

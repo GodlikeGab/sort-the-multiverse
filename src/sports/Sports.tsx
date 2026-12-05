@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDoc } from '../hub/db';
 import {
-  leagueNews, LEAGUES, liveGame, schedule, SPORT_DEFAULTS, teamId, teamInfo, teamNews, TEAMS,
+  CA_CHANNELS, canadaTv, leagueNews, LEAGUES, liveGame, schedule, SPORT_DEFAULTS, withTv, teamId, teamInfo, teamNews, TEAMS,
   type Game, type SportSettings, type Story, type Team, type TeamInfo,
 } from './data';
 
@@ -16,7 +16,7 @@ function Logo({ src, size = 28 }: { src: string | null; size?: number }) {
 
 /** The channels you get; a game shows a TV badge only for those. */
 const MyChannels = createContext<string[]>([]);
-function useMyChannels() { return useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0].channels; }
+function useMyChannels() { return useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0].tv; }
 
 /** One game as a line: opponent, result or start time, and where you can watch it (only channels you get). */
 function GameLine({ g }: { g: Game }) {
@@ -41,19 +41,22 @@ function GameLine({ g }: { g: Game }) {
 
 function useTeam(team: Team) {
   const [info, setInfo] = useState<TeamInfo | null>(null);
-  const [games, setGames] = useState<Game[] | null>(null);
+  const [raw, setGames] = useState<Game[] | null>(null);
+  const [tv, setTv] = useState<Awaited<ReturnType<typeof canadaTv>>>([]);
   const [live, setLive] = useState<Game | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     teamInfo(team).then((i) => alive && setInfo(i)).catch(() => {});
     schedule(team).then((g) => alive && setGames(g)).catch((e) => alive && setError(e.message));
+    canadaTv(team).then((s) => alive && setTv(s)).catch(() => {});
     const poll = () => liveGame(team).then((g) => alive && setLive(g?.state === 'in' ? g : null)).catch(() => {});
     void poll();
     // While a game is on and the app is open, the score refreshes every minute.
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') void liveGame(team, true).then((g) => alive && setLive(g?.state === 'in' ? g : null)).catch(() => {}); }, 60_000);
     return () => { alive = false; window.clearInterval(t); };
   }, [team]);
+  const games = raw ? raw.map((g) => withTv(g, tv)) : null;
   const done = (games ?? []).filter((g) => g.state === 'post');
   const upcoming = (games ?? []).filter((g) => g.state !== 'post');
   return { info, games, live, last: done[done.length - 1] ?? null, next: upcoming[0] ?? null, done, upcoming, error };
@@ -85,26 +88,28 @@ function ChannelPicker() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let alive = true;
-    Promise.all(TEAMS.map((t) => schedule(t).catch(() => [] as Game[])))
-      .then((lists) => alive && setAll([...new Set(lists.flat().flatMap((g) => g.channels))]));
+    Promise.all(TEAMS.map((t) => canadaTv(t).catch(() => [])))
+      .then((lists) => alive && setAll([...new Set(lists.flat().flatMap((s) => s.ch))]));
     return () => { alive = false; };
   }, []);
-  const toggle = (c: string) => save({ channels: s.channels.includes(c) ? s.channels.filter((x) => x !== c) : [...s.channels, c] });
-  const shown = [...new Set([...(all ?? []), ...s.channels])].sort((a, b) => a.localeCompare(b));
+  const toggle = (c: string) => save({ tv: s.tv.includes(c) ? s.tv.filter((x) => x !== c) : [...s.tv, c] });
+  // The usual Canadian channels first, in a set order, then any other one a listing names.
+  const extra = [...new Set([...(all ?? []), ...s.tv])].filter((c) => !CA_CHANNELS.includes(c)).sort((a, b) => a.localeCompare(b));
+  const shown = [...CA_CHANNELS, ...extra];
   return (
     <section className="panel stack" style={{ marginTop: 14, gap: 10 }}>
       <button type="button" className="channel-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <strong>Your TV channels</strong>
-        <span className="small muted">{s.channels.length ? `${s.channels.length} chosen` : 'none chosen'} {open ? '▴' : '▾'}</span>
+        <span className="small muted">{s.tv.length ? `${s.tv.length} chosen` : 'none chosen'} {open ? '▴' : '▾'}</span>
       </button>
-      {!open && s.channels.length === 0 && <p className="small muted" style={{ margin: 0 }}>Pick the channels and streaming services you get: games on them show 📺 and the channel, other games show nothing.</p>}
+      {!open && <p className="small muted" style={{ margin: 0 }}>{s.tv.length ? s.tv.join(' · ') : 'Pick the channels you get: games on them show 📺 and the channel, other games show nothing.'}</p>}
       {open && <>
         <p className="small muted" style={{ margin: 0 }}>
-          Tap the ones you get. ESPN lists only US channels (national and local), so Canadian channels such as TSN or Sportsnet, and packages such as NFL RedZone, never appear here.
+          Tap the ones you get. Canadian listings: the NHL's own schedule for the Sharks (national and regional channels, such as RDS for games against the Canadiens), nba.com for the Raptors (it says TSN or Sportsnet, not which Sportsnet channel). No source lists Canadian channels for NFL games, so Bears games never show one.
         </p>
         {!all && <div className="spinner" />}
         <div className="row" style={{ gap: 6 }}>
-          {shown.map((c) => <button key={c} type="button" className={`chip ${s.channels.includes(c) ? 'on' : ''}`} onClick={() => toggle(c)}>{c}</button>)}
+          {shown.map((c) => <button key={c} type="button" className={`chip ${s.tv.includes(c) ? 'on' : ''}`} onClick={() => toggle(c)}>{c}</button>)}
         </div>
       </>}
     </section>

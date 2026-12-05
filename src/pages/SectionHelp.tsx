@@ -143,7 +143,7 @@ export function SportsHelp() {
   return (
     <main className="page help" style={{ maxWidth: 760 }}>
       <div className="page-head"><h1>Sports guide</h1></div>
-      <p className="muted" style={{ marginTop: 0 }}>The Sharks, Bears and Raptors: scores, schedules, where to watch, and the news. Everything comes from ESPN.</p>
+      <p className="muted" style={{ marginTop: 0 }}>The Sharks, Bears and Raptors: scores, schedules, where to watch in Canada, and the news. Scores, schedules and news come from ESPN.</p>
 
       <h2>Teams</h2>
       <ul>
@@ -154,9 +154,12 @@ export function SportsHelp() {
 
       <h2>Where to watch</h2>
       <ul>
-        <li><strong>Your TV channels</strong> (bottom of Teams): tap the channels and streaming services you get.</li>
+        <li><strong>Your TV channels</strong> (bottom of Teams): the Canadian channels you get, preset to Sportsnet, Sportsnet East, TVA Sports (1 and 2), RDS (1 and 2) and Prime Video. Tap to add or remove one, e.g. Sportsnet One or 360 if you get them.</li>
         <li><strong>📺 badge.</strong> An upcoming game on one of your channels shows 📺 and the channel under it. A game on none of them shows nothing.</li>
-        <li><strong>The list</strong> holds national channels and each team's own local channel, as ESPN lists them for the season. ESPN only lists US broadcasters: Canadian channels (TSN, Sportsnet) and packages such as NFL RedZone never appear.</li>
+        <li><strong>Sharks</strong>: the NHL's own Canadian listings, national and regional (RDS for games against the Canadiens, for example; a regional channel such as Sportsnet West only counts if you tick it).</li>
+        <li><strong>Raptors</strong>: nba.com's listings, which say TSN or Sportsnet but not which Sportsnet channel.</li>
+        <li><strong>Bears</strong>: no source lists Canadian channels for NFL games, so they never show one.</li>
+        <li><strong>Refresh.</strong> Listings are read at most every 12 hours; a channel added late may take that long to appear.</li>
       </ul>
 
       <h2>News</h2>
