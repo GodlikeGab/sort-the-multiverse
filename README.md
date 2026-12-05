@@ -335,8 +335,9 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   2, Prime Video); tap to change. An upcoming game on one of them shows 📺 and the channel under
   it; other games show no channel at all. Listings: the NHL's own schedule for the Sharks
   (national and regional Canadian channels), nba.com for the Raptors (TSN or Sportsnet, without
-  saying which Sportsnet channel). No source lists Canadian NFL broadcasts, so Bears games show
-  none. Both sources refuse direct browser access and go through the same relay as game news,
+  saying which Sportsnet channel). No source lists Canadian NFL broadcasts, so Bears prime-time games
+  (kickoff 7 PM Eastern or later) show "RDS / RDS 2 (prime time, usually)", where they usually
+  air, and other Bears games show none. Both sources refuse direct browser access and go through the same relay as game news,
   read at most every 12 hours.
 - **League news**: NHL, NFL and NBA, breaking and major news only (ESPN's headline news plus
   stories about trades, injuries, signings and the like). Stories show ESPN's picture beside the

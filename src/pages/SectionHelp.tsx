@@ -158,7 +158,7 @@ export function SportsHelp() {
         <li><strong>📺 badge.</strong> An upcoming game on one of your channels shows 📺 and the channel under it. A game on none of them shows nothing.</li>
         <li><strong>Sharks</strong>: the NHL's own Canadian listings, national and regional (RDS for games against the Canadiens, for example; a regional channel such as Sportsnet West only counts if you tick it).</li>
         <li><strong>Raptors</strong>: nba.com's listings, which say TSN or Sportsnet but not which Sportsnet channel.</li>
-        <li><strong>Bears</strong>: no source lists Canadian channels for NFL games, so they never show one.</li>
+        <li><strong>Bears</strong>: no source lists Canadian channels for NFL games. Prime-time games (kickoff 7 PM Eastern or later: Thursday, Sunday and Monday nights) show <em>RDS / RDS 2 (prime time, usually)</em>, since that is where they usually are; other Bears games show nothing.</li>
         <li><strong>Refresh.</strong> Listings are read at most every 12 hours; a channel added late may take that long to appear.</li>
       </ul>
 

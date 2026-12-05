@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDoc } from '../hub/db';
 import {
-  CA_CHANNELS, canadaTv, leagueNews, LEAGUES, liveGame, schedule, SPORT_DEFAULTS, withTv, teamId, teamInfo, teamNews, TEAMS,
+  CA_CHANNELS, canadaTv, leagueNews, LEAGUES, liveGame, RDS_PRIME, schedule, SPORT_DEFAULTS, withTv, youGet, teamId, teamInfo, teamNews, TEAMS,
   type Game, type SportSettings, type Story, type Team, type TeamInfo,
 } from './data';
 
@@ -22,7 +22,7 @@ function useMyChannels() { return useDoc<SportSettings>('sportsettings', SPORT_D
 function GameLine({ g }: { g: Game }) {
   const vs = g.us.home ? 'vs' : '@';
   const mine = useContext(MyChannels);
-  const watch = g.state !== 'post' ? g.channels.filter((c) => mine.includes(c)) : [];
+  const watch = g.state !== 'post' ? g.channels.filter((c) => youGet(c, mine)) : [];
   const result = g.state === 'post' && g.us.score != null
     ? <span className={`result ${g.us.winner ? 'w' : g.them.winner ? 'l' : ''}`}>{g.us.winner ? 'W' : g.them.winner ? 'L' : 'T'} {g.us.score}–{g.them.score}</span>
     : g.state === 'in'
@@ -34,7 +34,7 @@ function GameLine({ g }: { g: Game }) {
       <Logo src={g.them.logo} size={22} />
       <span className="opp">{g.them.name}</span>
       {result}
-      {watch.length > 0 && <span className="tv-row"><span className="tv-badge">📺 {watch.join(" · ")}</span></span>}
+      {watch.length > 0 && <span className="tv-row"><span className="tv-badge">📺 {watch.map((c) => (c === RDS_PRIME ? `${c} (prime time, usually)` : c)).join(' · ')}</span></span>}
     </div>
   );
 }
@@ -56,7 +56,7 @@ function useTeam(team: Team) {
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') void liveGame(team, true).then((g) => alive && setLive(g?.state === 'in' ? g : null)).catch(() => {}); }, 60_000);
     return () => { alive = false; window.clearInterval(t); };
   }, [team]);
-  const games = raw ? raw.map((g) => withTv(g, tv)) : null;
+  const games = raw ? raw.map((g) => withTv(g, tv, team)) : null;
   const done = (games ?? []).filter((g) => g.state === 'post');
   const upcoming = (games ?? []).filter((g) => g.state !== 'post');
   return { info, games, live, last: done[done.length - 1] ?? null, next: upcoming[0] ?? null, done, upcoming, error };
@@ -105,7 +105,7 @@ function ChannelPicker() {
       {!open && <p className="small muted" style={{ margin: 0 }}>{s.tv.length ? s.tv.join(' · ') : 'Pick the channels you get: games on them show 📺 and the channel, other games show nothing.'}</p>}
       {open && <>
         <p className="small muted" style={{ margin: 0 }}>
-          Tap the ones you get. Canadian listings: the NHL's own schedule for the Sharks (national and regional channels, such as RDS for games against the Canadiens), nba.com for the Raptors (it says TSN or Sportsnet, not which Sportsnet channel). No source lists Canadian channels for NFL games, so Bears games never show one.
+          Tap the ones you get. Canadian listings: the NHL's own schedule for the Sharks (national and regional channels, such as RDS for games against the Canadiens), nba.com for the Raptors (it says TSN or Sportsnet, not which Sportsnet channel). No source lists Canadian channels for NFL games, so Bears prime-time games (7 PM Eastern or later) show RDS / RDS 2, where they usually are, and other Bears games show none.
         </p>
         {!all && <div className="spinner" />}
         <div className="row" style={{ gap: 6 }}>

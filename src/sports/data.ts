@@ -206,8 +206,22 @@ export async function canadaTv(team: Team): Promise<TvSlot[]> {
   }
 }
 
-/** The Canadian channels of one ESPN game: the listing that starts within a few hours of it. */
-export function withTv(g: Game, tv: TvSlot[]): Game {
+/** NFL prime-time games (kickoff 7 PM Eastern or later: Thursday, Sunday and Monday nights,
+    late-season Saturday nights) are usually on RDS or RDS 2, as the owner knows from experience;
+    no listing source exists, so this is a rule, shown as such on the badge. */
+export const RDS_PRIME = 'RDS / RDS 2';
+function nflPrimeTime(g: Game): boolean {
+  if (g.tbd) return false;
+  const h = Number(new Date(g.date).toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }));
+  return h >= 19;
+}
+/** Does one of your channels carry this channel name? ("RDS / RDS 2" counts for either.) */
+export const youGet = (channel: string, mine: string[]) => channel.split(' / ').some((c) => mine.includes(c));
+
+/** The Canadian channels of one ESPN game: the listing that starts within a few hours of it
+    (NFL: the prime-time rule). */
+export function withTv(g: Game, tv: TvSlot[], team: Team): Game {
+  if (team.league === 'nfl') return nflPrimeTime(g) ? { ...g, channels: [RDS_PRIME] } : g;
   const t = Date.parse(g.date);
   const slot = tv.find((s) => Math.abs(s.t - t) < 6 * 3600_000);
   return slot ? { ...g, channels: slot.ch } : g;
