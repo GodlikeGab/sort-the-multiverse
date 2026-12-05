@@ -7,6 +7,7 @@
  * key); nothing here gives nutrition numbers, since the plan decides amounts.
  */
 import { localDate } from './data';
+import { generated, randomGeneratedId } from './mealgen';
 
 export interface Meal {
   id: string;
@@ -17,6 +18,7 @@ export interface Meal {
   extra: string; // sauce or flavour, keep light
   group: string; // protein family, for variety
   carbGroup: string; // carb family, for variety
+  cuisine?: string; // generated ideas only
 }
 
 const m = (id: string, name: string, group: string, protein: string, carbGroup: string, carb: string, veg: string, extra: string): Meal =>
@@ -28,7 +30,7 @@ export const MEALS: Meal[] = [
   m('fish-tacos', 'Baja fish tacos', 'fish', 'White fish (cod, tilapia)', 'tortilla', 'Mini tortillas', 'Red cabbage slaw, radish, jalapeño', 'Lime-yogurt crema, chipotle'),
   m('chicken-fajitas', 'Sheet-pan chicken fajitas', 'chicken', 'Chicken breast strips', 'tortilla', 'Tortillas', 'Peppers and onions (roasted), lettuce', 'Fajita spices, salsa, a spoon of Greek yogurt'),
   m('steak-tacos', 'Carne asada tacos', 'beef', 'Flank or sirloin steak', 'tortilla', 'Mini corn tortillas', 'Onion, cilantro, radish, cabbage', 'Lime, salsa verde'),
-  m('turkey-lettuce-tacos', 'Turkey taco bowl with tortilla chips', 'turkey', 'Lean ground turkey', 'tortilla', 'Baked tortilla chips (weighed)', 'Romaine, tomato, corn-free salsa, peppers', 'Taco spices, hot sauce, yogurt "sour cream"'),
+  m('turkey-lettuce-tacos', 'Turkey taco bowl with tortilla chips', 'turkey', 'Lean ground turkey', 'tortilla', 'Baked tortilla chips (weighed)', 'Romaine, tomato, salsa, peppers', 'Taco spices, hot sauce, yogurt "sour cream"'),
   m('chicken-shawarma-pita', 'Chicken shawarma pita', 'chicken', 'Chicken thigh or breast', 'bread', 'Pita bread', 'Cucumber, tomato, red onion, lettuce, pickles', 'Garlic yogurt sauce, shawarma spices'),
   m('greek-souvlaki-wrap', 'Pork souvlaki wrap', 'pork', 'Pork tenderloin', 'bread', 'Flatbread or wrap', 'Tomato, cucumber, onion, lettuce', 'Tzatziki, oregano, lemon'),
   m('buffalo-chicken-wrap', 'Buffalo chicken wrap', 'chicken', 'Chicken breast', 'bread', 'Large tortilla wrap', 'Celery, carrot, romaine', 'Buffalo hot sauce, light ranch or yogurt dip'),
@@ -113,24 +115,45 @@ export function thisWeek(d = new Date()) {
   return localDate(x);
 }
 
+/** A meal by id: one of the written ideas, or a generated one rebuilt from its id. */
+export function mealFor(id: string): Meal | null {
+  return byId.get(id) ?? generated(id);
+}
+
+/** The dish an id stands for: generated ideas differing only in vegetables are the same dish. */
+export const dishKey = (id: string) => (id.startsWith('g.') ? id.split('.').slice(0, 5).join('.') : id);
+
 /**
- * Picks `n` meals: no meal hidden or already chosen, none shown in the last
- * three weeks while enough others remain, and as few repeated proteins and
- * carbs as possible.
+ * Picks `n` meals, about a quarter from the written list and the rest
+ * generated: never a hidden dish, none shown in the last eight weeks, each
+ * from a different cuisine and, where possible, a different protein family,
+ * with a different carb family (relaxed to two of a kind if nothing fits).
  */
 export function pick(prefs: MealPrefs, n: number, keep: string[] = [], avoid: string[] = []): string[] {
-  const recent = new Set(prefs.shown.slice(-3).flatMap((w) => w.ids));
-  const hidden = new Set(prefs.hidden);
+  const recent = new Set(prefs.shown.flatMap((w) => w.ids).map(dishKey));
+  const hidden = new Set(prefs.hidden.map(dishKey));
   const out = [...keep];
-  const free = (x: Meal) => !hidden.has(x.id) && !out.includes(x.id) && !avoid.includes(x.id);
-  let pool = MEALS.filter((x) => free(x) && !recent.has(x.id));
-  if (pool.length < n) pool = MEALS.filter(free);
-  const shuffled = pool.slice().sort(() => Math.random() - 0.5);
-  while (out.length < n && shuffled.length) {
-    const used = out.map((id) => byId.get(id)!);
-    const score = (x: Meal) => used.filter((u) => u.group === x.group).length * 2 + used.filter((u) => u.carbGroup === x.carbGroup).length;
-    shuffled.sort((a, b) => score(a) - score(b));
-    out.push(shuffled.shift()!.id);
+  const taken = () => new Set([...out, ...avoid].map(dishKey));
+  for (let tries = 0; out.length < n && tries < 500; tries++) {
+    const strict = tries < 250;
+    const used = out.map(mealFor).filter((x): x is Meal => !!x);
+    let id: string;
+    if (Math.random() < 0.25) {
+      const pool = MEALS.filter((x) => !taken().has(x.id));
+      if (!pool.length) continue;
+      id = pool[Math.floor(Math.random() * pool.length)].id;
+    } else {
+      // a swap also moves away from the cuisine of the idea it replaces
+      const skip = [...used, ...avoid.map(mealFor).filter((x): x is Meal => !!x)];
+      id = randomGeneratedId(new Set(skip.map((u) => u.cuisine).filter((c): c is string => !!c)));
+    }
+    const meal = mealFor(id);
+    if (!meal) continue;
+    const k = dishKey(id);
+    if (hidden.has(k) || taken().has(k) || (strict && recent.has(k))) continue;
+    if (strict && used.some((u) => u.group === meal.group)) continue;
+    if (used.filter((u) => u.carbGroup === meal.carbGroup).length >= (strict ? 1 : 2)) continue;
+    out.push(id);
   }
   return out;
 }

@@ -1,5 +1,6 @@
 import { put, useCollection, useDoc } from '../hub/db';
-import { byId, MEALS, pick, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
+import { dishKey, mealFor, MEALS, pick, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
+import { GENERATED_COUNT } from './mealgen';
 
 const N = 5;
 
@@ -7,7 +8,10 @@ function MealCard({ meal, liked, onLike, onSwap, onHide }: { meal: Meal; liked: 
   return (
     <div className="panel meal-card">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-        <strong className="meal-name">{meal.name}</strong>
+        <span className="meal-title">
+          {meal.cuisine && <span className="label">{meal.cuisine}</span>}
+          <strong className="meal-name">{meal.name}</strong>
+        </span>
         <button className={`meal-like ${liked ? 'on' : ''}`} aria-label={liked ? 'Remove from favourites' : 'Save to favourites'} aria-pressed={liked} onClick={onLike}>{liked ? '♥' : '♡'}</button>
       </div>
       <dl className="meal-parts">
@@ -32,7 +36,7 @@ export function HealthMeals() {
   if (!weeks || !ready) return <main className="page"><div className="spinner" /></main>;
   const week = thisWeek();
   const current = weeks.find((w) => w.id === week);
-  const ids = (current?.ids ?? []).filter((id) => byId.has(id));
+  const ids = (current?.ids ?? []).filter((id) => !!mealFor(id));
   const liked = new Set(prefs.liked);
 
   const saveWeek = (next: string[], p: Partial<MealPrefs> = {}) => {
@@ -43,19 +47,19 @@ export function HealthMeals() {
   const deal = () => saveWeek(pick(prefs, N, [], ids));
   const swap = (id: string, p: Partial<MealPrefs> = {}) => {
     const others = ids.filter((x) => x !== id);
-    const [fresh] = pick({ ...prefs, ...p }, 1, [], [...ids, ...others]).filter((x) => !ids.includes(x));
+    const fresh = pick({ ...prefs, ...p }, ids.length, others, [id]).find((x) => !ids.includes(x));
     saveWeek(ids.map((x) => (x === id ? fresh ?? x : x)), p);
   };
   const toggleLike = (id: string) => savePrefs({ liked: liked.has(id) ? prefs.liked.filter((x) => x !== id) : [...prefs.liked, id] });
-  const favourites = prefs.liked.map((id) => byId.get(id)).filter((x): x is Meal => !!x);
-  const hiddenCount = prefs.hidden.filter((id) => byId.has(id)).length;
+  const favourites = prefs.liked.map((id) => mealFor(id)).filter((x): x is Meal => !!x);
+  const hiddenCount = new Set(prefs.hidden.map(dishKey)).size;
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
       <div className="page-head"><h1>Meal ideas</h1></div>
       <p className="small muted" style={{ marginTop: 0 }}>
         Each idea has one protein and one carb to weigh to your plan's amounts, with vegetables as the plan allows and a light sauce.
-        Five new ideas each week, with different proteins and carbs, and none from the last three weeks.
+        Five new ideas each week from different cuisines, with different proteins, and no dish from the last eight weeks.
       </p>
 
       {ids.length === 0 ? (
@@ -70,7 +74,7 @@ export function HealthMeals() {
           </div>
           <div className="stack" style={{ gap: 10 }}>
             {ids.map((id) => {
-              const meal = byId.get(id)!;
+              const meal = mealFor(id)!;
               return (
                 <MealCard key={id} meal={meal} liked={liked.has(id)} onLike={() => toggleLike(id)} onSwap={() => swap(id)}
                   onHide={() => swap(id, { hidden: [...prefs.hidden, id], liked: prefs.liked.filter((x) => x !== id) })} />
@@ -87,7 +91,7 @@ export function HealthMeals() {
       </div>
 
       <p className="small muted" style={{ marginTop: 20 }}>
-        {MEALS.length} ideas in the list{hiddenCount ? ` · ${hiddenCount} marked not for us` : ''}.
+        About {(MEALS.length + GENERATED_COUNT).toLocaleString()} different dishes ({MEALS.length} written ideas, the rest combined from 14 cuisines), each with its own mix of vegetables{hiddenCount ? ` · ${hiddenCount} marked not for us` : ''}.
         {hiddenCount > 0 && <> <button className="btn ghost sm" onClick={() => { if (confirm('Bring back every idea marked "Not for us"?')) savePrefs({ hidden: [] }); }}>Bring them back</button></>}
       </p>
     </main>
