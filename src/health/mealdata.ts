@@ -7,7 +7,8 @@
  * key); nothing here gives nutrition numbers, since the plan decides amounts.
  */
 import { localDate } from './data';
-import { generated, randomGeneratedId } from './mealgen';
+import { generated } from './mealgen';
+import { mixed, randomMixId } from './mealmix';
 
 export interface Meal {
   id: string;
@@ -16,9 +17,10 @@ export interface Meal {
   carb: string; // what to weigh for carbs
   veg: string; // free vegetables
   extra: string; // sauce or flavour, keep light
+  fat?: string; // fat source (combined ideas only)
   group: string; // protein family, for variety
   carbGroup: string; // carb family, for variety
-  cuisine?: string; // generated ideas only
+  cuisine?: string; // generated and combined ideas only
 }
 
 const m = (id: string, name: string, group: string, protein: string, carbGroup: string, carb: string, veg: string, extra: string): Meal =>
@@ -115,19 +117,23 @@ export function thisWeek(d = new Date()) {
   return localDate(x);
 }
 
-/** A meal by id: one of the written ideas, or a generated one rebuilt from its id. */
+/** A meal by id: a combined idea, or (saved before the combiner) a written or generated one, rebuilt from its id. */
 export function mealFor(id: string): Meal | null {
-  return byId.get(id) ?? generated(id);
+  return mixed(id) ?? byId.get(id) ?? generated(id);
 }
 
-/** The dish an id stands for: generated ideas differing only in vegetables are the same dish. */
-export const dishKey = (id: string) => (id.startsWith('g.') ? id.split('.').slice(0, 5).join('.') : id);
+/** The dish an id stands for: ideas differing only in vegetables (or fat source) are the same dish. */
+export const dishKey = (id: string) => (id.startsWith('g.') || id.startsWith('m.') ? id.split('.').slice(0, 5).join('.') : id);
+
+/** Weeks of shown ideas remembered, so no dish comes back within about a year. */
+export const HISTORY_WEEKS = 52;
 
 /**
- * Picks `n` meals, about a quarter from the written list and the rest
- * generated: never a hidden dish, none shown in the last eight weeks, each
- * from a different cuisine and, where possible, a different protein family,
- * with a different carb family (relaxed to two of a kind if nothing fits).
+ * Picks `n` freshly combined meals: never a hidden dish, none shown in the
+ * remembered weeks, each from a different cuisine and, where possible, a
+ * different protein family, with a different carb family (relaxed to two of a
+ * kind if nothing fits). The written list and the older generator only serve
+ * ideas saved before the combiner.
  */
 export function pick(prefs: MealPrefs, n: number, keep: string[] = [], avoid: string[] = []): string[] {
   const recent = new Set(prefs.shown.flatMap((w) => w.ids).map(dishKey));
@@ -137,16 +143,9 @@ export function pick(prefs: MealPrefs, n: number, keep: string[] = [], avoid: st
   for (let tries = 0; out.length < n && tries < 500; tries++) {
     const strict = tries < 250;
     const used = out.map(mealFor).filter((x): x is Meal => !!x);
-    let id: string;
-    if (Math.random() < 0.25) {
-      const pool = MEALS.filter((x) => !taken().has(x.id));
-      if (!pool.length) continue;
-      id = pool[Math.floor(Math.random() * pool.length)].id;
-    } else {
-      // a swap also moves away from the cuisine of the idea it replaces
-      const skip = [...used, ...avoid.map(mealFor).filter((x): x is Meal => !!x)];
-      id = randomGeneratedId(new Set(skip.map((u) => u.cuisine).filter((c): c is string => !!c)));
-    }
+    // a swap also moves away from the cuisine of the idea it replaces
+    const skip = [...used, ...avoid.map(mealFor).filter((x): x is Meal => !!x)];
+    const id = randomMixId(new Set(skip.map((u) => u.cuisine).filter((c): c is string => !!c)));
     const meal = mealFor(id);
     if (!meal) continue;
     const k = dishKey(id);

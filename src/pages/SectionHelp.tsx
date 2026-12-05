@@ -114,10 +114,10 @@ export function HealthHelp() {
 
       <h2>Meals</h2>
       <ul>
-        <li><strong>Five ideas a week</strong> for a portioned plan: one protein and one carb to weigh to the plan's amounts, vegetables as the plan allows, and a light sauce. No amounts or nutrition numbers.</li>
-        <li><strong>Get this week's 5 ideas</strong> picks different cuisines, proteins and carbs, never a dish from the last eight weeks. <em>New ideas</em> deals a fresh five.</li>
+        <li><strong>Five ideas a week</strong> for a portioned plan, each put together fresh from an ingredient list: a protein and a carb to weigh to the plan's amounts, a sauce, a fat source and three or four vegetables, all from one cuisine. No amounts or nutrition numbers.</li>
+        <li><strong>Get this week's 5 ideas</strong> picks five different cuisines with different proteins and carbs, and never a dish shown in the last year. <em>New ideas</em> deals a fresh five; tap it as often as you like.</li>
         <li><strong>On each idea:</strong> <em>Swap</em> for another (from another cuisine), ♡ to keep it in Favourites, <em>Not for us</em> to never see that dish again (<em>Bring them back</em> at the bottom undoes it), <em>Recipe</em> to search the web.</li>
-        <li><strong>About 2,000 dishes</strong>: 64 written ideas plus dishes combined from 14 cuisines.</li>
+        <li><strong>Practically endless:</strong> 27 cuisines (Italian, Mexican, Korean, Persian, Peruvian, Cajun, Ethiopian and more) give about 20,500 dishes, and with the fat sources and vegetable mixes over 190 million combinations. Ideas saved before this keep working.</li>
       </ul>
 
       <h2>Routine</h2>
