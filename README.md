@@ -337,7 +337,9 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   ideas to choose from without refreshing), each combined fresh from an ingredient list within its cuisine: a protein and a carb to weigh to the plan's amounts
   (the carb comes with the dish format: tacos, risotto, pide, poke bowl…), a sauce or seasoning,
   a fat source and three or four vegetables, such as "Chermoula lamb with pearl couscous" with
-  almonds and carrots, zucchini, fennel. About 24,200 dishes and over 215 million combinations;
+  almonds and carrots, zucchini, fennel. About 24,200 dishes and over 215 million combinations,
+  all made from what a regular Quebec grocery store carries (hard-to-find ingredients such as achiote,
+  tom yum paste, curry leaves, berbere, injera, yuca or sumac are swapped for easy ones);
   no amounts or nutrition numbers. *Get this week's ideas* deals one idea from every cuisine
   (Mexican to Sri Lankan, German, British and Irish, Eastern European, Nordic, Taiwanese,
   Argentinian, Colombian and Venezuelan, West African among them), never a dish shown in the last

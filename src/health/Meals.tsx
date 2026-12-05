@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { put, useCollection, useDoc } from '../hub/db';
 import { GROCERY_DEFAULTS, groceryFor, SECTIONS } from './grocery';
 import { dealAll, DEFAULT_PORTIONS, dishKey, HISTORY_WEEKS, mealFor, pick, pickIn, PICKS, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
-import { MIX_STATS, searchDishes } from './mealmix';
+import { CUISINE_KEYS, MIX_STATS, searchDishes } from './mealmix';
 import { recipeFor } from './mealrecipe';
 
 interface CardProps {
@@ -169,6 +169,29 @@ function AddMeal({ onOwn, onDish, full }: { onOwn: (name: string) => void; onDis
 export function HealthMeals() {
   const weeks = useCollection<MealWeek>('mealweeks');
   const [prefs, savePrefs, ready] = useDoc<MealPrefs>('mealprefs', PREF_DEFAULTS);
+  // A week dealt before ideas came one per cuisine (five ideas) is filled up once with one idea from every cuisine it lacks.
+  const filled = useRef(false);
+  useEffect(() => {
+    if (!weeks || !ready || filled.current) return;
+    const wk = thisWeek();
+    const cur = weeks.find((w) => w.id === wk);
+    if (!cur || cur.locked || !cur.ids?.length || cur.ids.filter((id) => !!mealFor(id)).length * 2 >= CUISINE_KEYS.length) return;
+    filled.current = true;
+    const valid = cur.ids.filter((id) => !!mealFor(id));
+    const have = new Set(valid.filter((id) => id.startsWith('m.')).map((id) => id.split('.')[1]));
+    const avoid = [...cur.ids, ...(cur.picked ?? [])];
+    const added: string[] = [];
+    for (const ck of CUISINE_KEYS) {
+      if (have.has(ck)) continue;
+      const id = pickIn(prefs, ck, [...avoid, ...added]);
+      if (id) added.push(id);
+    }
+    const order = (id: string) => (id.startsWith('m.') ? CUISINE_KEYS.indexOf(id.split('.')[1]) : -1);
+    const next = [...valid, ...added].sort((a, b) => order(a) - order(b));
+    void put('mealweeks', { ...cur, ids: next });
+    const seen = [...new Set([...(prefs.shown.find((x) => x.week === wk)?.ids ?? []), ...next])];
+    savePrefs({ shown: [...prefs.shown.filter((x) => x.week !== wk), { week: wk, ids: seen }].slice(-HISTORY_WEEKS) });
+  }, [weeks, ready, prefs, savePrefs]);
   if (!weeks || !ready) return <main className="page"><div className="spinner" /></main>;
   const week = thisWeek();
   const current = weeks.find((w) => w.id === week);

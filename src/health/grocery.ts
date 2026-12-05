@@ -140,7 +140,7 @@ const VEG: VegRule[] = [
   { re: /scallions/, parts: [['scallion', 2, 'count']] },
   { re: /^jalapeño$/, parts: [['jalapeño', 0.5, 'count']] },
   { re: /poblano/, parts: [['poblano', 0.5, 'count']] },
-  { re: /^(cilantro|mint|parsley|thai basil|fresh herbs|dill)$/, parts: [['$', 0.2, 'bunch']] },
+  { re: /^(cilantro|mint|parsley|thai basil|basil|fresh herbs|dill)$/, parts: [['$', 0.2, 'bunch']] },
   { re: /^red onion$/, parts: [['red onion', 40]] },
   { re: /^shallots$/, parts: [['shallot', 20]] },
   { re: /^onions?$/, parts: [['onion', 75]] },
@@ -212,7 +212,7 @@ function splitTop(s: string): string[] {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
-const AND_QTY = new RegExp(`(?<!zest|juice)\\s+and\\s+(?=${NUM}|juice|zest)`);
+const AND_QTY = new RegExp(`(?<!zest|juice)\\s+and\\s+(?=${NUM}|juice|zest)`, 'i');
 const EACH = new RegExp(`^(${NUM}\\s+\\w+)\\s+each\\s+(.+)$`);
 
 /** An ingredient line in single ingredients: "1 tsp each cumin and coriander" gives "1 tsp cumin", "1 tsp coriander". */
@@ -223,7 +223,7 @@ function piecesOf(line: string): string[] {
     seg = seg.replace(/\s*\([^)]*\)/g, '');
     const m = EACH.exec(seg);
     if (m) { each = m[1]; seg = m[2]; }
-    else if (QTY.test(seg) || VAGUE.test(seg.toLowerCase()) || /^(juice|zest)/i.test(seg)) each = null;
+    else if (QTY.test(seg) || VAGUE.test(seg.toLowerCase()) || /^(juice|zest|a |an |\w+ed\b|\w+ly\b)/i.test(seg)) each = null;
     if (each) out.push(...seg.split(/\s+and\s+/).map((p) => `${each} ${p}`));
     else out.push(...seg.split(AND_QTY));
   }
@@ -341,6 +341,8 @@ const CARB_BUY: CarbRule[] = [
   [/crispbread/, null, 3, 'count'],
   [/arepa/, 'Precooked white cornmeal (masarepa)', 60, 'g'],
   [/plantain/, 'Plantains', 0.5, 'count'],
+  [/corn on the cob/, 'Corn on the cob', 1, 'count', 'cob'],
+  [/cornmeal/, 'Cornmeal', 50, 'g'],
   [/potato|yuca/, null, 250, 'g'],
   [/corn kernels|peruvian corn|hominy/, null, 120, 'g'],
   [/kidney beans/, 'Rice, plus kidney beans (a can per 2 portions)', 60, 'g'],
