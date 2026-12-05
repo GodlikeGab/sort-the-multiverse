@@ -440,6 +440,17 @@ export function GamesNews() {
     return () => window.removeEventListener('stm:hub', on);
   }, []);
 
+  // Official posts are pinned above press coverage.
+  const official = (data?.items ?? []).filter((n) => n.official);
+  const press = (data?.items ?? []).filter((n) => !n.official);
+  const item = (n: NewsItem) => (
+    <a key={n.url + n.gameId} className="news-item" href={n.url} target="_blank" rel="noreferrer">
+      <span className="news-game">{n.game}{n.official && <span className="official">Official</span>}</span>
+      <span className="news-title">{n.title}</span>
+      <span className="small muted">{n.source} · {new Date(n.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+    </a>
+  );
+
   return (
     <main className="page" style={{ maxWidth: 760 }}>
       <div className="page-head">
@@ -457,15 +468,14 @@ export function GamesNews() {
       </p>
       {busy && !data?.items.length && <div className="spinner" />}
       {data && data.items.length === 0 && followed.length > 0 && !busy && <p className="muted">No news found yet.</p>}
-      <div className="news-list">
-        {data?.items.map((n) => (
-          <a key={n.url + n.gameId} className="news-item" href={n.url} target="_blank" rel="noreferrer">
-            <span className="news-game">{n.game}{n.official && <span className="official">Official</span>}</span>
-            <span className="news-title">{n.title}</span>
-            <span className="small muted">{n.source} · {new Date(n.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-          </a>
-        ))}
-      </div>
+      {official.length > 0 && <>
+        <h2 className="news-head">From the developers</h2>
+        <div className="news-list">{official.map(item)}</div>
+      </>}
+      {press.length > 0 && <>
+        {official.length > 0 && <h2 className="news-head">Press</h2>}
+        <div className="news-list">{press.map(item)}</div>
+      </>}
     </main>
   );
 }

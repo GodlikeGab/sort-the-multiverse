@@ -247,8 +247,10 @@ Notes:
   game announced only for a year stays undated until it has an exact day.
 - **News**: turn on *Follow* for any game, and choose *Everything* or *Major news only*. The
   feed shows official Steam announcements (for games with a Steam app id, filled in
-  automatically from Wikidata) and press coverage from Bing News (only headlines that name the
-  game), from the last 45 days. It
+  automatically from Wikidata), pinned at the top under *From the developers*, and press coverage
+  from Bing News below, from the last 45 days. Press headlines must be about the game: one that
+  only mentions it in passing ("delayed to avoid Silksong", "rated higher than Silksong",
+  "a Silksong-like") is left out. It
   refreshes when the app opens, at most every six hours per game.
 - **Setup**: a to-do list for your gaming setup, tagged Do, Buy or Someday.
 - **Stats**: completions per year, shown on the Completed tab once dates exist.

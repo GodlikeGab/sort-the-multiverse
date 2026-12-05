@@ -200,6 +200,39 @@ function nameKeys(title: string): string[] {
   return [...new Set(parts.map(norm).filter((k) => k.length >= 4))];
 }
 
+/** Words that, just before the game's name, mean the story is about something else ("delayed to avoid Silksong", "rated higher than Silksong"). */
+const ASIDE_BEFORE = /(^| )(avoid|avoids|avoiding|avoided|than|like|unlike|inspired by|similar to|reminiscent of|fans of|rival|rivals|rivaling|rivalling|vs|versus|beat|beats|outsell|outsells|outsold|outselling|alongside|including|successor to|vein of|compete with|competing with|clash with|clashing with|takes on|take on|following in)$/;
+/** Words that, just after the name, mean another game is compared to it ("a Silksong-like", "Silksong clone"). */
+const ASIDE_AFTER = /^(like|clone|clones|killer|inspired|esque|style)( |$)/;
+
+/**
+ * Whether a press headline is about the game, not just mentioning it: at least
+ * one mention of the name that is not right after words like "to avoid" or
+ * "than", or right before "-like" or "clone".
+ */
+export function aboutGame(headline: string, keys: string[]): boolean {
+  const h = norm(headline);
+  const sorted = [...keys].sort((a, b) => b.length - a.length);
+  for (const k of sorted) {
+    for (let i = h.indexOf(k); i >= 0; i = h.indexOf(k, i + 1)) {
+      const startOk = i === 0 || h[i - 1] === ' ';
+      const end = i + k.length;
+      if (!startOk || (end < h.length && h[end] !== ' ')) continue;
+      let before = h.slice(0, i).trim();
+      // "than Hollow Knight Silksong": strip other parts of the name before the context word
+      for (let changed = true; changed;) {
+        changed = false;
+        for (const o of sorted) {
+          if (before === o || before.endsWith(` ${o}`)) { before = before.slice(0, before.length - o.length).trim(); changed = true; }
+        }
+      }
+      const after = h.slice(end).trim();
+      if (!ASIDE_BEFORE.test(before) && !ASIDE_AFTER.test(after)) return true;
+    }
+  }
+  return false;
+}
+
 async function newsFor(g: Game): Promise<NewsItem[]> {
   const out: NewsItem[] = [];
   const since = Date.now() - DAYS * 86400_000;
@@ -223,7 +256,7 @@ async function newsFor(g: Game): Promise<NewsItem[]> {
   const names = nameKeys(g.title);
   return out
     .filter((n) => new Date(n.date).getTime() >= since)
-    .filter((n) => n.official || names.some((k) => norm(n.title).includes(k)))
+    .filter((n) => n.official || aboutGame(n.title, names))
     .filter((n) => g.newsDetail !== 'major' || !isMinor(n.title))
     .filter((n) => {
       const k = n.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
@@ -257,7 +290,8 @@ export function refreshNews(force = false): Promise<void> {
 export async function cachedNews(): Promise<{ items: NewsItem[]; at: string | null }> {
   const followed = new Set((await list<Game>(COL)).filter((g) => g.follow).map((g) => g.id));
   const caches = (await list<NewsCache>('cache:gamenews')).filter((c) => followed.has(c.id));
-  const items = caches.flatMap((c) => c.items).sort((a, b) => b.date.localeCompare(a.date));
+  // the check also runs here, so headlines cached before it existed are dropped too
+  const items = caches.flatMap((c) => c.items).filter((n) => n.official || aboutGame(n.title, nameKeys(n.game))).sort((a, b) => b.date.localeCompare(a.date));
   const at = caches.map((c) => c.at).sort().pop() ?? null;
   return { items, at };
 }
