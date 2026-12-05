@@ -8,6 +8,7 @@ import { initNewCards } from './newcards';
 import { initSports } from './sports/data';
 import { initViewport } from './viewport';
 import './styles.css';
+import './polish.css';
 
 // Offline app shell: lets the installed app open instantly, even without a connection.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

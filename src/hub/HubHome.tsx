@@ -1,45 +1,150 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Project } from '../api';
 import type { Game } from '../games/data';
-import type { HealthSettings } from '../health/data';
+import type { HealthSettings, Template } from '../health/data';
+import { currentPhase, phaseOf, phaseWeek } from '../health/plan';
 import { BackupLine } from '../pages/Home';
-import { useCollection } from './db';
+import { canadaTv, myTv, schedule, SPORT_DEFAULTS, TEAMS, withTv, youGet, type Game as Match, type SportSettings, type Team } from '../sports/data';
+import { useCollection, useDoc } from './db';
 import app from '../../app.config.json';
 import { HubLogo, SectionLogo } from './logos';
 import { SECTIONS, type Section } from './sections';
 
-/** The hub's home screen: one tile per section, each with a one-line status. */
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Each team's next game (or the one on now), soonest first, with its Canadian channels;
+    and the most recent result of any of them. */
+function useMatches() {
+  const [next, setNext] = useState<{ team: Team; g: Match }[]>([]);
+  const [last, setLast] = useState<{ team: Team; g: Match } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const one = async (t: Team) => {
+      const gs = await schedule(t);
+      const tv = await canadaTv(t).catch(() => []);
+      const g = gs.find((x) => x.state !== 'post');
+      const done = gs.filter((x) => x.state === 'post' && x.us.score != null);
+      return { next: g ? { team: t, g: withTv(g, tv, t) } : null, last: done.length ? { team: t, g: done[done.length - 1] } : null };
+    };
+    Promise.all(TEAMS.map((t) => one(t).catch(() => ({ next: null, last: null }))))
+      .then((rs) => {
+        if (!alive) return;
+        setNext(rs.flatMap((r) => (r.next ? [r.next] : [])).sort((a, b) => a.g.date.localeCompare(b.g.date)));
+        setLast(rs.flatMap((r) => (r.last ? [r.last] : [])).sort((a, b) => b.g.date.localeCompare(a.g.date))[0] ?? null);
+      });
+    return () => { alive = false; };
+  }, []);
+  return { next, last };
+}
+
+const fmtSoon = (iso: string, tbd: boolean) => {
+  const d = new Date(iso);
+  const day = new Date(d); day.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((day.getTime() - today.getTime()) / 86400_000);
+  const when = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return tbd ? when : `${when} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+};
+
+/** The hub's home screen: one tile per section, each with a status line and a live detail. */
 export default function HubHome() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const games = useCollection<Game>('games');
   const health = useCollection<HealthSettings>('healthsettings');
+  const templates = useCollection<Template>('templates');
+  const { next: matches, last } = useMatches();
+  const mine = myTv(useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0]);
   useEffect(() => { api.projects().then(setProjects).catch(() => setProjects([])); }, []);
+
+  const active = projects?.find((p) => p.state) ?? null;
+  const playing = (games ?? []).filter((g) => g.list === 'playing');
+  const hs = health?.find((h) => h.id === 'main');
+  const phase = hs ? currentPhase(hs) : null;
+  const week = phase ? phaseWeek(phase.start) : null;
+  const todayKey = WEEKDAYS[new Date().getDay()];
+  const todayPlan = (templates ?? []).filter((t) => t.day === todayKey).sort((a, b) => a.order - b.order)[0];
+  // Without a workout today: the next day that has one.
+  const nextPlan = todayPlan ? null : (() => {
+    const d = new Date().getDay();
+    for (let i = 1; i <= 7; i++) {
+      const key = WEEKDAYS[(d + i) % 7];
+      const t = (templates ?? []).filter((x) => x.day === key).sort((a, b) => a.order - b.order)[0];
+      if (t) return { day: key, t };
+    }
+    return null;
+  })();
 
   const line: Record<Section['id'], string> = {
     magic: (() => {
       if (!projects) return '…';
-      const active = projects.find((p) => p.state);
       if (!active?.state) return projects.length ? `${projects.length} project${projects.length === 1 ? '' : 's'}` : 'No projects yet';
-      const today = active.state.today.done ? '✓ daily goal done' : `today ${active.state.today.n}/${active.state.today.goal}`;
-      return `${active.name} · ${today}`;
+      return active.name;
     })(),
     games: (() => {
       if (!games) return '…';
-      const playing = games.filter((g) => g.list === 'playing');
       if (playing.length === 1) return `Playing ${playing[0].title}`;
       const wish = games.filter((g) => g.list === 'wishlist').length;
       return games.length ? `${playing.length} playing · ${wish} on the wishlist` : 'Library, wishlist and news';
     })(),
-    health: health?.find((h) => h.id === 'main')?.phase || 'Lifts, runs and routine',
+    health: phase ? `${phaseOf(phase.kind).label}${week ? ` · week ${week}` : ''}` : hs?.phase || 'Lifts, runs and routine',
     sports: 'Sharks · Bears · Raptors',
   };
+
+  // The detail under each tile's status line: what is worth a glance today.
+  const detail: Partial<Record<Section['id'], ReactNode>> = {};
+  if (active?.state) {
+    const s = active.state;
+    const pct = s.total ? Math.round((s.reviewed / s.total) * 100) : 0;
+    detail.magic = (
+      <span className="tile-detail">
+        <span className="tile-meter"><span style={{ width: `${pct}%` }} /></span>
+        <span className={`tile-note ${s.today.done ? 'done' : ''}`}>
+          {s.today.done ? '✓ Daily goal done' : `Today ${s.today.n}/${s.today.goal}`}
+        </span>
+      </span>
+    );
+  }
+  const covers = playing.filter((g) => g.cover).slice(0, 3);
+  if (covers.length) {
+    detail.games = (
+      <span className="tile-detail tile-covers">
+        {covers.map((g) => <img key={g.id} src={g.cover!} alt="" loading="lazy" />)}
+      </span>
+    );
+  }
+  if (todayPlan) detail.health = <span className="tile-detail"><span className="tile-note">Today: {todayPlan.name}</span></span>;
+  else if (nextPlan) detail.health = <span className="tile-detail"><span className="tile-note dim">Next: {nextPlan.day} · {nextPlan.t.name}</span></span>;
+
+  // Coming up: each team's next game, then the next dated wishlist release.
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const release = (games ?? []).filter((g) => g.list === 'wishlist' && g.released && g.released >= todayIso)
+    .sort((a, b) => a.released!.localeCompare(b.released!))[0];
+  // The Sports tile shows the latest result (the next games are listed under Coming up).
+  if (last) {
+    const { team, g } = last;
+    const res = g.us.winner ? 'w' : g.them.winner ? 'l' : '';
+    detail.sports = (
+      <span className="tile-detail tile-match">
+        {g.them.logo && <img src={g.them.logo} alt="" loading="lazy" />}
+        <span className="tile-note">
+          <strong>{team.short} <span className={`result ${res}`}>{res === 'w' ? 'W' : res === 'l' ? 'L' : 'T'} {g.us.score}–{g.them.score}</span></strong>
+          <span>{g.us.home ? 'vs' : '@'} {g.them.name}</span>
+        </span>
+      </span>
+    );
+  }
+
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
     <main className="page hub-page">
       <header className="hub-banner">
         <HubLogo size={40} />
-        <h1>{app.name}</h1>
+        <div className="hub-title">
+          <h1>{app.name}</h1>
+          <span className="hub-date">{today}</span>
+        </div>
         <span className="spacer" />
         <Link to="/data" className="btn sm">Data</Link>
         <Link to="/help" className="btn sm help-btn" aria-label="Guide">?</Link>
@@ -49,9 +154,10 @@ export default function HubHome() {
         {SECTIONS.map((s) => {
           const body = (
             <>
-              <SectionLogo id={s.id} size={46} className="tile-icon" />
+              <span className="tile-icon-wrap"><SectionLogo id={s.id} size={46} className="tile-icon" /></span>
               <span className="tile-title">{s.title}</span>
               <span className="tile-sub">{s.ready ? line[s.id] : 'Coming soon'}</span>
+              {s.ready && detail[s.id]}
             </>
           );
           return s.ready ? (
@@ -61,6 +167,36 @@ export default function HubHome() {
           );
         })}
       </div>
+
+      {(matches.length > 0 || release) && (
+        <section className="coming-up">
+          <h2>Coming up</h2>
+          <div className="coming-list">
+            {matches.map(({ team, g }) => {
+              const watch = g.channels.filter((c) => youGet(c, mine));
+              return (
+                <Link key={team.key} to={`/sports/${team.key}`} className="coming-row">
+                  {g.them.logo ? <img src={g.them.logo} alt="" loading="lazy" /> : <span className="coming-blank" />}
+                  <span className="coming-text">
+                    <strong>{team.short} {g.us.home ? 'vs' : '@'} {g.them.name}</strong>
+                    <span>{g.state === 'in' ? `Live · ${g.us.score}–${g.them.score} · ${g.detail}` : fmtSoon(g.date, g.tbd)}</span>
+                  </span>
+                  {watch.length > 0 && <span className="tv-badge">📺 {watch[0].split(' / ')[0]}</span>}
+                </Link>
+              );
+            })}
+            {release && (
+              <Link to="/games/calendar" className="coming-row">
+                {release.cover ? <img className="cover" src={release.cover} alt="" loading="lazy" /> : <span className="coming-blank" />}
+                <span className="coming-text">
+                  <strong>{release.title}</strong>
+                  <span>Release · {new Date(`${release.released}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                </span>
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

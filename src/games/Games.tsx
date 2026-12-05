@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDebounced } from '../hooks';
 import { Modal } from '../components/CardModal';
@@ -162,9 +162,10 @@ export function GamesLibrary() {
         <p className="small muted" style={{ marginTop: 0 }}>Completed per year: {perYear.map(([y, n]) => `${y} ${n}`).join(' · ')}</p>
       )}
       {rows.length === 0 && <div className="empty"><p>Nothing here yet.</p><Link className="btn" to={`/games/add?list=${tab}`}>Add a game</Link></div>}
-      <div className="game-rows">
+      <div className="game-rows lib">
         {rows.map((g) => (
-          <button key={g.id} className="game-row" onClick={() => setOpen(g)}>
+          <button key={g.id} className="game-row lib-card" onClick={() => setOpen(g)}
+            style={g.cover ? ({ '--cover': `url("${g.cover}")` } as CSSProperties) : undefined}>
             <Cover g={g} />
             <span className="game-text">
               <span className="name">{g.favorite && <span className="fav">♥ </span>}{g.title}</span>

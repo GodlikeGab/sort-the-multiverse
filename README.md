@@ -15,7 +15,10 @@ The hub's own logo is a grid of tiles with a cyan star (a collection of interest
 section has its own logo: Magic two cards; Games a sword behind a controller; Health a running
 shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears) and one bar at the top: the logo (tap it
 to go back to the hub), the section's tabs, Data, and **?** for that section's guide. The hub's
-home screen has a banner with the app's name, Data and ? instead. Every guide ends with the same
+home screen has a banner with the app's name, today's date, Data and ? instead; each tile shows a live detail (Magic round
+progress and today's goal, covers of games being played, today's or the next workout, the latest
+result), and *Coming up* below lists each team's next game (with your TV channel) and the next
+wishlist release. Every guide ends with the same
 *Getting around* and *Your data and backups* parts.
 
 ## Sort the Multiverse (the Magic section)

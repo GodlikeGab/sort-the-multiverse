@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDoc } from '../hub/db';
 import {
@@ -65,7 +65,7 @@ function useTeam(team: Team) {
 function TeamCard({ team }: { team: Team }) {
   const { info, live, last, next, error } = useTeam(team);
   return (
-    <Link to={`/sports/${team.key}`} className="panel team-card" style={info?.color ? { borderLeftColor: info.color } : undefined}>
+    <Link to={`/sports/${team.key}`} className="panel team-card" style={info?.color ? ({ '--team': info.color } as CSSProperties) : undefined}>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
         <Logo src={info?.logo ?? null} size={40} />
         <div style={{ minWidth: 0 }}>
@@ -134,8 +134,8 @@ function StoryList({ stories }: { stories: Story[] | null }) {
   if (!stories.length) return <p className="muted small">Nothing right now.</p>;
   return (
     <div className="news-list">
-      {stories.map((s) => (
-        <a key={s.id} className="news-item with-pic" href={s.url} target="_blank" rel="noreferrer">
+      {stories.map((s, i) => (
+        <a key={s.id} className={`news-item with-pic ${i === 0 && s.image ? 'hero' : ''}`} href={s.url} target="_blank" rel="noreferrer">
           {s.image ? <img className="news-pic" src={s.image} alt="" loading="lazy" /> : <span className="news-pic blank" />}
           <span className="news-text">
             <span className="news-title">{s.headline}</span>
