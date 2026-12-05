@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from '
 import { api } from './api';
 import app from '../app.config.json';
 import { AddGame, GamesCalendar, GamesLibrary, GamesNews, GamesSetup } from './games/Games';
+import { HealthMeals } from './health/Meals';
 import { HealthRoutine } from './health/Routine';
 import { HealthRun } from './health/Run';
 import { HealthProgress, HealthTrain, PlanEditor, WorkoutPage } from './health/Train';
@@ -40,7 +41,7 @@ function TopShuffle() {
 const SECTION_TABS: Record<string, [string, string][]> = {
   magic: [['/magic', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/help', 'Help']],
   games: [['/games', 'Library'], ['/games/calendar', 'Calendar'], ['/games/news', 'News'], ['/games/setup', 'Setup']],
-  health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
+  health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/meals', 'Meals'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
 };
 
@@ -92,6 +93,7 @@ export default function App() {
         <Route path="/health/workout/:id" element={<WorkoutPage />} />
         <Route path="/health/plan/:id" element={<PlanEditor />} />
         <Route path="/health/run" element={<HealthRun />} />
+        <Route path="/health/meals" element={<HealthMeals />} />
         <Route path="/health/routine" element={<HealthRoutine />} />
         <Route path="/health/progress" element={<HealthProgress />} />
 

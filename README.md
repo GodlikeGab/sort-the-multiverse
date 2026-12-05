@@ -310,6 +310,13 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   clock, a pause is bridged in a straight line (shorter than a winding route), and the run is
   saved every few seconds so reopening the app resumes it. iPhones do not vibrate for web
   apps, so the goal-time signal is a beep (and the bar turns green).
+- **Meals**: five meal ideas a week for a portioned diet plan. Each idea names one protein and
+  one carb to weigh to the plan's amounts, vegetables as the plan allows, and a light sauce
+  (shrimp tacos with avocado sauce, burger salad bowl, poke bowl, turkey bolognese, and so on;
+  64 ideas written into the app, no amounts or nutrition numbers). *Get this week's 5 ideas*
+  picks different proteins and carbs and skips ideas from the last three weeks. On each idea:
+  *Swap*, ♡ to keep it under Favourites, *Not for us* to never see it again (undo at the bottom),
+  and *Recipe* to search the web for one.
 - **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
   changes the steps. An optional food log keeps what you ate, by day, without targets.
 
