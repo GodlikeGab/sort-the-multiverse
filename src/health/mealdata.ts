@@ -107,7 +107,9 @@ export const MEALS: Meal[] = [
 export const byId = new Map(MEALS.map((x) => [x.id, x]));
 
 export interface MealWeek { id: string; week: string; ids: string[] } // week = Sunday's date
-export interface MealPrefs { id: string; liked: string[]; hidden: string[]; shown: { week: string; ids: string[] }[] }
+export interface MealPrefs { id: string; liked: string[]; hidden: string[]; shown: { week: string; ids: string[] }[]; /** Portions a recipe makes. */ portions?: number }
+/** Each meal is eaten three times a week by two people. */
+export const DEFAULT_PORTIONS = 6;
 export const PREF_DEFAULTS: MealPrefs = { id: 'main', liked: [], hidden: [], shown: [] };
 
 /** Sunday of this week, as a local date. */

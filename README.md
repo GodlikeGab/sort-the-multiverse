@@ -341,10 +341,11 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   no amounts or nutrition numbers. *Get this week's 5 ideas* picks different cuisines, proteins
   and carbs and no dish shown in the last year. On
   each idea: *Swap* (another cuisine), ♡ to keep it under Favourites, *Not for us* to never see
-  that dish again (undo at the bottom), and *Recipe*, which opens the recipe in the app: written
-  for two, with an ingredient list (sauce amounts included) and numbered steps for the marinade
+  that dish again (undo at the bottom), and *Recipe*, which opens the recipe in the app: 6 portions
+  by default (each meal eaten three times by two people; *Portions* switches between 2, 4, 6 and 8
+  and scales the sauce amounts), with an ingredient list (protein, carbs, fat, vegetables, sauce) and numbered steps for the marinade
   or seasoning, the carb, the sauce, the vegetables, the protein (method, time and safe
-  temperature), putting it together and the fat, plus an estimated total time.
+  temperature), putting it together and the fat, storage when there are leftovers, and an estimated total time.
 - **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
   changes the steps. An optional food log keeps what you ate, by day, without targets.
 

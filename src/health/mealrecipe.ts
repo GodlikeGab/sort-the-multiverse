@@ -368,17 +368,17 @@ const CARBS: [RegExp, string, number][] = [
   [/sticky rice/i, 'Soak 1 hour (or overnight), then steam 20–25 min in a cloth-lined steamer basket.', 25],
   [/arborio|risotto/i, 'Soften a little onion, add the rice and toast 1 min, then add hot stock a ladle at a time, stirring, 18–20 min until creamy and just tender.', 25],
   [/bomba|paella/i, 'Soften onion and garlic, stir in the rice with a pinch of saffron or paprika, add 2½ times its volume of hot stock and simmer without stirring 18–20 min; a last minute on high heat crisps the bottom.', 30],
-  [/congee/i, 'Simmer ½ cup rice in 5 cups water or stock 45–60 min, stirring now and then, until creamy.', 50],
+  [/congee/i, 'Simmer the rice in 10 times its volume of water or stock 45–60 min, stirring now and then, until creamy.', 50],
   [/tahdig/i, 'Parboil rinsed basmati 6 min and drain. Spread a thin layer mixed with a spoon of yogurt in an oiled non-stick pot, pile the rest on top, cover with a towel-wrapped lid and cook on low 35–40 min until a golden crust forms. Flip out onto a plate.', 50],
-  [/garlic (fried )?rice|silog/i, 'Fry 3 sliced garlic cloves in a little oil until golden, add cooked (ideally day-old) rice and stir-fry 3–4 min with salt.', 25],
+  [/garlic (fried )?rice|silog/i, 'Fry sliced garlic (a clove or two per portion) in a little oil until golden, add cooked (ideally day-old) rice and stir-fry 3–4 min with salt.', 25],
   [/saffron rice/i, 'Soak a pinch of saffron in 2 tbsp hot water. Rinse basmati, cook with 1.5 times its volume of salted water 12 min, rest 5 min, then stir in the saffron water.', 25],
   [/coconut rice/i, 'Cook rinsed rice in half light coconut milk, half water (1.25 times its volume in all) with a pinch of salt, 15 min, then rest 10 min.', 25],
   [/tomato rice/i, 'Soften onion and garlic, stir in 1 tbsp tomato paste and the rinsed rice, add 1.5 times its volume of water or stock, cover and simmer 15 min.', 25],
   [/herbed rice|sabzi/i, 'Cook rinsed rice with 1.5 times its volume of salted water 12–15 min, then fold in a big handful of chopped parsley, dill and cilantro.', 20],
   [/vermicelli rice/i, 'Toast a handful of broken vermicelli in a little oil until golden, add rinsed rice and 1.5 times its volume of water, cover and simmer 15 min, rest 5.', 25],
-  [/kidney beans|rice and peas/i, 'Simmer rinsed rice with a can of drained kidney beans, a splash of light coconut milk, thyme and a pinch of allspice (1.5 times the rice in liquid), covered, 18 min.', 25],
-  [/rice and lentils|mujaddara/i, 'Simmer ⅓ cup brown lentils 10 min, add the rinsed rice, 1 tsp cumin and 1.5 times its volume of water, cover and cook 15 min more.', 35],
-  [/black beans/i, 'Cook rice with 1.5 times its volume of salted water 15 min; warm a can of drained black beans with garlic and a bay leaf.', 20],
+  [/kidney beans|rice and peas/i, 'Simmer rinsed rice with drained kidney beans (a can for every two portions), a splash of light coconut milk, thyme and a pinch of allspice (1.5 times the rice in liquid), covered, 18 min.', 25],
+  [/rice and lentils|mujaddara/i, 'Simmer brown lentils (about a third as much as the rice) 10 min, add the rinsed rice, a little cumin and 1.5 times its volume of water, cover and cook 15 min more.', 35],
+  [/black beans/i, 'Cook rice with 1.5 times its volume of salted water 15 min; warm drained black beans (a can for every two portions) with garlic and a bay leaf.', 20],
   [/pulao|biryani|basmati/i, 'Rinse basmati, toast 1 min with a few whole spices (cumin seed, cardamom, bay leaf), add 1.5 times its volume of salted water, cover and simmer 12 min, rest 5 min, fluff.', 22],
   [/jasmine/i, 'Rinse, cook with 1.25 times its volume of water 12–15 min covered, rest 10 min.', 25],
   [/brown rice/i, 'Rinse and cook with twice its volume of water 40–45 min (or use pre-cooked), rest 10 min.', 45],
@@ -414,7 +414,7 @@ const CARBS: [RegExp, string, number][] = [
   [/injera/i, 'Buy ready-made injera (Ethiopian grocers or bakeries); serve at room temperature to scoop with.', 0],
   [/buckwheat crêpe|galette/i, 'Whisk buckwheat flour, water, an egg and salt into a thin batter, rest 30 min, then cook thin crêpes 1–2 min per side in a hot pan.', 40],
   [/tapioca crepe/i, 'Spread moistened tapioca starch in a dry non-stick pan and cook 2 min until it sets into a crêpe.', 8],
-  [/okonomiyaki/i, 'Whisk ½ cup flour, ⅓ cup water and an egg, fold in shredded cabbage, and cook two pancakes 4–5 min per side over medium heat.', 15],
+  [/okonomiyaki/i, 'For every ½ cup flour, whisk in ⅓ cup water and an egg, fold in shredded cabbage, and cook pancakes 4–5 min per side over medium heat.', 15],
   [/muffin|sourdough|toast|baguette|ciabatta|roll|bun|bread/i, 'Toast or warm in a 400°F / 200°C oven 4–5 min.', 5],
   [/purée|mashed/i, 'Boil peeled chunks in salted water 15–18 min until soft, drain and mash with a splash of the cooking water or milk.', 25],
   [/baked potato/i, 'Prick and bake at 425°F / 220°C for 45–55 min (or microwave 8–10 min, then 10 min in the oven to crisp the skin).', 50],
@@ -436,7 +436,7 @@ const CARBS: [RegExp, string, number][] = [
   [/barley/i, 'Simmer pearl barley in plenty of salted water 30–35 min, then drain.', 35],
   [/lentils/i, 'Simmer French green lentils in water with a bay leaf 20–25 min until tender but whole; drain and dress with a little vinegar.', 25],
   [/oats/i, 'Simmer rolled oats in twice their volume of water or stock with salt 5 min until creamy.', 6],
-  [/polenta/i, 'Whisk ½ cup polenta into 2 cups simmering salted water or stock and cook, stirring, 5 min (instant) or 25–30 min (traditional).', 10],
+  [/polenta/i, 'Whisk the polenta into 4 times its volume of simmering salted water or stock and cook, stirring, 5 min (instant) or 25–30 min (traditional).', 10],
   [/grits/i, 'Whisk into 4 times their volume of simmering water and cook 20–25 min, stirring, until thick.', 25],
   [/hominy/i, 'Rinse canned hominy; it simmers in the soup.', 15],
   [/choclo|corn kernels/i, 'Boil Peruvian corn 10–15 min, or char corn kernels in a hot dry pan 5 min.', 12],
@@ -447,6 +447,7 @@ const CARBS: [RegExp, string, number][] = [
 /* ---------- vegetables ---------- */
 
 const RAW = /lime|lemon|avocado|olive|lettuce|romaine|cucumber|tomato|herb|cilantro|mint|parsley|basil|radish|arugula|mixed greens|pickle|pico|salsa|kimchi|sprouts|scallion|seaweed|mango|pineapple|raita|watercress|frisée|endive|red onion|jalapeño|pepperoncini|celery|coleslaw|cabbage|daikon|snap peas|fennel|radicchio/i;
+const SLOW = /beet|butternut|squash|turnip|carrot|brussels/i;
 const LEAFY = /spinach|kale|collard|bok choy|callaloo|water spinach|turnip greens|mustard greens|gai lan|broccoli rabe/i;
 const VEG_NOTES: [RegExp, string][] = [
   [/pico de gallo/i, 'Pico de gallo: dice a tomato, a little onion, cilantro and jalapeño, with lime and salt.'],
@@ -495,6 +496,61 @@ function fatStep(key: string | null, fat: string): string {
   return `Top with ${f}.`;
 }
 
+/* ---------- portions ---------- */
+
+const FRAC: Record<string, number> = { '½': 1 / 2, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 1 / 4, '¾': 3 / 4, '⅛': 1 / 8 };
+const val = (t: string) => { const m = /^(\d+(?:\.\d+)?)?([½⅓⅔¼¾⅛])?$/.exec(t); return m ? Number(m[1] ?? 0) + (m[2] ? FRAC[m[2]] : 0) : 0; };
+function fmt(v: number): string {
+  if (v >= 10) return String(Math.round(v));
+  const whole = Math.floor(v);
+  const steps: [number, string][] = [[0, ''], [1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾'], [1, '']];
+  const [f, ch] = steps.reduce((best, s) => (Math.abs(s[0] - (v - whole)) < Math.abs(best[0] - (v - whole)) ? s : best));
+  const w = whole + (f === 1 ? 1 : 0);
+  return `${w || (ch ? '' : '¼')}${ch}`;
+}
+const PLURAL: Record<string, string> = {
+  clove: 'cloves', can: 'cans', cup: 'cups', onion: 'onions', shallot: 'shallots', tomato: 'tomatoes', tomatillo: 'tomatillos',
+  pepper: 'peppers', chili: 'chilies', chipotle: 'chipotles', stalk: 'stalks', sprig: 'sprigs', lime: 'limes', lemon: 'lemons',
+  orange: 'oranges', scallion: 'scallions', jalapeño: 'jalapeños', anchovy: 'anchovies', cube: 'cubes', packet: 'packets',
+  pear: 'pears', avocado: 'avocados', cucumber: 'cucumbers', mango: 'mangoes', eggplant: 'eggplants', carrot: 'carrots',
+  habanero: 'habaneros', leaf: 'leaves', zucchini: 'zucchini', bonnet: 'bonnets', rind: 'rinds',
+};
+const VAGUE: Record<string, string> = { pinch: 'pinches', handful: 'handfuls', splash: 'splashes', squeeze: 'squeezes' };
+
+/** Scales the amounts in an ingredient line (times, temperatures and weights in parentheses stay). */
+export function scaleText(s: string, f: number): string {
+  if (f === 1) return s;
+  const re = /(\d+(?:\.\d+)?[½⅓⅔¼¾⅛]?|[½⅓⅔¼¾⅛])(?:–(\d+[½⅓⅔¼¾⅛]?|[½⅓⅔¼¾⅛]))?/g;
+  let out = '';
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    const after = s.slice(re.lastIndex);
+    if (/^\s*(min|h\b|hour|°|%|oz|times|second|day)/.test(after) || /\w$/.test(s.slice(0, m.index))) continue;
+    const a = val(m[1]);
+    const b = m[2] ? val(m[2]) : null;
+    // bigger units when they come out even: 3 tsp = 1 tbsp, 8 tbsp = ½ cup
+    const unit = /^ (tsp|tbsp)\b/.exec(after)?.[1];
+    const big = (b ?? a) * f;
+    const [div, to] = unit === 'tsp' && big >= 3 && Math.abs(big / 1.5 - Math.round(big / 1.5)) < 0.01 ? [3, 'tbsp'] : unit === 'tbsp' && big >= 8 && Math.abs(big / 4 - Math.round(big / 4)) < 0.01 ? [16, 'cup'] : [1, ''];
+    out += s.slice(last, m.index) + fmt((a * f) / div) + (b != null ? '–' + fmt((b * f) / div) : '');
+    last = re.lastIndex;
+    if (to) { out += ' ' + (to === 'cup' && big / div > 1 ? 'cups' : to); last += unit!.length + 1; re.lastIndex = last; continue; }
+    const top = b ?? a;
+    if (top <= 1 && top * f > 1) {
+      const words = /^((?:\s+[^\s,;()]+){1,3})/.exec(after)?.[1] ?? '';
+      const parts = words.split(/(\s+)/);
+      const i = parts.findIndex((w) => PLURAL[w]);
+      if (i >= 0) { parts[i] = PLURAL[parts[i]]; out += parts.join(''); last += words.length; re.lastIndex = last; }
+    }
+  }
+  out += s.slice(last);
+  const k = Math.round(f);
+  return out
+    .replace(/\begg white\b/g, 'egg whites')
+    .replace(/\b(?:a )?(big |small )?(pinch|handful|splash|squeeze)\b/gi, (_, size: string | undefined, w: string) => `${k} ${size ?? ''}${VAGUE[w.toLowerCase()]}`);
+}
+
 /* ---------- building the recipe ---------- */
 
 type Part = { kind: string; ing: string };
@@ -516,8 +572,9 @@ function sauceText(part: Part, p: string): string {
 }
 const SAUCE_TITLE: Record<string, string> = { m: 'Marinate', r: 'Season', c: 'Make the sauce', g: 'Glaze', p: 'Pan sauce', s: 'Simmer sauce', f: 'Stir-fry sauce', b: 'Broth' };
 
-/** The recipe for an idea, or null if the idea no longer exists. */
-export function recipeFor(id: string): Recipe | null {
+/** The recipe for an idea, making \`portions\` portions (sauce amounts are written for two), or null if the idea no longer exists. */
+export function recipeFor(id: string, portions = 2): Recipe | null {
+  const f = portions / 2;
   const meal = mealFor(id);
   if (!meal) return null;
   const parts = mixParts(id);
@@ -525,7 +582,7 @@ export function recipeFor(id: string): Recipe | null {
   const pKey = parts?.proteinKey ?? PROTEIN_GUESS.find(([re]) => re.test(meal.protein))?.[1] ?? null;
   const pName = parts?.protein.name ?? (pKey ? PROTEINS[pKey]?.name : undefined) ?? 'protein';
   const sauceSpec = parts ? SAUCES[`${parts.cuisine.k}.${parts.sauce.k}`] : undefined;
-  const sauce: Part[] = sauceSpec ? parseSauce(sauceSpec) : [{ kind: 'c', ing: lc(meal.extra) }];
+  const sauce: Part[] = (sauceSpec ? parseSauce(sauceSpec) : [{ kind: 'c', ing: lc(meal.extra) }]).map((x) => ({ ...x, ing: scaleText(x.ing, f) }));
   const has = (k: string) => sauce.filter((x) => x.kind === k);
   const veg = meal.veg.split(/,\s*/).filter(Boolean);
   const carbMatch = CARBS.find(([re]) => re.test(`${title} ${meal.carb}`));
@@ -544,10 +601,12 @@ export function recipeFor(id: string): Recipe | null {
   if (raw.length) vegParts.push(`Keep raw: ${raw.join(', ').toLowerCase()}. Wash, then slice or chop.`);
   if (cooked.length) {
     const leafy = cooked.filter((v) => LEAFY.test(v));
-    const other = cooked.filter((v) => !LEAFY.test(v));
+    const slow = cooked.filter((v) => SLOW.test(v) && !LEAFY.test(v));
+    const other = cooked.filter((v) => !LEAFY.test(v) && !SLOW.test(v));
     if (isSoup || isFry) vegParts.push(`Chop ${cooked.join(', ').toLowerCase()}; they go into the ${isSoup ? 'pot' : 'pan'} when you put it together.`);
     else {
       if (other.length) vegParts.push(`Cook ${other.join(', ').toLowerCase()}: sauté in a hot pan with a pinch of salt 4–6 min, or roast on a tray at 425°F / 220°C for 15–20 min.`);
+      if (slow.length) vegParts.push(`Roast ${slow.join(', ').toLowerCase()} in small pieces on a tray at 425°F / 220°C for 25–35 min, until tender.`);
       if (leafy.length) vegParts.push(`Wilt ${leafy.join(', ').toLowerCase()} in the pan 1–2 min.`);
     }
   }
@@ -557,27 +616,28 @@ export function recipeFor(id: string): Recipe | null {
   const simmer = has('s').length > 0;
   steps.push({
     title: `Protein: ${pName}`,
-    text: cookText + (simmer ? ' If it is going into the simmer sauce, stop a few minutes early; it finishes there (raw seafood can go straight into the sauce).' : ''),
+    text: cookText + (portions > 2 ? ' With this many portions, cook in batches (or spread on a tray in the oven) so the pan is never crowded.' : '') + (simmer ? ' If it is going into the simmer sauce, stop a few minutes early; it finishes there (raw seafood can go straight into the sauce).' : ''),
   });
   for (const s of [...has('g'), ...has('p'), ...has('s')]) steps.push({ title: SAUCE_TITLE[s.kind], text: sauceText(s, pName) });
 
   let together: string;
   if (has('b').length) together = 'Add the vegetables to the simmering broth for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.';
-  else if (isSoup) together = 'Bring about 3 cups of stock to a simmer (with the sauce stirred in), add the vegetables for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.';
+  else if (isSoup) together = `Bring about ${fmt(1.5 * portions)} cups of stock to a simmer (with the sauce stirred in), add the vegetables for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.`;
   else if (FRY.test(title)) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the cold rice and toss 3–4 min until hot and a little crisp, then add the protein and sauce.';
   else if (isFry) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the noodles, protein and sauce, and toss 1–2 min until glossy.';
   else together = ASSEMBLE.find(([re]) => re.test(title))?.[1] ?? 'Plate the carb, add the protein and vegetables, and spoon over the sauce.';
   const extra = [...has('b'), ...has('f')].map((s) => sauceText(s, pName));
   steps.push({ title: 'Put it together', text: [...extra, together].join(' ') });
   if (meal.fat) steps.push({ title: 'Fat', text: fatStep(parts?.fatKey ?? null, meal.fat) });
+  if (portions > 2) steps.push({ title: 'Store the portions', text: `Pack into ${portions / 2} meals for two. They keep 3–4 days in the fridge (fish and seafood 2 days); freeze any you will eat later than that. Keep the sauce and raw vegetables apart until you eat, and reheat until piping hot.` });
 
   const marinate = has('m').length ? 15 : 0;
-  const minutes = Math.ceil((Math.max(carbMatch?.[2] ?? 20, cookMin + 10) + 10 + marinate) / 5) * 5;
+  const minutes = Math.ceil((Math.max(carbMatch?.[2] ?? 20, cookMin + 10) + 10 + marinate + (portions - 2) * 2.5) / 5) * 5;
   const ingredients: Recipe['ingredients'] = [
-    { label: 'Protein (weigh to your plan)', items: [meal.protein] },
-    { label: 'Carbs (weigh to your plan)', items: [meal.carb] },
+    { label: `Protein (weigh ${portions} portions to your plan)`, items: [meal.protein] },
+    { label: `Carbs (weigh ${portions} portions to your plan)`, items: [meal.carb] },
+    ...(meal.fat ? [{ label: `Fat (${portions} portions of your plan’s amount)`, items: [meal.fat] }] : []),
     { label: 'Vegetables', items: veg.map((v) => v.charAt(0).toUpperCase() + v.slice(1)) },
-    ...(meal.fat ? [{ label: 'Fat (your plan’s amount)', items: [meal.fat] }] : []),
     { label: 'Sauce and seasoning', items: sauce.map((s) => s.ing.charAt(0).toUpperCase() + s.ing.slice(1)) },
   ];
   return { meal, minutes, ingredients, steps };

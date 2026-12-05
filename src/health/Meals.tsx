@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { put, useCollection, useDoc } from '../hub/db';
-import { dishKey, HISTORY_WEEKS, mealFor, pick, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
+import { DEFAULT_PORTIONS, dishKey, HISTORY_WEEKS, mealFor, pick, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
 import { MIX_STATS } from './mealmix';
 import { recipeFor } from './mealrecipe';
 
@@ -19,9 +19,9 @@ function MealCard({ meal, liked, onLike, onSwap, onHide }: { meal: Meal; liked: 
       <dl className="meal-parts">
         <dt>Protein</dt><dd>{meal.protein}</dd>
         <dt>Carbs</dt><dd>{meal.carb}</dd>
+        {meal.fat && <><dt>Fat</dt><dd>{meal.fat}</dd></>}
         <dt>Veggies</dt><dd>{meal.veg}</dd>
         <dt>Sauce</dt><dd>{meal.extra}</dd>
-        {meal.fat && <><dt>Fat</dt><dd>{meal.fat}</dd></>}
       </dl>
       <div className="row">
         {onSwap && <button className="btn sm" onClick={onSwap}>Swap</button>}
@@ -104,7 +104,9 @@ export function HealthMeals() {
 /** A meal idea's recipe, step by step, for two. */
 export function MealRecipe() {
   const { id = '' } = useParams();
-  const r = recipeFor(decodeURIComponent(id));
+  const [prefs, savePrefs] = useDoc<MealPrefs>('mealprefs', PREF_DEFAULTS);
+  const portions = prefs.portions ?? DEFAULT_PORTIONS;
+  const r = recipeFor(decodeURIComponent(id), portions);
   if (!r) {
     return (
       <main className="page" style={{ maxWidth: 760 }}>
@@ -120,7 +122,13 @@ export function MealRecipe() {
       <div className="recipe-head">
         {meal.cuisine && <span className="label">{meal.cuisine}</span>}
         <h1>{meal.name}</h1>
-        <span className="small muted">About {r.minutes} min · for two · protein and carbs weighed to your plan</span>
+        <span className="small muted">About {r.minutes} min · makes {portions} portions ({portions / 2} meal{portions === 2 ? '' : 's'} for two)</span>
+      </div>
+      <div className="row" style={{ gap: 10, margin: '10px 0 2px' }}>
+        <span className="label">Portions</span>
+        <div className="seg">
+          {[2, 4, 6, 8].map((n) => <button key={n} className={n === portions ? 'on' : ''} aria-pressed={n === portions} onClick={() => savePrefs({ portions: n })}>{n}</button>)}
+        </div>
       </div>
 
       <h2 className="news-head">Ingredients</h2>
