@@ -1,0 +1,584 @@
+/**
+ * In-app recipes for meal ideas, written for two people. A combined idea's recipe is
+ * built from its parts: each sauce has its own recipe (kind + ingredients, below),
+ * each protein its cooking method and time, each carb its preparation (matched from
+ * the dish and carb text), vegetables are split into raw and cooked, and the dish
+ * format decides how it all comes together. Ideas saved before the combiner get a
+ * simpler recipe from their text. Protein and carb amounts stay with the diet plan.
+ */
+import type { Meal } from './mealdata';
+import { mealFor } from './mealdata';
+import { mixParts, PROTEINS } from './mealmix';
+
+export interface Recipe {
+  meal: Meal;
+  minutes: number;
+  ingredients: { label: string; items: string[] }[];
+  steps: { title: string; text: string }[];
+}
+
+/* ---------- sauces: "kind:ingredients", parts joined with " ++ " ----------
+   m marinade · r rub or seasoning · c cold sauce or dressing · g glaze · p pan sauce
+   s simmer sauce (the protein finishes in it) · f stir-fry sauce · b broth */
+
+const SAUCES: Record<string, string> = {
+  'mx.cl': "c:⅓ cup plain Greek yogurt, 1 chipotle in adobo (minced) and 1 tsp of its sauce, juice of ½ lime, pinch of salt",
+  'mx.fa': "r:1 tsp chili powder, 1 tsp cumin, ½ tsp smoked paprika, ½ tsp garlic powder, ½ tsp oregano, salt ++ c:4 tbsp salsa",
+  'mx.sv': "c:4 tomatillos (boiled or roasted 5 min) or ½ cup jarred salsa verde, ½ jalapeño, small handful cilantro, ¼ onion, juice of ½ lime, salt, blended",
+  'mx.ad': "m:1 tsp ancho or chili powder, 1 tsp cumin, ½ tsp oregano, 2 cloves garlic (grated), 1 tbsp cider vinegar, juice of ½ orange, salt",
+  'mx.ap': "m:1 tbsp achiote paste, juice of ½ orange, 1 tbsp vinegar, 1 clove garlic, ½ tsp cumin, ½ tsp oregano ++ c:½ cup diced pineapple, seared in a hot pan 3 min",
+  'mx.av': "c:½ small avocado, ⅓ cup Greek yogurt, juice of 1 lime, small handful cilantro, pinch of chili flakes, salt, water to loosen, blended",
+  'mx.mo': "s:¼ cup jarred mole paste loosened with ¾ cup stock, 1 tsp cocoa powder, pinch of cinnamon",
+  'mx.ti': "s:½ onion (sliced), 1 clove garlic, 1 can (14 oz) diced tomatoes, 1–2 chipotles in adobo, ½ tsp oregano",
+  'mx.sr': "c:2 tomatoes and ¼ onion charred in a dry pan, 1 dried guajillo chili (soaked 10 min in hot water), 1 clove garlic, salt, blended",
+  'mx.cj': "c:1 cup cilantro, ½–1 jalapeño, 1 clove garlic, juice of 1 lime, 3 tbsp water, salt, blended",
+  'mx.tj': "r:1 tsp chili-lime seasoning (like Tajín), ½ tsp cumin, salt ++ c:1 lime, in wedges",
+  'mx.ao': "m:1 tsp ground ancho chili, zest and juice of 1 orange, ½ tsp cumin, 1 clove garlic, salt",
+
+  'kr.go': "g:1½ tbsp gochujang, 1 tbsp soy sauce, 1 tsp honey, 1 tsp rice vinegar, 1 clove garlic, 1 tbsp water",
+  'kr.bu': "m:2 tbsp soy sauce, ¼ grated pear or apple, 2 cloves garlic, 1 tsp grated ginger, 1 tsp honey, 1 tsp sesame seeds, 1 scallion",
+  'kr.gs': "f:2 tbsp soy sauce, 2 cloves garlic, 1 tsp grated ginger, 1 tsp rice vinegar, 1 scallion, 2 tbsp water",
+  'kr.ss': "c:1 tsp gochugaru, 1 tbsp toasted sesame seeds, 1 tbsp soy sauce, 1 tbsp rice vinegar, 1 tsp honey",
+  'kr.ya': "g:1 tbsp gochujang, 1 tbsp ketchup, 1 tbsp soy sauce, 1 tsp honey, 2 cloves garlic, 1 tbsp water",
+  'kr.dj': "g:1 tbsp doenjang, 1 clove garlic, 1 tsp honey, 1 tsp rice vinegar, 2 tbsp water",
+  'kr.gg': "c:2 tbsp grated ginger, 3 scallions (finely chopped), 1 tbsp soy sauce, 1 tbsp rice vinegar, pinch of salt",
+  'kr.kc': "s:1 cup chopped kimchi and 3 tbsp of its juice, ½ onion, 1 tsp gochugaru, ½ cup water",
+  'kr.sh': "g:2 tbsp soy sauce, 2 tsp honey, 2 cloves garlic, 1 tsp rice vinegar",
+  'kr.gl': "c:1 tsp gochugaru, juice of 1 lime, 1 clove garlic, 1 tbsp soy sauce, 1 tsp honey",
+
+  'jp.te': "g:2 tbsp soy sauce, 2 tbsp mirin, 1 tsp honey, 1 tsp grated ginger, 1 tsp cornstarch in 2 tbsp water",
+  'jp.mi': "g:1½ tbsp white miso, 1 tbsp mirin, 1 tsp honey, 1 tsp rice vinegar",
+  'jp.po': "c:3 tbsp ponzu (or 2 tbsp soy sauce and 1 tbsp lemon juice), 1 scallion, pinch of chili flakes",
+  'jp.yu': "c:½ tsp yuzu kosho, juice of ½ lemon, 1 tbsp soy sauce, 1 tbsp water",
+  'jp.go': "c:1 tbsp tahini or ground sesame, 1 tbsp soy sauce, 1 tbsp rice vinegar, 1 tsp honey, 2 tbsp water",
+  'jp.ka': "r:½ cup panko, 1 beaten egg white, salt and pepper (dip the protein in the egg white, press into the panko, bake on a rack at 425°F / 220°C) ++ c:2 tbsp tonkatsu sauce (or ketchup with a dash of Worcestershire and soy)",
+  'jp.sh': "m:1 tbsp sake, ½ tsp salt, 1 tsp grated ginger, 1 scallion, white pepper",
+  'jp.wa': "c:2 tbsp soy sauce, ½ tsp wasabi, 1 tsp rice vinegar",
+  'jp.gi': "g:1 tbsp grated ginger, 2 tbsp soy sauce, 1 tbsp mirin, 1 tsp honey",
+  'jp.cu': "s:½ onion, 1 small carrot, 2 cubes Japanese curry roux (or 1 tbsp curry powder and 1 tbsp flour), 1¼ cups water",
+
+  'th.gc': "s:1½–2 tbsp green curry paste, 1 cup light coconut milk, ½ cup stock, 1 tsp fish sauce, 1 tsp sugar, handful Thai basil",
+  'th.rc': "s:1½ tbsp red curry paste, 1 cup light coconut milk, ½ cup stock, 1 tsp fish sauce, 1 tsp sugar, 2 makrut lime leaves",
+  'th.pn': "s:1½ tbsp panang curry paste, ¾ cup light coconut milk, 1 tsp fish sauce, 1 tsp sugar, 2 makrut lime leaves (shredded)",
+  'th.ms': "s:2 tbsp massaman curry paste, 1 cup light coconut milk, 1 tsp tamarind paste, 1 tsp fish sauce, 1 tsp sugar",
+  'th.hb': "f:3 cloves garlic and 2 Thai chilies (pounded), 1 tbsp oyster sauce, 1 tsp soy sauce, 1 tsp fish sauce, 1 tsp sugar, big handful holy or Thai basil",
+  'th.lg': "c:1 stalk lemongrass (finely minced), juice of 1 lime, 1 tbsp fish sauce, 1 tsp sugar, 1 chili",
+  'th.sa': "c:2 tbsp peanut butter (or powdered peanut butter), 1 tbsp soy sauce, juice of ½ lime, 1 tsp honey, ½ tsp curry powder, hot water to loosen",
+  'th.sc': "c:3 tbsp sweet chili sauce, juice of ½ lime, 1 tsp fish sauce",
+  'th.ty': "b:1½ tbsp tom yum paste, 3 cups stock, 2 slices galangal or ginger, 1 stalk lemongrass, 2 makrut lime leaves, juice of 1 lime",
+  'th.gp': "m:4 cloves garlic, ½ tsp white pepper, 1 tbsp chopped cilantro stems, 1 tbsp oyster sauce, 1 tsp soy sauce",
+  'th.ta': "f:1½ tbsp tamarind paste, 1 tsp palm or brown sugar, 1 tbsp fish sauce, 1 chili, 2 tbsp water",
+
+  'vn.lg': "m:2 stalks lemongrass (minced), 2 cloves garlic, 1 shallot, 1 tbsp fish sauce, 1 tsp sugar, black pepper",
+  'vn.ca': "g:1 tbsp sugar melted to amber in a dry pan, then 1½ tbsp fish sauce, 3 tbsp water, 1 shallot and lots of black pepper",
+  'vn.nc': "c:2 tbsp fish sauce, 2 tbsp lime juice, 1 tbsp sugar, 4 tbsp warm water, 1 clove garlic, 1 chili",
+  'vn.gl': "c:2 cloves garlic, juice of 1 lime, 1 chili, 1 tbsp fish sauce, 1 tsp sugar",
+  'vn.fs': "m:1 tsp five-spice, 2 cloves garlic, 1 tsp honey, 1 tbsp soy sauce, 1 tsp fish sauce",
+  'vn.cl': "m:1 stalk lemongrass, 1 chili, 1 shallot, 1 tbsp fish sauce, 1 tsp sugar",
+  'vn.gi': "f:1 tbsp grated ginger, 1 tbsp fish sauce, 1 tsp sugar, 2 scallions, 2 tbsp water",
+  'vn.td': "m:1 tsp turmeric, 1 tsp grated galangal or ginger, 1 tbsp fish sauce ++ c:big handful dill and 2 scallions, tossed into the pan at the end",
+  'vn.hl': "c:handful mint, handful cilantro, juice of 1 lime, 1 tbsp fish sauce, 1 tsp sugar, 1 chili, chopped and stirred together",
+
+  'cn.kp': "f:1 tbsp soy sauce, 1 tbsp black or rice vinegar, 1 tsp sugar, 1 tsp cornstarch, 2 tbsp water, 4–6 dried chilies, ½ tsp Sichuan pepper, 2 cloves garlic",
+  'cn.gs': "f:3 cloves garlic, 2 tbsp soy sauce, 1 tbsp rice vinegar, 1 tsp sugar, 1 tsp cornstarch, 3 tbsp water",
+  'cn.bb': "f:1 tbsp fermented black beans (rinsed, mashed) or 1½ tbsp black bean sauce, 2 cloves garlic, 1 tsp soy sauce, 1 tsp cornstarch, ¼ cup water",
+  'cn.gt': "g:1 tbsp soy sauce, 1 tbsp rice vinegar, 1 tbsp hoisin, 1 tsp sugar, 1 tsp cornstarch, 3 tbsp water, 4 dried chilies, 1 tsp grated ginger",
+  'cn.sz': "f:1 tbsp chili bean paste (doubanjiang), ½ tsp ground Sichuan peppercorn, 2 cloves garlic, 1 tsp soy sauce, 1 tsp sugar, 3 tbsp water",
+  'cn.ho': "g:2 tbsp hoisin, 1 tsp grated ginger, 1 clove garlic, 1 tbsp soy sauce, 1 tbsp water",
+  'cn.mp': "s:1½ tbsp doubanjiang, 2 cloves garlic, 1 tsp ginger, ½ tsp ground Sichuan pepper, ¾ cup stock, 1 tsp cornstarch in 1 tbsp water",
+  'cn.sp': "r:½ tsp salt, ½ tsp white pepper, ½ tsp five-spice, 1 tbsp cornstarch (toss the protein in it) ++ f:2 cloves garlic, 1 chili and 2 scallions, chopped",
+  'cn.le': "g:juice and zest of 1 lemon, 1 tbsp honey, 1 tsp soy sauce, 1 tsp cornstarch, 3 tbsp water",
+  'cn.ss': "g:2 tbsp rice vinegar, 1 tbsp ketchup, 1 tbsp sugar, 1 tsp soy sauce, 1 tsp cornstarch, 3 tbsp pineapple juice or water",
+  'cn.oy': "f:2 tbsp oyster sauce, 1 tsp soy sauce, 2 cloves garlic, 1 tsp cornstarch, 3 tbsp water",
+  'cn.cg': "c:1–2 tbsp chili-garlic sauce, 1 tsp soy sauce, 1 tsp rice vinegar",
+  'cn.gs2': "c:2 tbsp grated ginger, 4 scallions (finely chopped), ½ tsp salt, with 1 tsp very hot oil poured over",
+  'cn.cs': "m:2 tbsp hoisin, 1 tsp five-spice, 1 tbsp soy sauce, 1 tsp honey, 1 clove garlic",
+
+  'in.tm': "m:⅓ cup Greek yogurt, 1 tsp garam masala, 1 tsp cumin, 1 tsp paprika, 1 clove garlic ++ s:½ onion, 2 cloves garlic, 1 tsp ginger, 2 tsp garam masala, 1 tsp paprika, 1 cup crushed tomatoes, 3 tbsp Greek yogurt stirred in off the heat",
+  'in.bu': "s:½ onion, 2 cloves garlic, 1 tsp ginger, 1 tsp garam masala, 1 tsp paprika, 1 cup tomato purée, 2 tbsp evaporated or 2% milk, 1 tsp dried fenugreek leaves",
+  'in.vi': "s:1 onion, 3 cloves garlic, 1 tsp ginger, 1 tbsp vindaloo paste (or 1 tsp each cumin, paprika and cayenne), 2 tbsp vinegar, ½ cup crushed tomatoes, ½ cup water",
+  'in.ko': "s:½ onion, 2 cloves garlic, 1 tsp ginger, 1 tsp garam masala, ½ tsp turmeric, 4 crushed cardamom pods, ⅓ cup water, ½ cup Greek yogurt stirred in on low heat",
+  'in.sa': "s:4 cups spinach (and mustard greens if you find them) wilted and blended, ½ onion, 2 cloves garlic, 1 tsp ginger, 1 tsp cumin, 1 tsp garam masala, 1 green chili",
+  'in.ta': "m:½ cup Greek yogurt, 1 tbsp tandoori masala (or 1 tsp each paprika, cumin and garam masala with ½ tsp turmeric), juice of ½ lemon, 2 cloves garlic, 1 tsp ginger; an hour if you can",
+  'in.ma': "s:½ onion, 2 cloves garlic, 1 tsp ginger, 1½ tbsp Madras curry powder, 1 cup crushed tomatoes, 1 tsp tamarind paste, ½ cup water",
+  'in.ja': "s:1 onion and 1 pepper in chunks, 2 cloves garlic, 1 tsp ginger, 1 tsp cumin, 1 tsp garam masala, ½ tsp chili, 2 chopped tomatoes",
+  'in.rj': "s:1 onion, 3 cloves garlic, 1 tsp ginger, 1 tsp paprika or Kashmiri chili, 1 tsp garam masala, ½ tsp fennel, 4 cardamom pods, ½ cup crushed tomatoes, 3 tbsp Greek yogurt, ½ cup water",
+  'in.ch': "s:1 onion, 2 cloves garlic, 1 tsp ginger, 1 tsp black pepper, 1 tsp fennel seed, 1 tsp coriander, ½ tsp turmeric, 8 curry leaves, 2 tomatoes, ½ cup water",
+  'in.ka': "s:1 onion and 1 pepper in chunks, 2 cloves garlic, 1 tsp ginger, 1 tbsp kadai masala (or 1 tsp each coriander, cumin and garam masala), 2 tomatoes",
+  'in.gc': "s:½ onion, 2 cloves garlic, 1 tsp ginger, 1 tsp each cumin and coriander, ½ tsp turmeric, ½ tsp chili, 1 tbsp tamarind or vinegar, ¾ cup light coconut milk",
+  'in.ac': "m:⅓ cup Greek yogurt, 1 tsp each fennel, mustard and cumin seed (lightly crushed), ½ tsp nigella seed, ½ tsp turmeric, 1 tbsp lemon juice, 1 clove garlic",
+
+  'gr.lo': "m:juice of 1 lemon, 1 tsp dried oregano, 2 cloves garlic, salt and pepper",
+  'gr.tz': "c:½ cup Greek yogurt, ⅓ cucumber (grated and squeezed dry), 1 clove garlic, 1 tbsp chopped dill, squeeze of lemon, salt",
+  'gr.so': "m:juice of 1 lemon, 1 tsp oregano, 2 cloves garlic, ½ tsp paprika, salt and pepper (on skewers if you have them)",
+  'gr.gl': "c:juice of 1 lemon, 2 cloves garlic, handful chopped parsley, salt, a splash of water",
+  'gr.tc': "s:½ onion, 2 cloves garlic, 1 can (14 oz) crushed tomatoes, ½ cinnamon stick (or ¼ tsp ground), 1 bay leaf, ½ tsp allspice",
+  'gr.dy': "c:½ cup Greek yogurt, 2 tbsp chopped dill, squeeze of lemon, salt",
+  'gr.hc': "c:handful parsley, 1 tbsp capers, juice of ½ lemon, 1 clove garlic, 2 tbsp water, finely chopped",
+  'gr.sp': "p:2 cups spinach, 2 scallions, 2 tbsp dill, 1 clove garlic, squeeze of lemon",
+  'gr.rp': "c:1 jarred roasted red pepper, 1 clove garlic, 1 tsp red wine vinegar, ½ tsp smoked paprika, salt, blended",
+  'gr.kt': "s:1 cup crushed tomatoes, 6 kalamata olives (sliced), 1 clove garlic, 1 tsp oregano, splash of red wine vinegar",
+
+  'lv.sw': "m:1 tsp cumin, 1 tsp paprika, ½ tsp turmeric, ½ tsp cinnamon, ½ tsp allspice, 2 cloves garlic, juice of ½ lemon ++ c:⅓ cup Greek yogurt, 1 clove garlic, squeeze of lemon, salt",
+  'lv.za': "r:1½ tbsp za'atar, zest of 1 lemon, salt ++ c:juice of 1 lemon",
+  'lv.sl': "r:1 tbsp sumac, salt and pepper ++ c:½ red onion (thinly sliced), juice of 1 lemon, 1 tsp sumac and parsley, left 10 min",
+  'lv.tl': "c:1 tbsp tahini, juice of 1 lemon, 1 clove garlic, 3–4 tbsp cold water, salt, whisked until smooth and pourable",
+  'lv.to': "c:⅓ cup Greek yogurt, 2–3 cloves garlic (grated), juice of ½ lemon, salt",
+  'lv.bh': "m:1½ tsp baharat, 1 clove garlic, juice of ½ lemon, salt",
+  'lv.tw': "m:⅓ cup Greek yogurt, 3 cloves garlic, 1 tsp paprika, ½ tsp cumin, 1 tbsp tomato paste, juice of ½ lemon, salt",
+  'lv.pm': "g:1½ tbsp pomegranate molasses, ½ tsp cumin, 1 clove garlic, 1 tsp lemon juice",
+  'lv.ap': "m:1 tsp Aleppo pepper (or ½ tsp chili flakes and ½ tsp paprika), 2 cloves garlic, juice of ½ lemon, salt",
+  'lv.kf': "r:1 tsp cumin, ½ tsp coriander, ½ tsp cinnamon, ¼ onion (grated), handful chopped parsley, salt (mix into ground meat for kofta, or rub on)",
+
+  'it.ma': "s:1 cup crushed tomatoes or passata, 2 cloves garlic, ½ tsp dried oregano, a few basil leaves, salt",
+  'it.pe': "c:1 cup basil, 1 small clove garlic, 1 tbsp parmesan, 1 tbsp pine nuts, juice of ½ lemon, 2–3 tbsp water, blended (or 2 tbsp jarred pesto)",
+  'it.lg': "p:2 cloves garlic, zest and juice of 1 lemon, ¼ cup stock, handful chopped parsley",
+  'it.ar': "s:1 cup crushed tomatoes, 3 cloves garlic, ½–1 tsp chili flakes, salt, parsley",
+  'it.pu': "s:1 cup crushed tomatoes, 2 cloves garlic, 1 tbsp capers, 6 olives (sliced), 1–2 anchovies, pinch of chili flakes",
+  'it.ca': "s:½ onion, 1 pepper (sliced), 2 cloves garlic, 1 cup crushed tomatoes, 1 sprig rosemary, a splash of red wine",
+  'it.pi': "p:juice of 1 lemon, 1 tbsp capers, ¼ cup white wine, ¼ cup stock, parsley",
+  'it.mr': "p:1 cup sliced mushrooms, ⅓ cup Marsala wine, ¼ cup stock, 1 tsp cornstarch in 1 tbsp water, thyme",
+  'it.sd': "s:4 sun-dried tomatoes (chopped), 2 cloves garlic, ½ cup stock, 2 tbsp milk or light cream, handful basil",
+  'it.rp': "c:2 jarred roasted red peppers, 1 clove garlic, 1 tsp balsamic, pinch of chili, salt, blended",
+  'it.sv': "c:big handful parsley, 1 tbsp capers, 1 anchovy (optional), zest and juice of ½ lemon, 1 clove garlic, 2 tbsp water, finely chopped",
+  'it.gc': "p:4 cloves garlic (thinly sliced) cooked gently in the plan's oil until just golden, ½ tsp chili flakes, parsley, a splash of pasta water",
+  'it.vo': "s:1 cup tomato passata, 2 tbsp vodka, 2 cloves garlic, pinch of chili flakes, 3 tbsp milk or light cream",
+  'it.ba': "g:2 tbsp balsamic vinegar and 1 tsp honey, reduced 3–4 min until syrupy ++ c:handful basil leaves",
+  'it.rl': "m:1 sprig rosemary (chopped), zest of 1 lemon, 2 cloves garlic, salt and pepper",
+  'it.fd': "s:1 cup crushed tomatoes, 3 cloves garlic, 1 tsp chili flakes, 1 tsp oregano, a splash of white wine",
+
+  'fr.dj': "p:1 tbsp Dijon mustard, ¼ cup white wine, ¼ cup stock, 1 tsp thyme leaves, 1 small shallot (minced)",
+  'fr.pr': "s:½ onion, 2 cloves garlic, 1 cup chopped tomatoes, 1 tsp herbes de Provence, 6 olives, a splash of white wine",
+  'fr.hp': "r:1½ tsp herbes de Provence, zest of 1 lemon, salt and pepper ++ c:juice of 1 lemon",
+  'fr.bb': "p:1 small shallot (minced), ¼ cup white wine, juice of ½ lemon, 2 tbsp milk, with the plan's butter whisked in off the heat",
+  'fr.ta': "p:1 shallot (minced), ¼ cup white wine, 3 tbsp light cream or milk, 1 tbsp chopped tarragon, 1 tsp Dijon",
+  'fr.me': "p:juice of 1 lemon, 1 tbsp capers, handful chopped parsley, the plan's butter",
+  'fr.rw': "p:1 shallot (minced), ½ cup red wine, ½ cup stock, 1 sprig thyme, reduced by half",
+  'fr.ra': "s:½ onion, 1 small zucchini and ½ eggplant (cubed), 1 pepper, 2 cloves garlic, 1 cup crushed tomatoes, thyme",
+  'fr.vi': "c:2 tomatoes (finely diced), handful basil, juice of ½ lemon, 1 small shallot, salt and pepper",
+  'fr.cs': "p:1 cup sliced mushrooms, 1 shallot, ¼ cup white wine, ½ cup crushed tomatoes, ¼ cup stock, tarragon or parsley",
+  'fr.ap': "p:1 tbsp coarsely crushed black peppercorns (pressed onto the protein before cooking), 2 tbsp brandy or stock, ¼ cup stock, 2 tbsp light cream or evaporated milk",
+  'fr.mn': "p:½ cup white wine, 3 cloves garlic, 1 shallot, handful chopped parsley",
+
+  'es.aj': "p:4 cloves garlic (sliced), 1 small dried chili or ½ tsp chili flakes, a splash of white wine or lemon, parsley",
+  'es.sp': "m:1½ tsp smoked paprika, 2 cloves garlic, juice of ½ lemon, salt",
+  'es.ro': "c:1 jarred roasted red pepper, 1 tbsp toasted almonds (from the fat allowance), 1 clove garlic, 1 tsp sherry vinegar, ½ tsp smoked paprika, salt, blended",
+  'es.st': "s:pinch of saffron (soaked in 2 tbsp hot water), ½ onion, 2 cloves garlic, 1 cup crushed tomatoes, ½ tsp smoked paprika",
+  'es.sh': "p:2 tbsp sherry vinegar, 3 cloves garlic, ¼ cup stock, parsley",
+  'es.ch': "r:1½ tsp smoked paprika, 2 cloves garlic, ½ tsp fennel seed (crushed), ½ tsp oregano, pinch of cayenne, salt",
+  'es.mv': "c:big handful cilantro, 2 cloves garlic, ½ tsp cumin, 1 tbsp sherry or white wine vinegar, 2 tbsp water, salt, blended",
+  'es.pq': "c:4 jarred piquillo peppers, 1 clove garlic, ½ tsp smoked paprika, 1 tsp sherry vinegar, salt, blended",
+  'es.lp': "c:juice of 1 lemon, handful chopped parsley, 2 cloves garlic, salt",
+  'es.so': "s:1 onion and 1 pepper (finely chopped), 3 cloves garlic, 1 cup grated tomato, cooked slowly 15–20 min",
+
+  'pt.pp': "m:2 bird's eye or piri-piri chilies, juice of 1 lemon, 3 cloves garlic, 1 tsp paprika, ½ tsp oregano, 1 tbsp vinegar, salt, blended",
+  'pt.gw': "p:3 cloves garlic, ⅓ cup white wine, 1 bay leaf, parsley",
+  'pt.lc': "c:juice of 1 lemon, handful cilantro, 2 cloves garlic, salt",
+  'pt.pg': "m:1½ tsp sweet paprika (or 1 tbsp red pepper paste), 3 cloves garlic, ¼ cup white wine, 1 bay leaf, salt; 30 min",
+  'pt.bl': "m:2 bay leaves (crumbled), 3 cloves garlic, 1 tbsp vinegar, ½ tsp paprika, salt",
+  'pt.cg': "c:big handful cilantro, 2 cloves garlic, juice of 1 lemon, salt",
+  'pt.to': "s:2 onions (sliced), 2 cloves garlic, 2 tomatoes (chopped), 1 bay leaf, a splash of vinegar, cooked slowly 15 min",
+
+  'ma.ch': "m:big handful cilantro and parsley, 2 cloves garlic, 1 tsp cumin, 1 tsp paprika, pinch of chili, juice of 1 lemon, salt, blended or finely chopped (keep a spoonful to serve)",
+  'ma.ha': "m:1–2 tbsp harissa paste, juice of ½ lemon, 1 clove garlic, salt",
+  'ma.rh': "m:1½ tsp ras el hanout, 2 cloves garlic, juice of ½ lemon, salt",
+  'ma.pl': "s:½ preserved lemon rind (finely chopped), 8 green olives, ½ onion, 1 clove garlic, pinch of saffron or turmeric, ½ cup stock",
+  'ma.ac': "s:½ onion, 4 dried apricots (chopped), 1 tsp cinnamon, 1 tsp ginger, ½ tsp cumin, 1 cup stock",
+  'ma.sg': "s:pinch of saffron, 1 tsp ground ginger, ½ tsp turmeric, 1 grated onion, 2 cloves garlic, 1 cup stock",
+  'ma.cp': "r:1 tsp cumin, 1 tsp paprika, ½ tsp coriander, salt ++ c:juice of 1 lemon",
+  'ma.th': "s:½ onion, 1 pepper, 2 cloves garlic, 1 tsp cumin, 1 tsp paprika, 1 tbsp harissa, 1 can (14 oz) crushed tomatoes",
+  'ma.my': "c:½ cup Greek yogurt, 1 tbsp chopped mint (or 1 tsp dried), squeeze of lemon, salt",
+
+  'tr.ad': "r:1 tsp pul biber (Aleppo pepper), 1 tsp cumin, ½ tsp paprika, salt ++ c:½ red onion (sliced) tossed with 1 tsp sumac and parsley",
+  'tr.gy': "c:½ cup Greek yogurt, 1 clove garlic, salt, topped with a pinch of chili flakes warmed in a few drops of the plan's oil",
+  'tr.ur': "m:1 tsp urfa pepper (or smoked paprika with a pinch of chili), 2 cloves garlic, juice of ½ lemon, salt",
+  'tr.su': "r:1 tbsp sumac, salt ++ c:½ red onion (thinly sliced), handful parsley, 1 tsp sumac, squeeze of lemon",
+  'tr.tp': "m:1 tbsp red pepper paste (or tomato paste with 1 tsp paprika), 2 cloves garlic, 1 tsp cumin, juice of ½ lemon",
+  'tr.ld': "c:juice of 1 lemon, 2 tbsp chopped dill, 1 clove garlic, salt",
+  'tr.is': "s:1 cup tomato passata, 1 tsp paprika, salt ++ c:⅓ cup Greek yogurt",
+  'tr.po': "g:1½ tbsp pomegranate molasses, 1 clove garlic, 1 tsp lemon juice ++ c:handful mint leaves",
+  'tr.ke': "r:1 tsp paprika, 1 tsp cumin, 1 tsp oregano, ½ tsp chili flakes, salt",
+
+  'pe.aa': "m:1½ tbsp ají amarillo paste, juice of 1 lime, 2 cloves garlic, ½ tsp cumin, salt",
+  'pe.av': "c:1 cup cilantro, 1 jalapeño, 2 tbsp light mayo or Greek yogurt, 1 clove garlic, juice of 1 lime, 1 tbsp ají amarillo paste (optional), salt, blended",
+  'pe.an': "m:1½ tbsp ají panca paste (or 1 tsp paprika and ½ tsp chili), 2 tbsp red wine vinegar, 2 cloves garlic, 1 tsp cumin, ½ tsp oregano, salt; 30 min",
+  'pe.lt': "c:juice of 3 limes, ¼ red onion (thinly sliced), 1 tsp ají amarillo paste or ½ chili, handful cilantro, 1 clove garlic, salt",
+  'pe.hu': "c:1 tbsp ají amarillo paste, ¼ cup queso fresco or light feta, 3 tbsp milk, 2 saltine crackers, salt, blended",
+  'pe.sa': "f:2 tbsp soy sauce, 1 tbsp red wine vinegar, 1 tsp ají amarillo paste, 2 cloves garlic, 1 tsp cumin",
+  'pe.br': "m:1 tsp cumin, 1 tsp paprika, 3 cloves garlic, 1 tbsp soy sauce, juice of 1 lime, ½ tsp oregano, pepper",
+  'pe.ro': "c:1 rocoto pepper or 1 red chili, juice of 1 lime, 1 clove garlic, 2 tbsp water, salt, blended",
+
+  'br.cu': "r:coarse salt and black pepper ++ c:2 cloves garlic (minced) and juice of 1 lime",
+  'br.mq': "s:½ onion, 1 pepper (sliced), 2 tomatoes, 2 cloves garlic, ¾ cup light coconut milk, juice of 1 lime, handful cilantro, 1 tsp paprika",
+  'br.vi': "c:1 tomato, ½ onion and ½ pepper (finely diced), 2 tbsp vinegar, parsley, salt",
+  'br.gl': "m:3 cloves garlic, juice of 1 lime, salt and pepper",
+  'br.ml': "c:1 malagueta or other small hot chili, juice of 1 lime, 1 tbsp vinegar, pinch of salt",
+  'br.cl': "p:½ cup light coconut milk, juice of 1 lime, handful cilantro, 1 clove garlic",
+
+  'cb.je': "m:2 scallions, ½–1 scotch bonnet (seeded), 2 cloves garlic, 1 tsp allspice, 1 tsp thyme, 1 tbsp soy sauce, juice of 1 lime, 1 tsp brown sugar, pinch of cinnamon, blended; 30 min or overnight",
+  'cb.mo': "m:juice of 1 orange and 1 lime, 4 cloves garlic, 1 tsp cumin, 1 tsp oregano, salt",
+  'cb.cu': "s:½ onion, 2 cloves garlic, 1 tsp ginger, 1½ tbsp Caribbean curry powder, ½ scotch bonnet, 1 sprig thyme, 1 cup stock or light coconut milk",
+  'cb.bs': "s:½ onion, 1 pepper, 2 cloves garlic, 1 tsp browning (or 1 tsp brown sugar melted dark), 1 tbsp soy sauce, 1 tbsp ketchup, 1 sprig thyme, ½ cup water",
+  'cb.es': "c:½ onion and ½ pepper (sliced), ½ scotch bonnet (sliced), ⅓ cup vinegar, 3 allspice berries, pinch of sugar, simmered 2 min and poured over the cooked protein",
+  'cb.ph': "c:½ cup finely diced pineapple, ¼ red onion, ¼–½ habanero (minced), juice of 1 lime, cilantro, salt",
+  'cb.so': "s:½ onion, ½ pepper, 3 cloves garlic and a handful of cilantro blended into a sofrito, 1 tsp oregano, ½ cup tomato sauce",
+  'cb.lg': "m:juice of 1 lime, 3 cloves garlic, 1 tsp thyme, salt and pepper",
+  'cb.ad': "r:1 tsp adobo seasoning, ½ packet sazón (or ½ tsp each cumin, coriander, turmeric and garlic powder), ½ tsp oregano",
+  'cb.ml': "c:½ mango (diced), ¼ red onion, juice of 1 lime, cilantro, pinch of chili, salt",
+
+  'cj.bl': "r:1 tsp paprika, ½ tsp each garlic powder, onion powder, thyme, oregano and black pepper, ¼ tsp cayenne, salt (cook in a very hot pan)",
+  'cj.ca': "r:1½ tsp Cajun seasoning, salt ++ c:lemon wedges",
+  'cj.cr': "s:½ onion, ½ pepper, 1 celery stalk, 2 cloves garlic, 1 cup crushed tomatoes, 1 tsp Cajun seasoning, 1 bay leaf, hot sauce",
+  'cj.lb': "p:juice of 1 lemon, 2 cloves garlic, the plan's butter, ¼ cup stock, parsley",
+  'cj.hh': "g:1 tbsp honey warmed with ½ tsp chili flakes and 1 tsp hot sauce",
+  'cj.bb': "g:3 tbsp barbecue sauce (low sugar), 1 tsp cider vinegar",
+  'cj.re': "c:3 tbsp Greek yogurt, 1 tbsp light mayo, 1 tsp Creole or grainy mustard, 1 tsp chopped pickles, 1 tsp hot sauce, ½ tsp paprika, squeeze of lemon",
+  'cj.gh': "c:2 cloves garlic, handful chopped parsley, 1 tsp thyme, juice of ½ lemon, salt",
+  'cj.gu': "s:½ onion, ½ pepper, 1 celery stalk, 2 cloves garlic, 1 cup sliced okra, 1 tsp Creole seasoning, 1 bay leaf, 1½ cups stock, ½ tsp filé powder at the end",
+  'cj.mv': "c:2 tbsp yellow mustard, 2 tbsp cider vinegar, 1 tsp honey, ½ tsp paprika, pinch of cayenne",
+
+  'us.bb': "g:3 tbsp barbecue sauce (low sugar), 1 tsp cider vinegar",
+  'us.bu': "g:3 tbsp cayenne hot sauce (Frank's style), with a little of the plan's butter melted in if you like",
+  'us.hm': "c:1½ tbsp Dijon or yellow mustard, 2 tsp honey, 1 tsp cider vinegar",
+  'us.rh': "c:⅓ cup Greek yogurt, 1 tbsp chopped dill, 1 tbsp chives, ½ tsp garlic powder, ½ tsp onion powder, squeeze of lemon, salt, a splash of milk",
+  'us.cm': "g:1 chipotle in adobo (minced), 2 tsp maple syrup, 1 tsp cider vinegar, 1 tbsp water",
+  'us.sm': "r:1½ tsp smoked paprika, ½ tsp garlic powder, ½ tsp onion powder, ½ tsp brown sugar, salt and pepper",
+  'us.nh': "g:1 tsp cayenne, ½ tsp paprika, ½ tsp garlic powder, 1 tsp honey, 1 tsp of the plan's oil, pinch of salt ++ c:pickle slices",
+  'us.lp': "r:zest of 1 lemon, 1 tsp cracked black pepper, ½ tsp garlic powder, salt ++ c:juice of ½ lemon",
+  'us.ac': "g:3 tbsp apple cider vinegar, 1 tsp honey, 1 tsp Dijon, reduced 2–3 min",
+  'us.mt': "r:1½ tsp Montreal steak spice",
+
+  'ph.ad': "s:3 tbsp soy sauce, 3 tbsp cane or white vinegar, 4 cloves garlic (smashed), 2 bay leaves, 1 tsp whole peppercorns, ½ cup water, simmered uncovered until reduced",
+  'ph.cs': "m:3 tbsp soy sauce, juice of 3 calamansi or 1 lime, 2 cloves garlic, pepper",
+  'ph.sn': "b:3 cups water or stock, 2 tbsp tamarind paste (or 1 sinigang mix packet), ½ onion, 2 tomatoes, 1 green chili, 1 tbsp fish sauce",
+  'ph.me': "s:½ onion, 2 cloves garlic, 1 cup tomato sauce, 2 tbsp soy sauce, juice of 1 calamansi or ½ lemon, 1 bay leaf, ½ cup water",
+  'ph.in': "m:juice of 3 calamansi or 1 lime, 1 stalk lemongrass (minced), 3 cloves garlic, 1 tsp annatto (or paprika), 1 tbsp vinegar, salt and pepper",
+  'ph.bi': "p:3 tbsp soy sauce, juice of 3 calamansi or 1 lemon, 1 onion in rings, pepper",
+  'ph.sg': "g:3 tbsp sweet chili sauce, 2 cloves garlic, 1 tsp soy sauce",
+  'ph.gg': "b:2 tbsp sliced ginger, 3 cloves garlic, ½ onion, 3 cups stock, 1 tbsp fish sauce",
+  'ph.kk': "s:2 tbsp peanut butter, 1 tsp annatto or paprika, ½ onion, 2 cloves garlic, 1 cup stock, 1 tbsp fish sauce (a little shrimp paste on the side if you like)",
+
+  'id.sa': "m:1 tbsp kecap manis, ½ tsp turmeric, 1 clove garlic ++ c:2 tbsp peanut butter, 1 tbsp kecap manis (or soy sauce and honey), juice of ½ lime, 1 tsp sambal, hot water to loosen",
+  'id.re': "s:2 tbsp rendang paste (or blend 2 shallots, 2 cloves garlic, 1 tsp ginger, 1 stalk lemongrass, 2 chilies, ½ tsp turmeric), ¾ cup light coconut milk, 2 makrut lime leaves, simmered until thick",
+  'id.sb': "c:1–2 tbsp sambal oelek, juice of ½ lime, pinch of sugar",
+  'id.km': "f:3 tbsp kecap manis (or 2 tbsp soy sauce and 1 tbsp brown sugar), 2 cloves garlic, 1 chili",
+  'id.la': "b:2 tbsp laksa paste, ¾ cup light coconut milk, 2 cups stock, 1 tsp fish sauce, juice of ½ lime",
+  'id.lt': "m:1 stalk lemongrass, 1 tsp turmeric, 1 tsp grated galangal or ginger, 2 cloves garlic, 1 shallot, salt, blended",
+  'id.ba': "s:4 red chilies, 2 shallots, 2 cloves garlic and 2 tomatoes blended and fried 8 min, juice of ½ lime, pinch of sugar",
+  'id.rr': "m:2 red chilies, 1 tsp ginger, 2 cloves garlic, 1 shallot, juice of 1 lime, salt, pounded or blended",
+  'id.so': "b:3 cups stock, 1 tsp turmeric, 1 stalk lemongrass, 2 slices galangal or ginger, 2 makrut lime leaves, juice of 1 lime",
+
+  'hw.sg': "c:3 tbsp shoyu (soy sauce), 1 tsp grated ginger, 1 scallion, 1 tsp rice vinegar",
+  'hw.sm': "c:2 tbsp light mayo, 1 tbsp Greek yogurt, 1–2 tsp sriracha, squeeze of lime",
+  'hw.hh': "g:2 tbsp ketchup, 1 tbsp soy sauce, 1 tbsp pineapple juice, 1 tsp brown sugar, 1 tsp grated ginger, 1 clove garlic",
+  'hw.ka': "r:1 tsp smoked salt (or salt and ½ tsp liquid smoke); pork is best slow-cooked (slow cooker 8 h or oven at 300°F / 150°C for 3 h) and shredded",
+  'hw.tp': "g:2 tbsp soy sauce, 1 tbsp mirin, 3 tbsp pineapple juice, 1 tsp grated ginger, 1 tsp cornstarch ++ c:½ cup pineapple chunks, seared 2–3 min",
+  'hw.wl': "c:2 tbsp soy sauce, ½ tsp wasabi, juice of 1 lime",
+  'hw.pg': "c:½ cup finely diced pineapple, 1 tsp grated ginger, ½ chili, juice of ½ lime, salt",
+  'hw.pf': "g:3 tbsp passion fruit pulp or juice, 1 tsp honey, 1 tsp soy sauce, reduced 2 min",
+  'hw.se': "c:2 tbsp shoyu (soy sauce), 1 tsp toasted sesame seeds, 1 tsp honey, 1 tsp rice vinegar",
+
+  'pr.ko': "r:½ onion (grated and squeezed), 1 tsp sumac, ½ tsp black pepper, ½ tsp turmeric, salt (mix into ground meat for kebabs, or rub on)",
+  'pr.sl': "m:pinch of saffron (soaked in 2 tbsp hot water), ¼ cup Greek yogurt, juice of 1 lemon, ½ grated onion, salt; an hour if you can",
+  'pr.gs': "s:2 cups chopped parsley, cilantro and fenugreek leaves (fried 5 min), ½ onion, 1 tsp turmeric, 2 dried limes (pierced) or juice of 1 lime, 1 cup stock",
+  'pr.fs': "s:3 tbsp pomegranate molasses, 2 tbsp ground walnuts (from the fat allowance), ½ onion, ½ tsp cinnamon, ½ tsp turmeric, ¾ cup stock",
+  'pr.zr': "c:2 tbsp barberries (or dried cranberries) warmed 2 min with a pinch of saffron and 1 tsp sugar",
+  'pr.ad': "r:1½ tsp advieh (or ½ tsp each cinnamon, cardamom and cumin with a few dried rose petals), salt and pepper",
+  'pr.dl': "s:2 dried limes (pierced) or juice of 1 lime, 1 tsp turmeric, ½ onion, 1 cup stock",
+  'pr.cy': "c:½ cup Greek yogurt, ⅓ cucumber (finely diced), 1 tbsp chopped mint, salt",
+
+  'et.be': "m:1–2 tsp berbere, 2 cloves garlic, 1 tsp grated ginger, salt",
+  'et.mi': "r:1 tsp mitmita, salt (rub on or sprinkle at the end; it is hot)",
+  'et.aw': "m:1 tbsp berbere mixed with 1 tbsp water or wine and a squeeze of lemon into a paste",
+  'et.ti': "p:1 onion (sliced), 1 jalapeño (sliced), 1 sprig rosemary, 1 clove garlic, tossed in the hot pan with the protein at the end",
+  'et.al': "s:1 onion, 2 cloves garlic, 1 tsp ginger, 1 tsp turmeric, 1 green chili, ½ cup stock",
+  'et.wa': "s:2 onions (finely chopped, cooked dry 10 min first), 1 tbsp berbere, 2 cloves garlic, 1 tsp ginger, 1 tbsp tomato paste, 1 cup stock",
+
+  'bf.sw': "r:1 tsp cumin, ½ tsp chili powder, salt ++ c:3 tbsp salsa, hot sauce to taste",
+  'bf.me': "c:1 tomato (diced), ½ tsp oregano, squeeze of lemon, salt",
+  'bf.hb': "r:1 tbsp chopped chives, 1 tbsp chopped dill, black pepper, salt",
+  'bf.ev': "r:1½ tsp everything-bagel seasoning",
+  'bf.sk': "s:½ onion, 1 pepper, 2 cloves garlic, 1 tsp cumin, 1 tsp paprika, pinch of chili, 1 can (14 oz) crushed tomatoes (the eggs or protein cook in it, covered, 5–7 min)",
+  'bf.pe': "c:1 tbsp basil pesto",
+  'bf.hs': "c:your favourite hot sauce",
+  'bf.gc': "c:½ cup canned roasted green chiles, 1 tomatillo or ¼ onion, 1 clove garlic, juice of ½ lime, salt, blended",
+  'bf.cp': "c:1 tomato (sliced), handful basil, 1 tsp balsamic glaze",
+
+  'sl.cs': "c:⅓ cup Greek yogurt, 1 tbsp grated parmesan, 1 tsp Dijon, 1 anchovy or 1 tsp Worcestershire, 1 clove garlic, juice of ½ lemon, a splash of water, pepper",
+  'sl.as': "c:2 tbsp soy sauce, 2 tbsp rice vinegar, 1 tsp sesame oil, 1 tsp honey, 1 tsp grated ginger",
+  'sl.sw': "c:3 tbsp salsa, juice of 1 lime, ½ tsp cumin, 2 tbsp Greek yogurt, salt",
+  'sl.gd': "c:⅓ cup Greek yogurt, handful each basil, parsley and chives, 1 tsp tarragon, 1 anchovy (optional), juice of ½ lemon, 1 clove garlic, a splash of water, blended",
+  'sl.bv': "c:2 tbsp balsamic vinegar, 1 tsp Dijon, 1 tsp honey, 1 tbsp water, salt and pepper (oil from the fat allowance)",
+  'sl.lh': "c:juice of 1 lemon, 1 tsp Dijon, 1 tbsp chopped herbs (parsley, dill, chives), 1 tsp honey, salt and pepper",
+  'sl.hm': "c:1 tbsp Dijon, 1 tbsp honey, 2 tbsp cider vinegar, 1 tbsp water, salt",
+  'sl.mg': "c:1 tbsp white miso, 1 tsp grated ginger, 2 tbsp rice vinegar, 1 tsp honey, 1 tbsp water",
+  'sl.ch': "c:big handful parsley, 2 cloves garlic, 2 tbsp red wine vinegar, ½ tsp oregano, pinch of chili flakes, 2 tbsp water, salt",
+  'sl.gv': "c:2 tbsp red wine vinegar, juice of ½ lemon, 1 tsp oregano, 1 clove garlic, 1 tsp Dijon, salt and pepper",
+  'sl.ps': "c:3 tbsp Greek yogurt, 1 tbsp cider vinegar, 1 tsp honey, 1 tsp poppy seeds, ½ tsp Dijon, a splash of milk",
+};
+
+/* ---------- proteins: how to cook, and minutes ---------- */
+
+const COOK: Record<string, [string, number]> = {
+  ch: ['Pound to an even thickness, pat dry and season. Sear in a hot pan 5–6 min per side (or bake at 425°F / 220°C for 18–22 min) until 165°F / 74°C inside. Rest 5 min, then slice.', 25],
+  ct: ['Pat dry and season. Sear smooth side down 6 min, flip and cook 5–6 min more (or roast at 425°F / 220°C for 20–25 min) until 175°F / 80°C inside. Rest 5 min, then slice.', 25],
+  cs: ['Brown in a pan over medium heat 8–10 min, turning, until cooked through (165°F / 74°C). Slice into coins.', 12],
+  tk: ['Brown in a hot pan 7–8 min, breaking it up, until no pink remains. Drain any fat.', 10],
+  ts: ['Brown in a pan over medium heat 8–10 min, turning, until cooked through. If the plan allows eggs, scramble them in the same pan for 2 min.', 12],
+  st: ['Take it out of the fridge 20 min ahead, pat dry and season well. Sear in a very hot pan 3–4 min per side for medium-rare (130°F / 54°C), 5 for medium. Rest 5 min, slice thinly against the grain.', 15],
+  be: ['Brown in a hot pan 6–8 min, breaking it up, until no pink remains. Drain the fat.', 10],
+  bi: ['Bison is very lean: brown over medium heat 5–6 min, breaking it up, and stop as soon as the pink is gone.', 8],
+  po: ['Season and sear on all sides 4 min, then roast at 425°F / 220°C for 12–15 min until 145°F / 63°C. Rest 5 min, slice into medallions.', 22],
+  gp: ['Brown in a hot pan 7–8 min, breaking it up, until no pink remains. Drain the fat.', 10],
+  pc: ['Pat dry and season. Sear in a hot pan 4–5 min per side until 145°F / 63°C. Rest 5 min.', 12],
+  la: ['Leg steaks: sear 3–4 min per side for medium, rest 5 min and slice. Ground lamb: brown 7–8 min, breaking it up, and drain the fat.', 12],
+  sh: ['Peel and devein if needed, pat dry and season. Cook in a hot pan 1–2 min per side, just until pink and curled.', 6],
+  sc: ['Pat very dry, pull off the small side muscle and season. Sear in a very hot pan without moving them, 2 min per side, until golden.', 6],
+  mu: ['Scrub and pull off the beards; throw away any that stay open when tapped. Steam in a covered pan with a splash of water or wine 4–6 min until they open (throw away any that don\'t).', 10],
+  sq: ['Slice the tubes into rings and pat dry. Cook in a very hot pan 1–2 min only; longer turns it rubbery.', 5],
+  sa: ['Pat dry and season. Roast skin side down at 425°F / 220°C for 10–12 min, or sear skin side down 4 min and flip for 2–3, until it flakes.', 14],
+  ss: ['No cooking: tear into pieces and add at the end. If the plan allows eggs, soft-scramble them over low heat 3 min.', 3],
+  co: ['Pat dry and season. Bake at 400°F / 200°C for 10–12 min, or sear 3–4 min per side, until it flakes easily (145°F / 63°C).', 12],
+  ti: ['Pat dry and season. Sear 2–3 min per side, or bake at 400°F / 200°C for 8–10 min, until it flakes.', 10],
+  ha: ['Pat dry and season. Sear 4 min, flip and cook 3–4 min more (or bake at 400°F / 200°C for 12–15 min) until it just flakes.', 12],
+  tr: ['Pat dry and season. Sear skin side down 4 min until crisp, then flip for 1–2 min, until it flakes.', 8],
+  tu: ['Steak: sear in a very hot pan 1–2 min per side, leaving the middle pink, then slice. Canned: drain well and flake.', 5],
+  mm: ['Pat dry and season. Sear or grill 3–4 min per side until opaque and flaking.', 10],
+  to: ['Press 15 min between towels, then cut into cubes or slabs. Toss with 1 tsp cornstarch and pan-fry 8–10 min (or air-fry at 400°F / 200°C for 12–15 min), turning, until golden.', 25],
+  te: ['Slice, simmer in water 10 min to soften the bitterness, pat dry and pan-fry 3–4 min per side until browned.', 18],
+  pa: ['Cut into cubes and sear 2 min per side until golden; add to the sauce at the very end so it stays soft.', 6],
+  eg: ['Fried: 3–4 min in a lightly oiled pan. Soft-boiled: 6½ min in boiling water, then cold water. Scrambled or in an omelette: whisk and cook over low heat, stirring, 3–4 min.', 8],
+};
+
+/** For ideas saved before the combiner: guess the protein from its text. */
+const PROTEIN_GUESS: [RegExp, string][] = [
+  [/thigh/i, 'ct'], [/chicken sausage/i, 'cs'], [/chicken/i, 'ch'], [/turkey sausage|turkey bacon/i, 'ts'], [/turkey/i, 'tk'],
+  [/steak|sirloin|flank/i, 'st'], [/bison/i, 'bi'], [/beef/i, 'be'], [/pork chop/i, 'pc'], [/ground pork/i, 'gp'], [/pork/i, 'po'],
+  [/lamb/i, 'la'], [/shrimp|prawn/i, 'sh'], [/scallop/i, 'sc'], [/mussel/i, 'mu'], [/squid|calamari/i, 'sq'], [/smoked salmon/i, 'ss'],
+  [/salmon/i, 'sa'], [/cod|haddock/i, 'co'], [/halibut/i, 'ha'], [/trout/i, 'tr'], [/tuna/i, 'tu'], [/mahi/i, 'mm'],
+  [/white fish|tilapia|sole|fish/i, 'ti'], [/tempeh/i, 'te'], [/tofu/i, 'to'], [/paneer/i, 'pa'], [/egg/i, 'eg'],
+];
+
+/* ---------- carbs: matched on "<dish title> <carb>" ---------- */
+
+const CARBS: [RegExp, string, number][] = [
+  [/glass noodles/i, 'Boil 6 min, rinse under cold water and cut into shorter lengths with scissors.', 10],
+  [/day-old|fried rice|nasi goreng|chaufa/i, 'Use rice cooked earlier and chilled (or cook it now and spread it on a tray to cool 15 min); it gets stir-fried at the end.', 25],
+  [/sushi rice/i, 'Rinse until the water runs clear, cook with 1.1 times its volume of water 15 min, rest 10 min covered, then fold in 1 tbsp rice vinegar with a pinch of sugar and salt.', 30],
+  [/sticky rice/i, 'Soak 1 hour (or overnight), then steam 20–25 min in a cloth-lined steamer basket.', 25],
+  [/arborio|risotto/i, 'Soften a little onion, add the rice and toast 1 min, then add hot stock a ladle at a time, stirring, 18–20 min until creamy and just tender.', 25],
+  [/bomba|paella/i, 'Soften onion and garlic, stir in the rice with a pinch of saffron or paprika, add 2½ times its volume of hot stock and simmer without stirring 18–20 min; a last minute on high heat crisps the bottom.', 30],
+  [/congee/i, 'Simmer ½ cup rice in 5 cups water or stock 45–60 min, stirring now and then, until creamy.', 50],
+  [/tahdig/i, 'Parboil rinsed basmati 6 min and drain. Spread a thin layer mixed with a spoon of yogurt in an oiled non-stick pot, pile the rest on top, cover with a towel-wrapped lid and cook on low 35–40 min until a golden crust forms. Flip out onto a plate.', 50],
+  [/garlic (fried )?rice|silog/i, 'Fry 3 sliced garlic cloves in a little oil until golden, add cooked (ideally day-old) rice and stir-fry 3–4 min with salt.', 25],
+  [/saffron rice/i, 'Soak a pinch of saffron in 2 tbsp hot water. Rinse basmati, cook with 1.5 times its volume of salted water 12 min, rest 5 min, then stir in the saffron water.', 25],
+  [/coconut rice/i, 'Cook rinsed rice in half light coconut milk, half water (1.25 times its volume in all) with a pinch of salt, 15 min, then rest 10 min.', 25],
+  [/tomato rice/i, 'Soften onion and garlic, stir in 1 tbsp tomato paste and the rinsed rice, add 1.5 times its volume of water or stock, cover and simmer 15 min.', 25],
+  [/herbed rice|sabzi/i, 'Cook rinsed rice with 1.5 times its volume of salted water 12–15 min, then fold in a big handful of chopped parsley, dill and cilantro.', 20],
+  [/vermicelli rice/i, 'Toast a handful of broken vermicelli in a little oil until golden, add rinsed rice and 1.5 times its volume of water, cover and simmer 15 min, rest 5.', 25],
+  [/kidney beans|rice and peas/i, 'Simmer rinsed rice with a can of drained kidney beans, a splash of light coconut milk, thyme and a pinch of allspice (1.5 times the rice in liquid), covered, 18 min.', 25],
+  [/rice and lentils|mujaddara/i, 'Simmer ⅓ cup brown lentils 10 min, add the rinsed rice, 1 tsp cumin and 1.5 times its volume of water, cover and cook 15 min more.', 35],
+  [/black beans/i, 'Cook rice with 1.5 times its volume of salted water 15 min; warm a can of drained black beans with garlic and a bay leaf.', 20],
+  [/pulao|biryani|basmati/i, 'Rinse basmati, toast 1 min with a few whole spices (cumin seed, cardamom, bay leaf), add 1.5 times its volume of salted water, cover and simmer 12 min, rest 5 min, fluff.', 22],
+  [/jasmine/i, 'Rinse, cook with 1.25 times its volume of water 12–15 min covered, rest 10 min.', 25],
+  [/brown rice/i, 'Rinse and cook with twice its volume of water 40–45 min (or use pre-cooked), rest 10 min.', 45],
+  [/wild rice/i, 'Simmer in plenty of salted water 40–45 min until split and chewy, then drain.', 45],
+  [/rice cakes|tteok|ketupat/i, 'Soak in warm water 10 min if hard, then simmer in the sauce 5–8 min until soft and chewy.', 15],
+  [/crisped rice/i, 'Press cooked rice into a thin layer on an oiled tray and bake at 425°F / 220°C for 20–25 min until crisp, then break into pieces.', 30],
+  [/rice balls|onigiri/i, 'Cook short-grain rice, let it cool a little, then shape with wet, salted hands into triangles.', 30],
+  [/gnocchi/i, 'Boil in salted water until they float, 2–3 min, then crisp in a pan 3–4 min.', 10],
+  [/fideu|short thin noodles/i, 'Toast the noodles in a little oil until golden, add about twice their volume of hot stock and simmer 8–10 min until absorbed.', 15],
+  [/orzo/i, 'Cook in salted boiling water 8–9 min (or toast in the pan and simmer in twice its volume of stock, like a pilaf), then add lemon zest.', 12],
+  [/small pasta|manti/i, 'Boil in salted water until just tender, about 8 min, and drain.', 12],
+  [/penne|spaghetti|linguine|rigatoni|pasta/i, 'Boil in well-salted water 1 min less than the package says, keep a mug of the pasta water, then drain and toss with the sauce and a splash of that water.', 15],
+  [/soba|buckwheat noodles/i, 'Boil 4–5 min, then rinse under cold water.', 10],
+  [/udon/i, 'Boil fresh udon 2–3 min (frozen, 1 min) and drain.', 5],
+  [/ramen/i, 'Boil 3 min (throw away any flavour packet) and drain just before serving.', 5],
+  [/yakisoba/i, 'Loosen under hot water; they finish in the pan.', 5],
+  [/rice paper/i, 'Soak the vermicelli in just-boiled water 4–5 min and rinse cold. Dip each rice paper 5 seconds in warm water, fill with noodles, protein and vegetables, and roll up tight.', 15],
+  [/vermicelli/i, 'Soak in just-boiled water 4–5 min (or boil 2–3), rinse cold and drain well.', 8],
+  [/rice noodles|wide rice/i, 'Soak in hot water 8–10 min until pliable (don\'t boil wide ones) and drain; they finish in the pan or bowl.', 12],
+  [/egg noodles|canton/i, 'Boil 3–4 min and drain.', 8],
+  [/wheat noodles/i, 'Boil 4–6 min and drain.', 8],
+  [/naan/i, 'Warm in a dry pan or a 350°F / 175°C oven 3–4 min.', 5],
+  [/roti|paratha/i, 'Warm in a dry pan 30 seconds per side.', 3],
+  [/pita|flatbread|lavash|pide|barbari|khobz/i, 'Warm in a dry pan or over a gas flame 20–30 seconds per side.', 3],
+  [/tostada/i, 'Warm the shells in a 350°F / 175°C oven 3–4 min.', 5],
+  [/tortilla chips/i, 'Spread on a tray and warm 3 min at 350°F / 175°C.', 5],
+  [/tortilla/i, 'Warm in a dry pan 30 seconds per side and keep them wrapped in a towel.', 5],
+  [/cornbread/i, 'Bake a small batch (cornmeal, flour, an egg, milk and baking powder) at 400°F / 200°C for 18–20 min, or buy it.', 25],
+  [/pan con tomate|rubbed with tomato/i, 'Toast thick slices, rub them with a cut garlic clove and grated ripe tomato, and add a pinch of salt.', 8],
+  [/croutons/i, 'Cube the bread, toss with a little oil and salt, and bake at 400°F / 200°C for 8–10 min until crisp.', 10],
+  [/bao/i, 'Steam the buns 8–10 min (from frozen) in a lined basket.', 10],
+  [/spring roll wrappers/i, 'Fill, roll tight, brush lightly with oil and bake at 425°F / 220°C for 15–18 min (or air-fry 10 min) until crisp.', 20],
+  [/injera/i, 'Buy ready-made injera (Ethiopian grocers or bakeries); serve at room temperature to scoop with.', 0],
+  [/buckwheat crêpe|galette/i, 'Whisk buckwheat flour, water, an egg and salt into a thin batter, rest 30 min, then cook thin crêpes 1–2 min per side in a hot pan.', 40],
+  [/tapioca crepe/i, 'Spread moistened tapioca starch in a dry non-stick pan and cook 2 min until it sets into a crêpe.', 8],
+  [/okonomiyaki/i, 'Whisk ½ cup flour, ⅓ cup water and an egg, fold in shredded cabbage, and cook two pancakes 4–5 min per side over medium heat.', 15],
+  [/muffin|sourdough|toast|baguette|ciabatta|roll|bun|bread/i, 'Toast or warm in a 400°F / 200°C oven 4–5 min.', 5],
+  [/purée|mashed/i, 'Boil peeled chunks in salted water 15–18 min until soft, drain and mash with a splash of the cooking water or milk.', 25],
+  [/baked potato/i, 'Prick and bake at 425°F / 220°C for 45–55 min (or microwave 8–10 min, then 10 min in the oven to crisp the skin).', 50],
+  [/wedges|oven fries|saltado/i, 'Cut into wedges, toss with a little oil and salt, and roast at 425°F / 220°C for 30–35 min, turning once.', 35],
+  [/hash|diced potatoes/i, 'Dice small, microwave 4 min (or parboil 5), then pan-fry 10–12 min until crisp.', 20],
+  [/crushed/i, 'Boil whole baby potatoes 15–20 min, drain, press each one flat and roast at 425°F / 220°C for 15 min until crisp.', 35],
+  [/bravas/i, 'Cube and roast at 425°F / 220°C for 30 min until crisp, then spoon over a quick spicy tomato sauce (tomato, smoked paprika, chili).', 35],
+  [/sweet potato|okinawan/i, 'Cube or slice and roast at 425°F / 220°C for 25–30 min until caramelised (or bake whole 45 min).', 30],
+  [/plantain/i, 'Use ripe, black-spotted plantain: slice on an angle, brush lightly with oil and bake at 425°F / 220°C for 15–20 min, flipping once.', 20],
+  [/farofa|cassava flour/i, 'Toast the cassava flour in a dry pan with a little garlic 5 min, stirring, until golden and sandy.', 8],
+  [/yuca/i, 'Peel, cut into chunks and remove the woody core, boil 20 min until tender, then roast or pan-crisp 10 min.', 35],
+  [/potato/i, 'Halve or cube, toss with a little oil, salt and the dish\'s spices, and roast at 425°F / 220°C for 25–30 min (or boil 15 min).', 30],
+  [/quinoa/i, 'Rinse, simmer with twice its volume of water 15 min, rest 5 min covered, fluff.', 20],
+  [/farro/i, 'Simmer in salted water 25–30 min until chewy, then drain.', 30],
+  [/bulgur|tabbouleh/i, 'Pour 1¼ times its volume of boiling water over fine bulgur and cover 15 min (coarse bulgur: simmer 12 min). For tabbouleh, mix with lots of parsley, mint, tomato and lemon.', 15],
+  [/pearl couscous/i, 'Toast in a little oil 2 min, add 1¼ times its volume of water and salt, simmer 8–10 min.', 12],
+  [/couscous/i, 'Pour 1¼ times its volume of boiling salted stock over the couscous, cover 5 min, fluff with a fork.', 7],
+  [/freekeh/i, 'Simmer cracked freekeh with 2½ times its volume of water 20–25 min until tender.', 25],
+  [/barley/i, 'Simmer pearl barley in plenty of salted water 30–35 min, then drain.', 35],
+  [/lentils/i, 'Simmer French green lentils in water with a bay leaf 20–25 min until tender but whole; drain and dress with a little vinegar.', 25],
+  [/oats/i, 'Simmer rolled oats in twice their volume of water or stock with salt 5 min until creamy.', 6],
+  [/polenta/i, 'Whisk ½ cup polenta into 2 cups simmering salted water or stock and cook, stirring, 5 min (instant) or 25–30 min (traditional).', 10],
+  [/grits/i, 'Whisk into 4 times their volume of simmering water and cook 20–25 min, stirring, until thick.', 25],
+  [/hominy/i, 'Rinse canned hominy; it simmers in the soup.', 15],
+  [/choclo|corn kernels/i, 'Boil Peruvian corn 10–15 min, or char corn kernels in a hot dry pan 5 min.', 12],
+  [/short-grain/i, 'Rinse until the water runs clear, cook with 1.1 times its volume of water 15 min covered, then rest 10 min.', 30],
+  [/rice/i, 'Rinse and cook with 1.5 times its volume of salted water, covered, 15 min; rest 5–10 min and fluff.', 25],
+];
+
+/* ---------- vegetables ---------- */
+
+const RAW = /lime|lemon|avocado|olive|lettuce|romaine|cucumber|tomato|herb|cilantro|mint|parsley|basil|radish|arugula|mixed greens|pickle|pico|salsa|kimchi|sprouts|scallion|seaweed|mango|pineapple|raita|watercress|frisée|endive|red onion|jalapeño|pepperoncini|celery|coleslaw|cabbage|daikon|snap peas|fennel|radicchio/i;
+const LEAFY = /spinach|kale|collard|bok choy|callaloo|water spinach|turnip greens|mustard greens|gai lan|broccoli rabe/i;
+const VEG_NOTES: [RegExp, string][] = [
+  [/pico de gallo/i, 'Pico de gallo: dice a tomato, a little onion, cilantro and jalapeño, with lime and salt.'],
+  [/mango salsa|pineapple salsa/i, 'Fruit salsa: dice the fruit with a little red onion, cilantro, chili, lime and salt.'],
+  [/pickled/i, 'Pickled vegetables: use jarred, or slice thin and cover with equal parts vinegar and water, a pinch of sugar and salt, for 20 min.'],
+  [/raita/i, 'Cucumber raita: grate cucumber into a few spoons of yogurt with salt and a pinch of cumin.'],
+  [/edamame/i, 'Edamame: boil frozen shelled edamame 3–4 min.'],
+  [/seaweed salad|kimchi/i, 'Kimchi and seaweed salad are easiest bought ready-made.'],
+];
+
+/* ---------- putting it together, by dish format ---------- */
+
+const SOUP = /soup|pho|ramen|pozole|saimin|caldo|congee/i;
+const FRY = /fried rice|nasi goreng|chaufa/i;
+const NOODLE_FRY = /stir-fr|lo mein|chow fun|pancit|mie goreng|yakisoba|japchae|udon/i;
+const ASSEMBLE: [RegExp, string][] = [
+  [/burrito bowl/i, 'Layer in bowls: rice, then protein and vegetables; spoon over the sauce.'],
+  [/burrito/i, 'Lay a tortilla flat, add a line of carb, protein, vegetables and sauce, fold in the sides and roll up tight. Toast seam side down 1–2 min.'],
+  [/quesadilla/i, 'Fill half the tortilla with protein and vegetables (and the cheese, if that is the fat), fold, and toast in a dry pan 2–3 min per side until crisp.'],
+  [/enchiladas/i, 'Roll protein and vegetables in the tortillas, lay them seam side down in a dish, cover with the sauce and bake at 375°F / 190°C for 15–20 min.'],
+  [/nacho/i, 'Spread the chips on a tray, add the protein (and cheese, if that is the fat), bake 5 min at 400°F / 200°C, then add the fresh vegetables and sauce.'],
+  [/tacos|tostadas/i, 'Fill the warm tortillas with protein, vegetables and sauce.'],
+  [/lettuce (wraps|cups)/i, 'Spoon the protein into lettuce leaves, top with vegetables and sauce, and serve the carb on the side.'],
+  [/spring rolls/i, 'Roll as described above and serve the sauce for dipping.'],
+  [/salad/i, 'Toss the vegetables with half the dressing, add the carb and protein, and drizzle over the rest.'],
+  [/pizza|pide|manakish/i, 'Spread the sauce on the flatbread, add the protein (and cheese, if that is the fat), bake at 450°F / 230°C for 8–10 min, then add fresh vegetables.'],
+  [/omelette/i, 'Whisk the eggs with salt, pour into a hot oiled pan, scatter the vegetables over and fold when just set. Serve with the toast and sauce.'],
+  [/frittata/i, 'Soften the vegetables in an ovenproof pan, pour over the whisked eggs, cook 3 min on the stove, then 8–10 min at 375°F / 190°C until set.'],
+  [/hash|skillet/i, 'Crisp the carb in the pan, add the vegetables and protein for 3–4 min, and top with the sauce.'],
+  [/galette|crepe/i, 'Fill the crêpe with protein and vegetables, fold the edges in and warm 1 min.'],
+  [/wrap|roll|dürüm|pita|gyro|banh mi|bocadillo|po'boy|sandwich|burger|sliders|bao|prego|tartine|ciabatta|muffin|pan con tomate/i, 'Build it: bread, protein, vegetables, then the sauce. Eat right away.'],
+  [/risotto|paella|jambalaya|biryani|pulao|tagine|mujaddara/i, 'Fold the protein and vegetables into the rice (or serve the tagine over the couscous).'],
+];
+
+/* ---------- fat ---------- */
+
+function fatStep(key: string | null, fat: string): string {
+  const f = fat.charAt(0).toLowerCase() + fat.slice(1);
+  if (!key) return `Add ${f} as the plan allows.`;
+  if (['oo', 'ao', 'bu', 'gh', 'nk'].includes(key)) return `Cook with ${f}: use your plan's amount in the pan for the protein and vegetables.`;
+  if (key === 'so') return `Drizzle ${f} over at the end (it burns if cooked hard).`;
+  if (key === 'cm') return `Stir ${f} into the sauce or the carb.`;
+  if (['my', 'ta', 'cr', 'ri', 'pb'].includes(key)) return `Stir ${f} into the sauce, or spread it on.`;
+  if (['pe', 'ca', 'al', 'wa', 'pi', 'pn', 'hz', 'pk', 'md', 'bn', 'ps', 'sf', 'ss'].includes(key)) return `Toast ${f} in a dry pan 2–3 min and scatter over.`;
+  if (['fe', 'pm', 'mz', 'gc', 'gy', 'mc', 'cj', 'qf', 'cd', 'bc'].includes(key)) return `Crumble, grate or melt ${f} over the top.`;
+  return `Top with ${f}.`;
+}
+
+/* ---------- building the recipe ---------- */
+
+type Part = { kind: string; ing: string };
+const parseSauce = (s: string): Part[] => s.split(' ++ ').map((x) => ({ kind: x.slice(0, 1), ing: x.slice(2) }));
+const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+function sauceText(part: Part, p: string): string {
+  const i = part.ing;
+  switch (part.kind) {
+    case 'm': return `Mix ${i}. Coat the ${p} and leave it at least 15 min (or overnight in the fridge).`;
+    case 'r': return `Mix ${i} and rub it over the ${p}.`;
+    case 'g': return `Stir together ${i}. Brush or toss it onto the ${p} in the last 2–3 min of cooking, until sticky.`;
+    case 'p': return `When the ${p} comes out of the pan, lower the heat and add ${i}. Simmer 2–4 min, scraping up the browned bits, until slightly thickened, then return the ${p} and coat it.`;
+    case 's': return `In a pan over medium heat, cook ${i} for 8–10 min until thickened. Add the ${p} for the last few minutes so it finishes cooking in the sauce.`;
+    case 'f': return `Mix ${i} in a small bowl. Pour it into the hot pan with the ${p} (and the vegetables) in the last minute and toss until glossy.`;
+    case 'b': return `Simmer ${i} for 10 min.`;
+    default: return `Mix ${i}, whisking or blending until smooth, and taste for salt and acid.`;
+  }
+}
+const SAUCE_TITLE: Record<string, string> = { m: 'Marinate', r: 'Season', c: 'Make the sauce', g: 'Glaze', p: 'Pan sauce', s: 'Simmer sauce', f: 'Stir-fry sauce', b: 'Broth' };
+
+/** The recipe for an idea, or null if the idea no longer exists. */
+export function recipeFor(id: string): Recipe | null {
+  const meal = mealFor(id);
+  if (!meal) return null;
+  const parts = mixParts(id);
+  const title = parts?.format.title ?? meal.name;
+  const pKey = parts?.proteinKey ?? PROTEIN_GUESS.find(([re]) => re.test(meal.protein))?.[1] ?? null;
+  const pName = parts?.protein.name ?? (pKey ? PROTEINS[pKey]?.name : undefined) ?? 'protein';
+  const sauceSpec = parts ? SAUCES[`${parts.cuisine.k}.${parts.sauce.k}`] : undefined;
+  const sauce: Part[] = sauceSpec ? parseSauce(sauceSpec) : [{ kind: 'c', ing: lc(meal.extra) }];
+  const has = (k: string) => sauce.filter((x) => x.kind === k);
+  const veg = meal.veg.split(/,\s*/).filter(Boolean);
+  const carbMatch = CARBS.find(([re]) => re.test(`${title} ${meal.carb}`));
+  const [cookText, cookMin] = pKey ? COOK[pKey] : ['Cook it the way you like it, until done.', 15];
+
+  const steps: Recipe['steps'] = [];
+  for (const s of [...has('m'), ...has('r')]) steps.push({ title: SAUCE_TITLE[s.kind], text: sauceText(s, pName) });
+  steps.push({ title: `Carbs: ${lc(meal.carb)}`, text: carbMatch?.[1] ?? 'Cook it according to the package.' });
+  for (const s of has('c')) steps.push({ title: SAUCE_TITLE.c, text: sauceText(s, pName) });
+
+  const isSoup = SOUP.test(title) || has('b').length > 0;
+  const isFry = FRY.test(title) || NOODLE_FRY.test(title);
+  const raw = veg.filter((v) => RAW.test(v) && !/edamame/i.test(v));
+  const cooked = veg.filter((v) => !raw.includes(v));
+  const vegParts: string[] = [];
+  if (raw.length) vegParts.push(`Keep raw: ${raw.join(', ').toLowerCase()}. Wash, then slice or chop.`);
+  if (cooked.length) {
+    const leafy = cooked.filter((v) => LEAFY.test(v));
+    const other = cooked.filter((v) => !LEAFY.test(v));
+    if (isSoup || isFry) vegParts.push(`Chop ${cooked.join(', ').toLowerCase()}; they go into the ${isSoup ? 'pot' : 'pan'} when you put it together.`);
+    else {
+      if (other.length) vegParts.push(`Cook ${other.join(', ').toLowerCase()}: sauté in a hot pan with a pinch of salt 4–6 min, or roast on a tray at 425°F / 220°C for 15–20 min.`);
+      if (leafy.length) vegParts.push(`Wilt ${leafy.join(', ').toLowerCase()} in the pan 1–2 min.`);
+    }
+  }
+  for (const [re, note] of VEG_NOTES) if (veg.some((v) => re.test(v))) vegParts.push(note);
+  steps.push({ title: 'Vegetables', text: vegParts.join(' ') });
+
+  const simmer = has('s').length > 0;
+  steps.push({
+    title: `Protein: ${pName}`,
+    text: cookText + (simmer ? ' If it is going into the simmer sauce, stop a few minutes early; it finishes there (raw seafood can go straight into the sauce).' : ''),
+  });
+  for (const s of [...has('g'), ...has('p'), ...has('s')]) steps.push({ title: SAUCE_TITLE[s.kind], text: sauceText(s, pName) });
+
+  let together: string;
+  if (has('b').length) together = 'Add the vegetables to the simmering broth for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.';
+  else if (isSoup) together = 'Bring about 3 cups of stock to a simmer (with the sauce stirred in), add the vegetables for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.';
+  else if (FRY.test(title)) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the cold rice and toss 3–4 min until hot and a little crisp, then add the protein and sauce.';
+  else if (isFry) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the noodles, protein and sauce, and toss 1–2 min until glossy.';
+  else together = ASSEMBLE.find(([re]) => re.test(title))?.[1] ?? 'Plate the carb, add the protein and vegetables, and spoon over the sauce.';
+  const extra = [...has('b'), ...has('f')].map((s) => sauceText(s, pName));
+  steps.push({ title: 'Put it together', text: [...extra, together].join(' ') });
+  if (meal.fat) steps.push({ title: 'Fat', text: fatStep(parts?.fatKey ?? null, meal.fat) });
+
+  const marinate = has('m').length ? 15 : 0;
+  const minutes = Math.ceil((Math.max(carbMatch?.[2] ?? 20, cookMin + 10) + 10 + marinate) / 5) * 5;
+  const ingredients: Recipe['ingredients'] = [
+    { label: 'Protein (weigh to your plan)', items: [meal.protein] },
+    { label: 'Carbs (weigh to your plan)', items: [meal.carb] },
+    { label: 'Vegetables', items: veg.map((v) => v.charAt(0).toUpperCase() + v.slice(1)) },
+    ...(meal.fat ? [{ label: 'Fat (your plan’s amount)', items: [meal.fat] }] : []),
+    { label: 'Sauce and seasoning', items: sauce.map((s) => s.ing.charAt(0).toUpperCase() + s.ing.slice(1)) },
+  ];
+  return { meal, minutes, ingredients, steps };
+}

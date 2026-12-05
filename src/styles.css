@@ -972,3 +972,13 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .ban-tag.unbanned { color: var(--keep); background: rgba(57, 255, 20, 0.1); }
 .ban-names { margin: 0; line-height: 1.6; color: var(--text-dim); }
 .coming-row img.set-icon { width: 30px; height: 30px; }
+
+/* Meal recipes */
+.recipe-head { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 6px; }
+.recipe-head h1 { margin: 0; line-height: 1.2; }
+.recipe-ingredients { display: flex; flex-direction: column; gap: 12px; }
+.recipe-ingredients ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.5; }
+.recipe-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.recipe-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.recipe-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; color: var(--accent); background: rgba(0, 229, 255, 0.1); }
+.recipe-steps p { margin: 3px 0 0; line-height: 1.5; color: var(--text-dim); }

@@ -23,7 +23,7 @@ interface Cuisine { k: string; label: string; formats: Format[]; proteins: strin
 
 /* ---------- shared catalogs ---------- */
 
-const PROTEINS: Record<string, Protein> = {
+export const PROTEINS: Record<string, Protein> = {
   ch: { name: 'chicken', group: 'chicken', weigh: 'Chicken breast' },
   ct: { name: 'chicken thigh', group: 'chicken', weigh: 'Skinless chicken thigh' },
   cs: { name: 'chicken sausage', group: 'chicken', weigh: 'Chicken sausage' },
@@ -595,8 +595,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const any = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 const byKey = new Map(CUISINES.map((c) => [c.k, c]));
 
-/** Rebuilds an idea from its id, or null if the id is not a combined one (or its parts no longer exist). */
-export function mixed(id: string): Meal | null {
+/** The parts of a combined idea, for its recipe; null if the id is not a combined one. */
+export function mixParts(id: string) {
   const [m, ck, fk, pk, sk, fat, seedS] = id.split('.');
   if (m !== 'm') return null;
   const c = byKey.get(ck);
@@ -609,6 +609,14 @@ export function mixed(id: string): Meal | null {
   const veg: string[] = [];
   const count = 3 + Math.floor(r() * 2);
   while (veg.length < count && pool.length) veg.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  return { cuisine: c, format: fm, proteinKey: pk, protein: p, sauce: sc, fatKey: fat, fat: FATS[fat], veg };
+}
+
+/** Rebuilds an idea from its id, or null if the id is not a combined one (or its parts no longer exist). */
+export function mixed(id: string): Meal | null {
+  const parts = mixParts(id);
+  if (!parts) return null;
+  const { cuisine: c, format: fm, protein: p, sauce: sc, fat, veg } = parts;
   return {
     id,
     name: cap(fm.title.replace('{s}', sc.adj).replace('{p}', p.name).replace(/\beggs (omelette|frittata)/, '$1')),
@@ -616,7 +624,7 @@ export function mixed(id: string): Meal | null {
     carb: fm.carb,
     veg: veg.map((v, i) => (i && !/^(Thai|Korean|French|Okinawan|Padrón)\b/.test(v) ? v.charAt(0).toLowerCase() + v.slice(1) : v)).join(', '),
     extra: sc.desc,
-    fat: FATS[fat],
+    fat,
     group: p.group,
     carbGroup: fm.group,
     cuisine: c.label,

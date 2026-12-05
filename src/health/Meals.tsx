@@ -1,6 +1,8 @@
+import { Link, useParams } from 'react-router-dom';
 import { put, useCollection, useDoc } from '../hub/db';
 import { dishKey, HISTORY_WEEKS, mealFor, pick, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
 import { MIX_STATS } from './mealmix';
+import { recipeFor } from './mealrecipe';
 
 const N = 5;
 
@@ -24,7 +26,7 @@ function MealCard({ meal, liked, onLike, onSwap, onHide }: { meal: Meal; liked: 
       <div className="row">
         {onSwap && <button className="btn sm" onClick={onSwap}>Swap</button>}
         {onHide && <button className="btn ghost sm" onClick={onHide}>Not for us</button>}
-        <a className="btn ghost sm" href={`https://www.google.com/search?q=${encodeURIComponent(`${meal.name} healthy recipe`)}`} target="_blank" rel="noreferrer">Recipe ↗</a>
+        <Link className="btn ghost sm" to={`/health/recipe/${encodeURIComponent(meal.id)}`}>Recipe</Link>
       </div>
     </div>
   );
@@ -95,6 +97,51 @@ export function HealthMeals() {
         {MIX_STATS.cuisines} cuisines, about {(Math.round(MIX_STATS.dishes / 100) * 100).toLocaleString()} dishes, and with fat sources and vegetable mixes over {Math.floor(MIX_STATS.combos / 1e6).toLocaleString()} million combinations{hiddenCount ? ` · ${hiddenCount} marked not for us` : ''}.
         {hiddenCount > 0 && <> <button className="btn ghost sm" onClick={() => { if (confirm('Bring back every idea marked "Not for us"?')) savePrefs({ hidden: [] }); }}>Bring them back</button></>}
       </p>
+    </main>
+  );
+}
+
+/** A meal idea's recipe, step by step, for two. */
+export function MealRecipe() {
+  const { id = '' } = useParams();
+  const r = recipeFor(decodeURIComponent(id));
+  if (!r) {
+    return (
+      <main className="page" style={{ maxWidth: 760 }}>
+        <Link to="/health/meals" className="back-link">‹ Meals</Link>
+        <p className="muted">This idea no longer exists.</p>
+      </main>
+    );
+  }
+  const { meal } = r;
+  return (
+    <main className="page recipe-page" style={{ maxWidth: 760 }}>
+      <Link to="/health/meals" className="back-link">‹ Meals</Link>
+      <div className="recipe-head">
+        {meal.cuisine && <span className="label">{meal.cuisine}</span>}
+        <h1>{meal.name}</h1>
+        <span className="small muted">About {r.minutes} min · for two · protein and carbs weighed to your plan</span>
+      </div>
+
+      <h2 className="news-head">Ingredients</h2>
+      <div className="panel recipe-ingredients">
+        {r.ingredients.map((g) => (
+          <div key={g.label}>
+            <span className="label">{g.label}</span>
+            <ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="news-head">Steps</h2>
+      <ol className="recipe-steps">
+        {r.steps.map((s, i) => (
+          <li key={i}>
+            <span className="recipe-num">{i + 1}</span>
+            <div><strong>{s.title}</strong><p>{s.text}</p></div>
+          </li>
+        ))}
+      </ol>
     </main>
   );
 }
