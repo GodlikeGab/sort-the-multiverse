@@ -338,10 +338,10 @@ export function refreshEvents(): Promise<void> {
   return refreshingEvents;
 }
 
-/** Cached DLC and update dates for games still owned, from 30 days ago onward. */
+/** Cached DLC and update dates for games still owned, from about four months ago onward. */
 export async function cachedEvents(): Promise<GameEvent[]> {
   const owned = new Set(ownedOnSteam(await list<Game>(COL)).map((g) => g.id));
-  const from = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 120 * 86400_000).toISOString().slice(0, 10);
   return (await list<EventCache>('cache:gameevents'))
     .filter((c) => owned.has(c.id))
     .flatMap((c) => c.items)

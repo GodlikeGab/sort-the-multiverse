@@ -310,13 +310,15 @@ export function AddGame() {
 }
 
 /**
- * The calendar: release dates of wishlisted games, and DLC and updates of games
- * you own (from Steam), as one timeline by month.
+ * The calendar: a month grid with release dates of wishlisted games and DLC and
+ * updates of games you own (from Steam). Tap a day to list just that day.
  */
 export function GamesCalendar() {
   const games = useCollection<Game>(COL);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [busy, setBusy] = useState(false);
+  const [month, setMonth] = useState(() => today().slice(0, 7));
+  const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {
     const load = () => void cachedEvents().then(setEvents);
@@ -330,58 +332,93 @@ export function GamesCalendar() {
 
   if (!games) return <main className="page"><div className="spinner" /></main>;
   const byId = new Map(games.map((g) => [g.id, g]));
-  const wish = games.filter((g) => g.list === 'wishlist');
   const now = today();
   type Entry = { key: string; date: string; game: Game; event?: GameEvent };
-  const upcoming: Entry[] = [
-    ...wish.filter((g) => g.released && g.released >= now).map((g) => ({ key: g.id, date: g.released!, game: g })),
-    ...events.filter((e) => e.date >= now && byId.has(e.gameId)).map((e) => ({ key: e.id, date: e.date, game: byId.get(e.gameId)!, event: e })),
+  const entries: Entry[] = [
+    ...games.filter((g) => g.list === 'wishlist' && g.released).map((g) => ({ key: g.id, date: g.released!, game: g })),
+    ...events.filter((e) => byId.has(e.gameId)).map((e) => ({ key: e.id, date: e.date, game: byId.get(e.gameId)!, event: e })),
   ].sort((x, y) => x.date.localeCompare(y.date));
-  const recent = events.filter((e) => e.date < now && byId.has(e.gameId)).reverse();
-  const out = wish.filter((g) => g.released && g.released < now).sort((x, y) => y.released!.localeCompare(x.released!));
-  const tba = wish.filter((g) => !g.released);
-  const months = new Map<string, Entry[]>();
-  for (const e of upcoming) months.set(e.date.slice(0, 7), [...(months.get(e.date.slice(0, 7)) ?? []), e]);
-  const monthName = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).getDate() : '–');
+  const onDay = new Map<string, Entry[]>();
+  for (const e of entries) onDay.set(e.date, [...(onDay.get(e.date) ?? []), e]);
+  const tba = games.filter((g) => g.list === 'wishlist' && !g.released);
 
-  const gameRow = (g: Game) => (
-    <div key={g.id} className="cal-row">
-      <span className="cal-day">{day(g.released)}</span>
-      <Cover g={g} size={44} />
-      <span className="game-text">
-        <span className="name">{g.title}</span>
-        <span className="small muted">Release · {g.platformsOut.slice(0, 4).join(', ')}</span>
-      </span>
-      {(g.hype ?? 0) > 0 && <Hype value={g.hype ?? 0} />}
-    </div>
-  );
-  const eventRow = (e: GameEvent, g: Game, showDate = false) => (
-    <a key={e.id} className="cal-row" href={e.url} target="_blank" rel="noreferrer">
-      <span className={`cal-day ${showDate ? 'wide' : ''}`}>{showDate ? new Date(`${e.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : day(e.date)}</span>
-      <Cover g={g} size={44} />
-      <span className="game-text">
-        <span className="name">{g.title}</span>
-        <span className="small muted"><span className={`cal-tag ${e.kind}`}>{e.kind === 'dlc' ? 'DLC' : e.kind === 'update' ? 'Update' : 'Coming'}</span> {e.title}</span>
-      </span>
-    </a>
-  );
-  const ownedSteam = games.some((g) => g.list !== 'wishlist' && g.steamAppId);
+  // The grid: weeks from Sunday, padded with the neighbouring months' days.
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const start = new Date(y, m - 1, 1 - first.getDay());
+  const weeks = Math.ceil((first.getDay() + new Date(y, m, 0).getDate()) / 7);
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const days = Array.from({ length: weeks * 7 }, (_, i) => iso(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)));
+  const shift = (n: number) => { const d = new Date(y, m - 1 + n, 1); setMonth(iso(d).slice(0, 7)); setPicked(null); };
+  const title = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2026, 1, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
+  const shown = entries.filter((e) => (picked ? e.date === picked : e.date.startsWith(month)));
+  const tag = (e: Entry) => (e.event ? e.event.kind : 'release');
+  const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+  const row = (e: Entry) => {
+    const body = (
+      <>
+        <span className="cal-day wide">{e.date ? new Date(`${e.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '–'}</span>
+        <Cover g={e.game} size={44} />
+        <span className="game-text">
+          <span className="name">{e.game.title}</span>
+          <span className="small muted">
+            <span className={`cal-tag ${tag(e)}`}>{e.event ? (e.event.kind === 'dlc' ? 'DLC' : e.event.kind === 'update' ? 'Update' : 'Coming') : 'Release'}</span>{' '}
+            {e.event ? e.event.title : e.game.platformsOut.slice(0, 4).join(', ')}
+          </span>
+        </span>
+        {!e.event && (e.game.hype ?? 0) > 0 && <Hype value={e.game.hype ?? 0} />}
+      </>
+    );
+    return e.event
+      ? <a key={e.key} className="cal-row" href={e.event.url} target="_blank" rel="noreferrer">{body}</a>
+      : <div key={e.key} className="cal-row">{body}</div>;
+  };
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
-      <div className="page-head"><h1>Calendar</h1><span className="spacer" />{busy && <span className="muted small">Updating…</span>}</div>
-      {upcoming.length === 0 && recent.length === 0 && wish.length === 0 && (
-        <div className="empty"><p>Wishlisted games appear here by release date, and DLC and major updates for games you own.</p></div>
+      <div className="cal-head">
+        <button className="btn sm cal-nav" aria-label="Previous month" onClick={() => shift(-1)}>‹</button>
+        <h1>{title}</h1>
+        <button className="btn sm cal-nav" aria-label="Next month" onClick={() => shift(1)}>›</button>
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+        {month !== now.slice(0, 7)
+          ? <button className="btn ghost sm" onClick={() => { setMonth(now.slice(0, 7)); setPicked(null); }}>Today</button>
+          : <span />}
+        {busy && <span className="muted small">Updating…</span>}
+      </div>
+
+      <div className="cal-grid" role="grid" aria-label={title}>
+        {weekdays.map((w, i) => <span key={i} className="cal-wd">{w}</span>)}
+        {days.map((d) => {
+          const list = onDay.get(d) ?? [];
+          const cls = ['cal-cell', d.startsWith(month) ? '' : 'other', d === now ? 'today' : '', d === picked ? 'picked' : '', list.length ? 'has' : ''].join(' ');
+          return (
+            <button key={d} className={cls} onClick={() => setPicked(picked === d ? null : d)} aria-label={`${fmt(d)}${list.length ? `, ${list.length} item${list.length > 1 ? 's' : ''}` : ''}`}>
+              <span className="n">{Number(d.slice(8))}</span>
+              {list[0] && (list[0].game.cover
+                ? <img className={`cal-thumb ${tag(list[0])}`} src={list[0].game.cover} alt="" loading="lazy" />
+                : <span className={`cal-thumb empty ${tag(list[0])}`}>{list[0].game.title.slice(0, 1)}</span>)}
+              {list.length > 1 && <span className="cal-more">+{list.length - 1}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="cal-legend small muted">
+        <span><i className="release" /> Release</span><span><i className="dlc" /> DLC</span><span><i className="update" /> Update</span><span><i className="coming" /> Coming</span>
+      </div>
+
+      <section className="cal-month">
+        <h2>{picked ? fmt(picked) : `In ${first.toLocaleDateString(undefined, { month: 'long' })}`}</h2>
+        {shown.length ? shown.map(row) : <p className="muted small" style={{ margin: '6px 0' }}>{picked ? 'Nothing on this day.' : 'Nothing this month.'}</p>}
+      </section>
+      {tba.length > 0 && !picked && (
+        <section className="cal-month"><h2>Not dated yet</h2>{tba.map((g) => row({ key: g.id, date: '', game: g }))}</section>
       )}
-      {[...months.entries()].map(([k, es]) => (
-        <section key={k} className="cal-month"><h2>{monthName(k)}</h2>{es.map((e) => (e.event ? eventRow(e.event, e.game) : gameRow(e.game)))}</section>
-      ))}
-      {tba.length > 0 && <section className="cal-month"><h2>Not dated yet</h2>{tba.map(gameRow)}</section>}
-      {recent.length > 0 && <section className="cal-month"><h2>Recently (last 30 days)</h2>{recent.map((e) => eventRow(e, byId.get(e.gameId)!, true))}</section>}
-      {out.length > 0 && <section className="cal-month"><h2>Already out</h2>{out.map(gameRow)}</section>}
       <p className="muted small">
-        DLC and updates come from Steam, for games on your Playing, Backlog and Completed lists that are on Steam{ownedSteam ? '' : ' (none yet)'}. Small patches are left out.
+        Wishlisted games show on their release day. DLC and updates come from Steam, for games on your Playing, Backlog and Completed lists that are on Steam; small patches are left out.
       </p>
     </main>
   );

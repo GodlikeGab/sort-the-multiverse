@@ -837,3 +837,31 @@ a.cal-row { color: inherit; }
 .cal-tag.update { color: var(--maybe); background: color-mix(in srgb, var(--maybe) 14%, #000); }
 .cal-day.wide { width: 48px; font-size: 0.82rem; }
 .cal-tag.coming { color: var(--keep); background: color-mix(in srgb, var(--keep) 14%, #000); }
+
+/* ---------- games: month calendar ---------- */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.cal-head h1 { margin: 0; font-size: 1.4rem; text-align: center; flex: 1; }
+.cal-nav { width: 44px; height: 44px; padding: 0; font-size: 1.4rem; justify-content: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cal-wd { text-align: center; font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; padding: 2px 0 4px; }
+.cal-cell {
+  position: relative; aspect-ratio: 3 / 4.2; padding: 0; border: 1px solid #161616; border-radius: 8px; background: #050505;
+  color: var(--text); display: flex; flex-direction: column; align-items: center; overflow: hidden; cursor: pointer; font: inherit;
+}
+.cal-cell .n { position: absolute; top: 2px; left: 4px; z-index: 1; font-size: 0.72rem; font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.cal-cell.other { opacity: 0.35; }
+.cal-cell.today { border-color: var(--accent); }
+.cal-cell.today .n { color: var(--accent); }
+.cal-cell.picked { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-thumb { width: 100%; height: 100%; object-fit: cover; object-position: top; border-bottom: 3px solid var(--text); }
+.cal-thumb.empty { display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--text-dim); background: #111; }
+.cal-thumb.dlc { border-bottom-color: var(--accent); }
+.cal-thumb.update { border-bottom-color: var(--maybe); }
+.cal-thumb.coming { border-bottom-color: var(--keep); }
+.cal-more { position: absolute; right: 3px; bottom: 6px; font-size: 0.66rem; font-weight: 800; background: #000; border-radius: 6px; padding: 0 4px; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+.cal-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; background: var(--text); }
+.cal-legend i.dlc { background: var(--accent); }
+.cal-legend i.update { background: var(--maybe); }
+.cal-legend i.coming { background: var(--keep); }
+.cal-tag.release { color: var(--text); background: #1a1a1a; }

@@ -235,11 +235,13 @@ Notes:
   date and platforms, from Wikipedia and Wikidata. No account or key is needed. *Add game* opens
   with the tab you were on already chosen (Playing, Backlog, Wishlist or Completed). Games
   Wikipedia does not know can be added by hand.
-- **Calendar**: one timeline by month: release dates of wishlisted games, plus DLC and updates
+- **Calendar**: a month grid (swipe months with ‹ ›, *Today* jumps back) showing each entry's
+  cover on its day, coloured by kind; tap a day to list just that day, tap again for the whole
+  month. Entries: release dates of wishlisted games, plus DLC and updates
   for games you own (Playing, Backlog, Completed) that are on Steam, from the game's Steam event
   list: major and regular updates, DLC releases, and announcements that name a day ("free for
-  all players December 11", tagged *Coming*). Small patches are left out. *Recently* lists the
-  last 30 days; tap an entry to open it on Steam. Undated wishlist games are listed as not
+  all players December 11", tagged *Coming*). Small patches are left out. Past months show
+  about four months back; tap a DLC or update entry to open it on Steam. Undated wishlist games are listed as not
   dated yet.
   Release dates of wishlisted games found by search refresh once a day when the app opens; a
   game announced only for a year stays undated until it has an exact day.
