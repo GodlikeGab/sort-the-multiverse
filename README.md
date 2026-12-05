@@ -240,7 +240,7 @@ Notes:
   month. Entries: release dates of wishlisted games, plus DLC and updates
   for games you own (Playing, Backlog, Completed) that are on Steam, from the game's Steam event
   list: major and regular updates, DLC releases, and announcements that name a day ("free for
-  all players December 11", tagged *Coming*). Small patches are left out. Past months show
+  all players December 11", tagged *Update*). Small patches are left out. Past months show
   about four months back; tap a DLC or update entry to open it on Steam. Undated wishlist games are listed as not
   dated yet.
   Release dates of wishlisted games found by search refresh once a day when the app opens; a

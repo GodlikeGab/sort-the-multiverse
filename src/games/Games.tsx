@@ -364,7 +364,7 @@ export function GamesCalendar() {
         <span className="game-text">
           <span className="name">{e.game.title}</span>
           <span className="small muted">
-            <span className={`cal-tag ${tag(e)}`}>{e.event ? (e.event.kind === 'dlc' ? 'DLC' : e.event.kind === 'update' ? 'Update' : 'Coming') : 'Release'}</span>{' '}
+            <span className={`cal-tag ${tag(e)}`}>{e.event ? (e.event.kind === 'dlc' ? 'DLC' : 'Update') : 'Release'}</span>{' '}
             {e.event ? e.event.title : e.game.platformsOut.slice(0, 4).join(', ')}
           </span>
         </span>
@@ -407,7 +407,7 @@ export function GamesCalendar() {
         })}
       </div>
       <div className="cal-legend small muted">
-        <span><i className="release" /> Release</span><span><i className="dlc" /> DLC</span><span><i className="update" /> Update</span><span><i className="coming" /> Coming</span>
+        <span><i className="release" /> Release</span><span><i className="dlc" /> DLC</span><span><i className="update" /> Update</span>
       </div>
 
       <section className="cal-month">

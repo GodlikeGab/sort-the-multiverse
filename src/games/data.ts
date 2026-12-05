@@ -269,7 +269,7 @@ export async function cachedNews(): Promise<{ items: NewsItem[]; at: string | nu
 // announcement whose title names a day ("free for all players December 11") and
 // is about DLC, an expansion or an update also counts, on that day.
 
-export interface GameEvent { id: string; gameId: string; game: string; date: string; title: string; kind: 'dlc' | 'update' | 'coming'; url: string }
+export interface GameEvent { id: string; gameId: string; game: string; date: string; title: string; kind: 'dlc' | 'update'; url: string }
 interface EventCache { id: string; at: string; items: GameEvent[] }
 
 const EVENTS_TTL = 12 * 3600_000;
@@ -304,7 +304,7 @@ async function eventsFor(g: Game): Promise<GameEvent[]> {
     let kind = KINDS[e.event_type as number];
     let date: string | null = null;
     if (kind) date = named ?? posted.toISOString().slice(0, 10);
-    else if (named && ABOUT.test(title)) { kind = DLC_WORDS.test(title) ? 'dlc' : /\bupdate\b/i.test(title) ? 'update' : 'coming'; date = named; }
+    else if (named && ABOUT.test(title)) { kind = DLC_WORDS.test(title) ? 'dlc' : 'update'; date = named; }
     if (!kind || !date) continue;
     if (DLC_WORDS.test(title)) kind = 'dlc';
     out.push({
@@ -346,6 +346,8 @@ export async function cachedEvents(): Promise<GameEvent[]> {
     .filter((c) => owned.has(c.id))
     .flatMap((c) => c.items)
     .filter((e) => e.date >= from)
+    // Entries saved before Coming was folded into Update.
+    .map((e) => ((e.kind as string) === 'coming' ? { ...e, kind: 'update' as const } : e))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
