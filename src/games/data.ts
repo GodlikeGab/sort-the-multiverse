@@ -193,6 +193,13 @@ function parseRss(xml: string): { title: string; url: string; date: string; sour
   }).filter((i) => i.title && i.url);
 }
 
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/** Ways a headline names the game: the full title, or the part after a colon or dash ("Silksong"). */
+function nameKeys(title: string): string[] {
+  const parts = [title, ...title.split(/:| - | – /).slice(1), title.split(/:| - | – /)[0]];
+  return [...new Set(parts.map(norm).filter((k) => k.length >= 4))];
+}
+
 async function newsFor(g: Game): Promise<NewsItem[]> {
   const out: NewsItem[] = [];
   const since = Date.now() - DAYS * 86400_000;
@@ -213,8 +220,10 @@ async function newsFor(g: Game): Promise<NewsItem[]> {
     for (const n of parseRss(xml)) out.push({ ...n, gameId: g.id, game: g.title, official: false });
   } catch { /* nothing from the press this time */ }
   const seen = new Set<string>();
+  const names = nameKeys(g.title);
   return out
     .filter((n) => new Date(n.date).getTime() >= since)
+    .filter((n) => n.official || names.some((k) => norm(n.title).includes(k)))
     .filter((n) => g.newsDetail !== 'major' || !isMinor(n.title))
     .filter((n) => {
       const k = n.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
@@ -253,10 +262,98 @@ export async function cachedNews(): Promise<{ items: NewsItem[]; at: string | nu
   return { items, at };
 }
 
-/** Runs when the app opens: news for followed games and release dates, quietly in the background. */
+// ---------- calendar: DLC and updates for owned games ----------
+// Steam's event list for a game (store.steampowered.com/events, read through the
+// relay) has its updates and DLC with dates. Steam event types used: 13 regular
+// update, 14 major update, 15 DLC release; small patches (12) are left out. Any
+// announcement whose title names a day ("free for all players December 11") and
+// is about DLC, an expansion or an update also counts, on that day.
+
+export interface GameEvent { id: string; gameId: string; game: string; date: string; title: string; kind: 'dlc' | 'update' | 'coming'; url: string }
+interface EventCache { id: string; at: string; items: GameEvent[] }
+
+const EVENTS_TTL = 12 * 3600_000;
+const KINDS: Record<number, GameEvent['kind']> = { 13: 'update', 14: 'update', 15: 'dlc' };
+/** Announcements with a named day count when they are about something arriving. */
+const ABOUT = /\b(dlc|expansion|update|season|chapter|content|add-?on|free|launch(es)?|release[sd]?|arriv(es|ing)|coming|available|out now)\b/i;
+const DLC_WORDS = /\b(dlc|expansion|add-?on|content pack)\b/i;
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const DAY_RE = new RegExp(`\\b(${MONTHS.join('|')}|${MONTHS.map((m) => m.slice(0, 3)).join('|')})\\.? (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b`, 'i');
+
+/** A day named in a title ("December 11", "Dec 11th, 2026"), as the first such date on or after `from`. */
+function dayIn(title: string, from: Date): string | null {
+  const m = DAY_RE.exec(title);
+  if (!m) return null;
+  const month = MONTHS.findIndex((x) => x.startsWith(m[1].toLowerCase().slice(0, 3)));
+  const day = Number(m[2]);
+  if (month < 0 || day < 1 || day > 31) return null;
+  let year = m[3] ? Number(m[3]) : from.getFullYear();
+  if (!m[3] && new Date(year, month, day) < new Date(from.getFullYear(), from.getMonth(), from.getDate())) year++;
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+async function eventsFor(g: Game): Promise<GameEvent[]> {
+  const text = await relayText(`https://store.steampowered.com/events/ajaxgetpartnereventspageable/?clan_accountid=0&appid=${g.steamAppId}&offset=0&count=40&l=english`);
+  const data = JSON.parse(text);
+  const out: GameEvent[] = [];
+  for (const e of data.events ?? []) {
+    const title = String(e.event_name ?? '').trim();
+    const posted = new Date((e.rtime32_start_time ?? 0) * 1000);
+    if (!title || !e.rtime32_start_time) continue;
+    const named = dayIn(title, posted);
+    let kind = KINDS[e.event_type as number];
+    let date: string | null = null;
+    if (kind) date = named ?? posted.toISOString().slice(0, 10);
+    else if (named && ABOUT.test(title)) { kind = DLC_WORDS.test(title) ? 'dlc' : /\bupdate\b/i.test(title) ? 'update' : 'coming'; date = named; }
+    if (!kind || !date) continue;
+    if (DLC_WORDS.test(title)) kind = 'dlc';
+    out.push({
+      id: `${g.id}:${e.gid ?? title}`, gameId: g.id, game: g.title, date, title, kind,
+      url: e.gid ? `https://store.steampowered.com/news/app/${g.steamAppId}/view/${e.gid}` : `https://store.steampowered.com/app/${g.steamAppId}`,
+    });
+  }
+  // One entry per game, day and kind (an announcement and the launch post often share a day).
+  const seen = new Set<string>();
+  return out.filter((e) => { const k = `${e.date}:${e.kind}`; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/** Games you own (every list but the wishlist) that are on Steam. */
+const ownedOnSteam = (gs: Game[]) => gs.filter((g) => g.list !== 'wishlist' && g.steamAppId);
+
+let refreshingEvents: Promise<void> | null = null;
+
+/** Fetches DLC and update dates for owned Steam games, at most every 12 hours each. */
+export function refreshEvents(): Promise<void> {
+  if (refreshingEvents) return refreshingEvents;
+  refreshingEvents = (async () => {
+    if (!navigator.onLine) return;
+    for (const g of ownedOnSteam(await list<Game>(COL))) {
+      const c = await get<EventCache>('cache:gameevents', g.id);
+      if (c && Date.now() - new Date(c.at).getTime() < EVENTS_TTL) continue;
+      try {
+        await put('cache:gameevents', { id: g.id, at: new Date().toISOString(), items: await eventsFor(g) });
+      } catch { /* try again next time */ }
+    }
+  })().finally(() => { refreshingEvents = null; });
+  return refreshingEvents;
+}
+
+/** Cached DLC and update dates for games still owned, from 30 days ago onward. */
+export async function cachedEvents(): Promise<GameEvent[]> {
+  const owned = new Set(ownedOnSteam(await list<Game>(COL)).map((g) => g.id));
+  const from = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+  return (await list<EventCache>('cache:gameevents'))
+    .filter((c) => owned.has(c.id))
+    .flatMap((c) => c.items)
+    .filter((e) => e.date >= from)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Runs when the app opens: news for followed games, release dates, DLC and updates, quietly in the background. */
 export function initGames() {
   window.setTimeout(() => {
     void refreshNews().catch(() => {});
     void refreshReleaseDates().catch(() => {});
+    void refreshEvents().catch(() => {});
   }, 6000);
 }

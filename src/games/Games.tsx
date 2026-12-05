@@ -5,8 +5,8 @@ import { Modal } from '../components/CardModal';
 import { put, remove, uid, useCollection } from '../hub/db';
 import { when } from '../pages/BackupPage';
 import {
-  cachedNews, COL, LISTS, PLATFORMS, REASONS, refreshNews, saveGame, searchGames, today,
-  type Found, type Game, type GameList, type NewsItem, type Platform, type SetupItem,
+  cachedEvents, cachedNews, COL, LISTS, refreshEvents, PLATFORMS, REASONS, refreshNews, saveGame, searchGames, today,
+  type Found, type Game, type GameEvent, type GameList, type NewsItem, type Platform, type SetupItem,
 } from './data';
 
 const year = (d: string | null | undefined) => (d ? d.slice(0, 4) : '');
@@ -309,41 +309,80 @@ export function AddGame() {
   );
 }
 
-/** Release dates of wishlisted games, as a timeline by month. */
+/**
+ * The calendar: release dates of wishlisted games, and DLC and updates of games
+ * you own (from Steam), as one timeline by month.
+ */
 export function GamesCalendar() {
   const games = useCollection<Game>(COL);
+  const [events, setEvents] = useState<GameEvent[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const load = () => void cachedEvents().then(setEvents);
+    load();
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'cache:gameevents') load(); };
+    window.addEventListener('stm:hub', on);
+    setBusy(true);
+    void refreshEvents().finally(() => { setBusy(false); load(); });
+    return () => window.removeEventListener('stm:hub', on);
+  }, []);
+
   if (!games) return <main className="page"><div className="spinner" /></main>;
+  const byId = new Map(games.map((g) => [g.id, g]));
   const wish = games.filter((g) => g.list === 'wishlist');
   const now = today();
-  const upcoming = wish.filter((g) => g.released && g.released >= now).sort((a, b) => a.released!.localeCompare(b.released!));
-  const out = wish.filter((g) => g.released && g.released < now).sort((a, b) => b.released!.localeCompare(a.released!));
+  type Entry = { key: string; date: string; game: Game; event?: GameEvent };
+  const upcoming: Entry[] = [
+    ...wish.filter((g) => g.released && g.released >= now).map((g) => ({ key: g.id, date: g.released!, game: g })),
+    ...events.filter((e) => e.date >= now && byId.has(e.gameId)).map((e) => ({ key: e.id, date: e.date, game: byId.get(e.gameId)!, event: e })),
+  ].sort((x, y) => x.date.localeCompare(y.date));
+  const recent = events.filter((e) => e.date < now && byId.has(e.gameId)).reverse();
+  const out = wish.filter((g) => g.released && g.released < now).sort((x, y) => y.released!.localeCompare(x.released!));
   const tba = wish.filter((g) => !g.released);
-  const months = new Map<string, Game[]>();
-  for (const g of upcoming) {
-    const k = g.released!.slice(0, 7);
-    months.set(k, [...(months.get(k) ?? []), g]);
-  }
+  const months = new Map<string, Entry[]>();
+  for (const e of upcoming) months.set(e.date.slice(0, 7), [...(months.get(e.date.slice(0, 7)) ?? []), e]);
   const monthName = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const row = (g: Game) => (
+  const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).getDate() : '–');
+
+  const gameRow = (g: Game) => (
     <div key={g.id} className="cal-row">
-      <span className="cal-day">{g.released ? new Date(`${g.released}T12:00:00`).getDate() : '–'}</span>
+      <span className="cal-day">{day(g.released)}</span>
       <Cover g={g} size={44} />
       <span className="game-text">
         <span className="name">{g.title}</span>
-        <span className="small muted">{g.platformsOut.slice(0, 4).join(', ')}</span>
+        <span className="small muted">Release · {g.platformsOut.slice(0, 4).join(', ')}</span>
       </span>
       {(g.hype ?? 0) > 0 && <Hype value={g.hype ?? 0} />}
     </div>
   );
+  const eventRow = (e: GameEvent, g: Game, showDate = false) => (
+    <a key={e.id} className="cal-row" href={e.url} target="_blank" rel="noreferrer">
+      <span className={`cal-day ${showDate ? 'wide' : ''}`}>{showDate ? new Date(`${e.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : day(e.date)}</span>
+      <Cover g={g} size={44} />
+      <span className="game-text">
+        <span className="name">{g.title}</span>
+        <span className="small muted"><span className={`cal-tag ${e.kind}`}>{e.kind === 'dlc' ? 'DLC' : e.kind === 'update' ? 'Update' : 'Coming'}</span> {e.title}</span>
+      </span>
+    </a>
+  );
+  const ownedSteam = games.some((g) => g.list !== 'wishlist' && g.steamAppId);
+
   return (
     <main className="page" style={{ maxWidth: 760 }}>
-      <div className="page-head"><h1>Release calendar</h1></div>
-      {wish.length === 0 && <div className="empty"><p>Wishlisted games appear here by release date.</p></div>}
-      {[...months.entries()].map(([k, gs]) => (
-        <section key={k} className="cal-month"><h2>{monthName(k)}</h2>{gs.map(row)}</section>
+      <div className="page-head"><h1>Calendar</h1><span className="spacer" />{busy && <span className="muted small">Updating…</span>}</div>
+      {upcoming.length === 0 && recent.length === 0 && wish.length === 0 && (
+        <div className="empty"><p>Wishlisted games appear here by release date, and DLC and major updates for games you own.</p></div>
+      )}
+      {[...months.entries()].map(([k, es]) => (
+        <section key={k} className="cal-month"><h2>{monthName(k)}</h2>{es.map((e) => (e.event ? eventRow(e.event, e.game) : gameRow(e.game)))}</section>
       ))}
-      {tba.length > 0 && <section className="cal-month"><h2>Not dated yet</h2>{tba.map(row)}</section>}
-      {out.length > 0 && <section className="cal-month"><h2>Already out</h2>{out.map(row)}</section>}
+      {tba.length > 0 && <section className="cal-month"><h2>Not dated yet</h2>{tba.map(gameRow)}</section>}
+      {recent.length > 0 && <section className="cal-month"><h2>Recently (last 30 days)</h2>{recent.map((e) => eventRow(e, byId.get(e.gameId)!, true))}</section>}
+      {out.length > 0 && <section className="cal-month"><h2>Already out</h2>{out.map(gameRow)}</section>}
+      <p className="muted small">
+        DLC and updates come from Steam, for games on your Playing, Backlog and Completed lists that are on Steam{ownedSteam ? '' : ' (none yet)'}. Small patches are left out.
+      </p>
     </main>
   );
 }

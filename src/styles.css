@@ -813,14 +813,15 @@ details > summary::-webkit-details-marker { display: none; }
 .section-bar .home-link:active { background: #111; }
 .section-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .section-tabs::-webkit-scrollbar { display: none; }
-/* Tabs share the bar's width, so a section with only two (Magic) has no empty gap before Data. */
-.section-bar .section-tabs a:not(.home-link) { flex: 1 0 auto; justify-content: center; }
+/* Tabs, Data included, share the bar's width equally (no gap, all the same length);
+   a tab whose word is longer than its share keeps its full width. */
+.section-bar .section-tabs a:not(.home-link) { flex: 1 1 0; min-width: fit-content; justify-content: center; }
 .section-bar a:not(.home-link) {
   flex: none; padding: 8px 12px; min-height: 38px; display: inline-flex; align-items: center;
   border-radius: 999px; color: var(--text-dim); font-weight: 600; font-size: 0.92rem; white-space: nowrap;
 }
 .section-bar a.active:not(.home-link) { background: color-mix(in srgb, var(--accent) 14%, #000); color: var(--accent); }
-.section-bar .data-link { margin-left: auto; border: 1px solid var(--line); }
+.section-bar .data-link { box-shadow: inset 0 0 0 1px var(--line); }
 @media (max-width: 400px) { .section-bar a:not(.home-link) { padding: 8px 10px; font-size: 0.88rem; } }
 
 /* The hub's home: a banner with the app's logo and name, Data on the right. */
@@ -828,3 +829,11 @@ details > summary::-webkit-details-marker { display: none; }
 .hub-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .hub-banner h1 { font-size: 1.6rem; margin: 0; }
 .hub-banner .spacer { flex: 1; }
+
+/* Calendar: DLC and update entries */
+a.cal-row { color: inherit; }
+.cal-tag { display: inline-block; padding: 0 6px; margin-right: 4px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; vertical-align: 1px; }
+.cal-tag.dlc { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, #000); }
+.cal-tag.update { color: var(--maybe); background: color-mix(in srgb, var(--maybe) 14%, #000); }
+.cal-day.wide { width: 48px; font-size: 0.82rem; }
+.cal-tag.coming { color: var(--keep); background: color-mix(in srgb, var(--keep) 14%, #000); }
