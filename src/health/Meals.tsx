@@ -169,13 +169,13 @@ function AddMeal({ onOwn, onDish, full }: { onOwn: (name: string) => void; onDis
 export function HealthMeals() {
   const weeks = useCollection<MealWeek>('mealweeks');
   const [prefs, savePrefs, ready] = useDoc<MealPrefs>('mealprefs', PREF_DEFAULTS);
-  // A week dealt before ideas came one per cuisine (five ideas) is filled up once with one idea from every cuisine it lacks.
+  // A week dealt earlier (five ideas, or before cuisines were added) gets one idea from every cuisine it lacks, once per visit.
   const filled = useRef(false);
   useEffect(() => {
     if (!weeks || !ready || filled.current) return;
     const wk = thisWeek();
     const cur = weeks.find((w) => w.id === wk);
-    if (!cur || cur.locked || !cur.ids?.length || cur.ids.filter((id) => !!mealFor(id)).length * 2 >= CUISINE_KEYS.length) return;
+    if (!cur || cur.locked || !cur.ids?.length) return;
     filled.current = true;
     const valid = cur.ids.filter((id) => !!mealFor(id));
     const have = new Set(valid.filter((id) => id.startsWith('m.')).map((id) => id.split('.')[1]));
@@ -186,6 +186,7 @@ export function HealthMeals() {
       const id = pickIn(prefs, ck, [...avoid, ...added]);
       if (id) added.push(id);
     }
+    if (!added.length) return;
     const order = (id: string) => (id.startsWith('m.') ? CUISINE_KEYS.indexOf(id.split('.')[1]) : -1);
     const next = [...valid, ...added].sort((a, b) => order(a) - order(b));
     void put('mealweeks', { ...cur, ids: next });

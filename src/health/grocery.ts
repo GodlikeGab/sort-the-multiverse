@@ -187,7 +187,7 @@ const DESC = /^(minced|grated|chopped|sliced|diced|crushed|pounded|shredded|char
 const SKIP = /^((coarse|kosher|sea|flaky) )?salt$|^((cracked|freshly ground|ground) )?(black )?pepper$|^((coarse|kosher|sea) )?salt and .*pepper$|^(water|ice|hot water|cold water|warm water|pasta water)$|the plan.s|\bits (sauce|juice|liquid|brine)\b|\bto taste\b|^to loosen|^as needed/;
 const LEAD = /^(finely |roughly |thinly |freshly |coarsely )?(grated|minced|chopped|sliced|diced|crushed|fresh|ground|toasted|pounded|shredded|torn|small|medium|large|big)\s+/;
 
-const SPICES = /cumin|paprika|coriander|turmeric|cinnamon|cardamom|cloves? ground|ground cloves|garam masala|curry powder|chili powder|chil(i|e) flakes|red pepper flakes|cayenne|oregano|thyme|rosemary|sage|marjoram|sumac|za.?atar|allspice|nutmeg|fennel seed|mustard seed|five.spice|bay lea|saffron|garlic powder|onion powder|ginger powder|ground ginger|seasoning|berbere|ras el hanout|herbes|gochugaru|white pepper|sesame seeds|peppercorn|star anise|fenugreek|\bancho\b|guajillo|dried chil|dried lime|chipotle powder|sichuan|masala|^fennel$|poppy|sazón|advieh|steak spice|filé|old bay|cajun|jerk|baharat|shichimi|togarashi|aleppo|urfa|pul biber|dukkah|mitmita|achiote|annatto|curry leaves dried|kashmiri|amchur|asafoetida|nigella|caraway|celery salt|dill seed|smoked salt|msg/;
+const SPICES = /^cloves$|cumin|paprika|coriander|turmeric|cinnamon|cardamom|cloves? ground|ground cloves|garam masala|curry powder|chili powder|chil(i|e) flakes|red pepper flakes|cayenne|oregano|thyme|rosemary|sage|marjoram|sumac|za.?atar|allspice|nutmeg|fennel seed|mustard seed|five.spice|bay lea|saffron|garlic powder|onion powder|ginger powder|ground ginger|seasoning|berbere|ras el hanout|herbes|gochugaru|white pepper|sesame seeds|peppercorn|star anise|fenugreek|\bancho\b|guajillo|dried chil|dried lime|chipotle powder|sichuan|masala|^fennel$|poppy|sazón|advieh|steak spice|filé|old bay|cajun|jerk|baharat|shichimi|togarashi|aleppo|urfa|pul biber|dukkah|mitmita|achiote|annatto|curry leaves dried|kashmiri|amchur|asafoetida|nigella|caraway|celery salt|dill seed|smoked salt|msg/;
 const DAIRY = /yogurt|labneh|\bmilk\b|cream|\bbutter\b|cheese|feta|parmesan|pecorino|ricotta|mozzarella|\beggs?\b|egg whites?|egg yolks?|ghee|sour cream|buttermilk|paneer|cotija|queso|kefir|crème/;
 const NOT_DAIRY = /coconut|peanut|almond butter|cashew|nut butter|oat milk|soy milk|cocoa butter/;
 
@@ -261,7 +261,7 @@ function addSauceItem(list: List, raw: string, f: number, meal: number) {
   s = s.replace(/^of\s+/, '').replace(/^(jarred|store-bought)\s+/, '');
   const canned = /^canned\s+/.test(s); // "canned crushed tomatoes", "canned roasted green chiles": keep the words as they are
   if (canned) s = s.replace(/^canned\s+/, '');
-  else if (unit !== 'can') s = s.replace(LEAD, '').replace(LEAD, '');
+  else if (unit !== 'can') s = s.replace(/^ground ginger/, 'ginger powder').replace(LEAD, '').replace(LEAD, '');
   const words = s.split(/\s+/);
   const cut = canned ? -1 : words.findIndex((w, i) => i > 0 && (DESC.test(w) || (/^[a-z]{3,}ed$/.test(w) && !/^(seed|need|red)$/.test(w))));
   let name = (cut > 0 ? words.slice(0, cut) : words).join(' ').replace(/\s+(and|or)$/, '');
