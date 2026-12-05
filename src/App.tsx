@@ -3,10 +3,9 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from '
 import { api } from './api';
 import app from '../app.config.json';
 import { AddGame, GamesCalendar, GamesLibrary, GamesNews, GamesSetup } from './games/Games';
-import { HealthExercises } from './health/Exercises';
 import { HealthRoutine } from './health/Routine';
 import { HealthRun } from './health/Run';
-import { HealthProgress, HealthTrain, WorkoutPage } from './health/Train';
+import { HealthProgress, HealthTrain, PlanEditor, WorkoutPage } from './health/Train';
 import HubHome from './hub/HubHome';
 import { HubLogo, SectionLogo } from './hub/logos';
 import { SECTIONS, type Section } from './hub/sections';
@@ -91,7 +90,7 @@ export default function App() {
 
         <Route path="/health" element={<HealthTrain />} />
         <Route path="/health/workout/:id" element={<WorkoutPage />} />
-        <Route path="/health/exercises" element={<HealthExercises />} />
+        <Route path="/health/plan/:id" element={<PlanEditor />} />
         <Route path="/health/run" element={<HealthRun />} />
         <Route path="/health/routine" element={<HealthRoutine />} />
         <Route path="/health/progress" element={<HealthProgress />} />

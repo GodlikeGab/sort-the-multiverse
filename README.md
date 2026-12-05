@@ -264,21 +264,30 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
 
 ## Health
 
-- **Training phase** banner at the top of Health (also on the home tile); tap it to change it.
-- **Workouts**: your 4-day split is loaded on first use (Mon, Tue, Wed, Thu). Start a day,
-  log weight × reps per set; the workout is saved as you go, so it survives closing the app.
-- **Progression**, applied automatically from the last session on the same machine:
-  hypertrophy lifts (2 × 10, then a set to failure) go up after 12+ reps on the last set;
-  strength lifts (2 × 5, then a set to form failure) go up after 8+. The next weight adds the
-  exercise's weight step (2.5 lb by default, 5 lb for barbell and plate-loaded lifts; editable).
-  The squat pyramid and bench 225 for max reps are logged and charted only.
-- **Machine tags**: tag a set's setup (e.g. "Smith machine"); suggestions and charts keep
-  each tag separate.
-- **Exercises**: edit types, steps, tags, which workouts use them and which are charted. The
-  **Library** searches the open [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
-  (about 870 exercises with pictures). **New → Read a machine label** reads the name and base
-  weight from a photo, in the browser ([Tesseract.js](https://tesseract.projectnaptha.com/)); the
-  first time it downloads its reader, about 15 MB.
+- **Training phase** card at the top of Train: pick Hypertrophy, Strength, Endurance, Power or
+  Deload and its start date; it shows the week you are in (also on the home tile). New
+  exercises in a workout get the phase's sets × reps (3 × 10, 3 × 5, 3 × 15, 5 × 3, 2 × 8).
+- **My workouts**: your 4-day split is loaded on first use. Tap a workout to edit it, or
+  *New workout* to make your own: a name, an optional day, and exercises with target sets ×
+  reps and an optional starting weight (blank = suggested from your last session), in any
+  order. *Add exercise* searches your exercises and the open
+  [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (about 870 exercises with
+  pictures and steps), or makes your own; *read a machine label* fills the name and base weight
+  from a photo, in the browser ([Tesseract.js](https://tesseract.projectnaptha.com/); the first
+  time it downloads its reader, about 15 MB).
+- **Logging**: *Start* fills in the target sets at the suggested weight; log weight × reps per
+  set. The workout is saved as you go, so it survives closing the app.
+- **Exercise sheet** (tap an exercise anywhere): an alternating two-picture demonstration and
+  how-to steps (any exercise can take a picture from the library), your notes, and its stats:
+  progression % of the estimated one-rep max from the first to the latest session, the change
+  in top-set weight, best set, a chart and the last five sessions. Machine tags (e.g. "Smith
+  machine", tracked apart), progression type and weight step are set here too.
+- **Progression**, from the last session on the same machine: the last set goes to failure;
+  hypertrophy lifts go up when it reaches the target + 2 reps (12 for a target of 10),
+  strength lifts at target + 3 (8 for 5). The next weight adds the exercise's weight step.
+  Pyramid and max-reps lifts are logged and charted only.
+- **History**: every finished workout with its date, sets, pounds lifted and duration; tap one
+  to see or edit it.
 - **Progress**: a line chart per charted exercise of the best estimated one-rep max per
   session (Epley: weight × (1 + reps ÷ 30)); max-reps lifts chart the reps.
 - **Run**: one Start/Stop button with time, distance (mi and km) and pace. Each run gets a

@@ -20,17 +20,24 @@ export interface Exercise {
   baseWeight?: number; // a machine's starting weight
   libraryId?: string; // free-exercise-db entry
   image?: string | null;
+  /** Second picture of the movement (free-exercise-db has a start and an end position). */
+  image2?: string | null;
   description?: string;
+  /** All the library's instructions, step by step. */
+  instructions?: string[];
 }
 
-export interface Template { id: string; name: string; day: string; order: number; exerciseIds: string[] }
+/** One exercise in a workout plan: the target sets × reps, and a weight to start from (optional). */
+export interface PlanItem { exerciseId: string; sets: number; reps: number; weight?: number | null }
+export interface Template { id: string; name: string; day: string; order: number; exerciseIds: string[]; items?: PlanItem[] }
 export interface SetLog { weight: number | null; reps: number | null }
 export interface Entry { exerciseId: string; machine: string | null; sets: SetLog[] }
 export interface Workout { id: string; templateId: string | null; name: string; startedAt: string; finishedAt: string | null; entries: Entry[] }
 export interface Run { id: string; startedAt: string; durationS: number; distanceM: number; gaps: number }
 export interface Step { id: string; text: string; order: number }
 export interface FoodEntry { id: string; date: string; time: string; text: string }
-export interface HealthSettings { id: string; phase: string; seeded?: boolean; seededV?: number }
+export type PhaseKind = 'hypertrophy' | 'strength' | 'endurance' | 'power' | 'deload';
+export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number }
 
 export const RULES: Record<Kind, { label: string; plan: string; threshold?: number; reps?: number }> = {
   hypertrophy: { label: 'Hypertrophy', plan: '2 sets of 10, then a last set to failure. 12+ on the last set: go up next time.', threshold: 12, reps: 10 },
@@ -70,8 +77,14 @@ const SEED: { day: string; name: string; exercises: (Partial<Exercise> & { name:
   ] },
 ];
 
-/** Loads the split the first time the Health section opens. */
-export async function ensureSeeded() {
+/** Loads the split the first time the Health section opens (one shared run, so two screens opening at once cannot seed it twice). */
+let seeding: Promise<void> | null = null;
+export function ensureSeeded(): Promise<void> {
+  seeding ??= seed().catch((e) => { seeding = null; throw e; });
+  return seeding;
+}
+
+async function seed() {
   const s = await get<HealthSettings>('healthsettings', 'main');
   if (s?.seeded) return;
   const exercises: Exercise[] = [];
