@@ -813,6 +813,8 @@ details > summary::-webkit-details-marker { display: none; }
 .section-bar .home-link:active { background: #111; }
 .section-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .section-tabs::-webkit-scrollbar { display: none; }
+/* Tabs share the bar's width, so a section with only two (Magic) has no empty gap before Data. */
+.section-bar .section-tabs a:not(.home-link) { flex: 1 0 auto; justify-content: center; }
 .section-bar a:not(.home-link) {
   flex: none; padding: 8px 12px; min-height: 38px; display: inline-flex; align-items: center;
   border-radius: 999px; color: var(--text-dim); font-weight: 600; font-size: 0.92rem; white-space: nowrap;
