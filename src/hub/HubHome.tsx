@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Project } from '../api';
-import type { Game } from '../games/data';
+import { cachedEvents, type Game, type GameEvent } from '../games/data';
 import type { HealthSettings, Template } from '../health/data';
 import { currentPhase, phaseOf, phaseWeek } from '../health/plan';
+import { nextSet, type MtgSet } from '../magic/news';
 import { BackupLine } from '../pages/Home';
 import { canadaTv, myTv, schedule, SPORT_DEFAULTS, TEAMS, withTv, youGet, type Game as Match, type SportSettings, type Team } from '../sports/data';
 import { useCollection, useDoc } from './db';
@@ -54,6 +55,12 @@ export default function HubHome() {
   const health = useCollection<HealthSettings>('healthsettings');
   const templates = useCollection<Template>('templates');
   const { next: matches, last } = useMatches();
+  const [set, setSet] = useState<MtgSet | null>(null);
+  const [events, setEvents] = useState<GameEvent[]>([]);
+  useEffect(() => {
+    nextSet().then(setSet).catch(() => {});
+    cachedEvents().then(setEvents).catch(() => {});
+  }, []);
   const mine = myTv(useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0]);
   useEffect(() => { api.projects().then(setProjects).catch(() => setProjects([])); }, []);
 
@@ -116,10 +123,40 @@ export default function HubHome() {
   if (todayPlan) detail.health = <span className="tile-detail"><span className="tile-note">Today: {todayPlan.name}</span></span>;
   else if (nextPlan) detail.health = <span className="tile-detail"><span className="tile-note dim">Next: {nextPlan.day} · {nextPlan.t.name}</span></span>;
 
-  // Coming up: each team's next game, then the next dated wishlist release.
+  // Coming up: each team's next game, the next Magic set, and the next thing arriving in Games
+  // (a wishlist release, or a DLC or update of a game you own).
   const todayIso = new Date().toISOString().slice(0, 10);
-  const release = (games ?? []).filter((g) => g.list === 'wishlist' && g.released && g.released >= todayIso)
-    .sort((a, b) => a.released!.localeCompare(b.released!))[0];
+  const byId = new Map((games ?? []).map((g) => [g.id, g]));
+  const gameNext = [
+    ...(games ?? []).filter((g) => g.list === 'wishlist' && g.released && g.released >= todayIso)
+      .map((g) => ({ key: g.id, date: g.released!, title: g.title, label: 'Release', cover: g.cover, url: null as string | null })),
+    ...events.filter((e) => e.date >= todayIso)
+      .map((e) => ({ key: e.id, date: e.date, title: e.game, label: e.kind === 'dlc' ? 'DLC' : 'Update', cover: byId.get(e.gameId)?.cover ?? null, url: e.url })),
+  ].sort((a, b) => a.date.localeCompare(b.date))[0];
+  const fmtDate = (d: string) => fmtSoon(`${d}T12:00:00`, true);
+  const setRow = set && (
+    <Link to="/magic/news" className="coming-row">
+      {set.icon ? <img className="set-icon" src={set.icon} alt="" loading="lazy" /> : <span className="coming-blank" />}
+      <span className="coming-text">
+        <strong>{set.name}</strong>
+        <span>New set · {fmtDate(set.date)}</span>
+      </span>
+    </Link>
+  );
+  const gameRow = gameNext && (() => {
+    const body = (
+      <>
+        {gameNext.cover ? <img className="cover" src={gameNext.cover} alt="" loading="lazy" /> : <span className="coming-blank" />}
+        <span className="coming-text">
+          <strong>{gameNext.title}</strong>
+          <span>{gameNext.label} · {fmtDate(gameNext.date)}</span>
+        </span>
+      </>
+    );
+    return gameNext.url
+      ? <a key={gameNext.key} href={gameNext.url} target="_blank" rel="noreferrer" className="coming-row">{body}</a>
+      : <Link key={gameNext.key} to="/games/calendar" className="coming-row">{body}</Link>;
+  })();
   // The Sports tile shows the latest result (the next games are listed under Coming up).
   if (last) {
     const { team, g } = last;
@@ -168,7 +205,7 @@ export default function HubHome() {
         })}
       </div>
 
-      {(matches.length > 0 || release) && (
+      {(matches.length > 0 || set || gameNext) && (
         <section className="coming-up">
           <h2>Coming up</h2>
           <div className="coming-list">
@@ -185,15 +222,7 @@ export default function HubHome() {
                 </Link>
               );
             })}
-            {release && (
-              <Link to="/games/calendar" className="coming-row">
-                {release.cover ? <img className="cover" src={release.cover} alt="" loading="lazy" /> : <span className="coming-blank" />}
-                <span className="coming-text">
-                  <strong>{release.title}</strong>
-                  <span>Release · {new Date(`${release.released}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-                </span>
-              </Link>
-            )}
+            {set && gameNext && gameNext.date < set.date ? <>{gameRow}{setRow}</> : <>{setRow}{gameRow}</>}
           </div>
         </section>
       )}

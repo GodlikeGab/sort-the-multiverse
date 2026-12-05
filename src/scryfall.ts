@@ -34,7 +34,7 @@ function schedule<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-function getJson(url: string): Promise<any> {
+export function getJson(url: string): Promise<any> {
   return schedule(async () => {
     for (let attempt = 0; ; attempt++) {
       let res: Response;

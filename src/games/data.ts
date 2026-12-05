@@ -177,7 +177,7 @@ const DAYS = 45;
 const MINOR = /\b(patch(es)?|hotfix|hot-fix|bug ?fix(es)?|patch notes|maintenance|server status|known issues|guide|how to|tips|walkthrough|best (build|weapons?|settings)|deal|sale|discount|% off|cheapest|price drop|merch|figure|figuarts|replica|keycap|plush|statue|wallpaper|quiz|wordle)\b/i;
 const isMinor = (title: string) => MINOR.test(title);
 
-function parseRss(xml: string): { title: string; url: string; date: string; source: string }[] {
+export function parseRss(xml: string): { title: string; url: string; date: string; source: string }[] {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
   return [...doc.querySelectorAll('item')].map((it) => {
     const link = it.querySelector('link')?.textContent ?? '';

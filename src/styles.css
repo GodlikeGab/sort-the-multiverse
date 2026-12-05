@@ -955,3 +955,20 @@ a.cal-row { color: inherit; }
 /* ? in every section bar: the section's guide. A fixed round button after the tabs. */
 .section-bar a.help-link { flex: none; width: 34px; min-height: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); font-weight: 750; }
 .hub-banner .help-btn { width: 34px; padding: 0; justify-content: center; font-weight: 750; }
+
+/* Magic news */
+.set-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.set-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-icon { width: 30px; height: 30px; flex: none; object-fit: contain; filter: invert(1); opacity: 0.9; }
+span.set-icon { filter: none; border-radius: 50%; background: #111; }
+.set-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.set-text strong { line-height: 1.3; }
+.set-when { flex: none; font-size: 0.78rem; font-weight: 650; color: var(--accent); padding: 4px 9px; border-radius: 999px; background: rgba(0, 229, 255, 0.1); }
+.set-when.out { color: var(--text-dim); background: #111; }
+.ban-change { display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.ban-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 6px; margin-right: 4px; }
+.ban-tag.banned { color: var(--cut); background: rgba(255, 45, 85, 0.12); }
+.ban-tag.unbanned { color: var(--keep); background: rgba(57, 255, 20, 0.1); }
+.ban-names { margin: 0; line-height: 1.6; color: var(--text-dim); }
+.coming-row img.set-icon { width: 30px; height: 30px; }

@@ -96,6 +96,13 @@ export default function HelpPage() {
         <li><strong>Previews</strong> get their final text and image automatically once the set is out.</li>
       </ul>
 
+      <h2>News</h2>
+      <ul>
+        <li><strong>Commander bans and unbans.</strong> The ban list is read from Scryfall twice a day; each change it sees is listed with the date (banned in red, unbanned in green). Changes count from the first check on this phone; <em>Current ban list</em> shows the whole list.</li>
+        <li><strong>In the news.</strong> Headlines about Commander ban announcements from the last four months. Price stories are left out.</li>
+        <li><strong>Upcoming sets.</strong> Paper sets not out yet, soonest first, with their Commander decks, release date, cards revealed so far and a countdown; recent sets follow under <em>Just released</em>. Tap one to open it on Scryfall. The next expansion also shows under <em>Coming up</em> on the hub's home screen.</li>
+      </ul>
+
       <h2>Good to know</h2>
       <ul>
         <li><strong>Prices</strong> only appear in Pick printings, once every card has a printing. The search builder's price filter offers USD and EUR (Scryfall has no CAD).</li>

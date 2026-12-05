@@ -17,8 +17,9 @@ shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears) 
 to go back to the hub), the section's tabs, Data, and **?** for that section's guide. The hub's
 home screen has a banner with the app's name, today's date, Data and ? instead; each tile shows a live detail (Magic round
 progress and today's goal, covers of games being played, today's or the next workout, the latest
-result), and *Coming up* below lists each team's next game (with your TV channel) and the next
-wishlist release. Every guide ends with the same
+result), and *Coming up* below lists each team's next game (with your TV channel), the next
+Magic set, and the next thing arriving in Games: a wishlist release, or a DLC or update of a game
+you own, whichever comes first. Every guide ends with the same
 *Getting around* and *Your data and backups* parts.
 
 ## Sort the Multiverse (the Magic section)
@@ -183,6 +184,22 @@ marks them "not legal" until release day, the check accepts them.
 - The home screen and the project page show how many new cards are waiting.
 - **Project page → New cards → Check now** runs the check on demand and lists what was added.
 - Nothing can run while the app is closed, so cards appear the next time you open it.
+
+### News
+
+The **News** tab (next to Projects and Shuffle) has three parts:
+
+- **Commander bans and unbans.** The app reads the Commander ban list from Scryfall twice a
+  day and notes every change it sees (cards banned in red, unbanned in green, with the date it
+  noticed). Changes are noted from the first check on this phone onward; the full current list
+  is behind *Current ban list*.
+- **In the news.** Headlines about Commander ban announcements from the last four months
+  (Bing News); price stories are left out.
+- **Upcoming sets.** Every paper set announced on Scryfall, soonest first, with its type, the
+  Commander decks released alongside, the release date, how many cards are revealed so far and
+  a countdown; sets released in the last 45 days follow under *Just released*. Tap a set to see
+  its cards on Scryfall. The next expansion also appears under *Coming up* on the hub's home
+  screen.
 
 ## Your data and backups
 

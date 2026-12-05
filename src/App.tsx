@@ -12,6 +12,7 @@ import { HubLogo, SectionLogo } from './hub/logos';
 import { SECTIONS, type Section } from './hub/sections';
 import BackupPage from './pages/BackupPage';
 import HelpPage from './pages/HelpPage';
+import MagicNews from './pages/MagicNews';
 import { GamesHelp, HealthHelp, HubHelp, SportsHelp } from './pages/SectionHelp';
 import Home from './pages/Home';
 import NewProject from './pages/NewProject';
@@ -40,7 +41,7 @@ function TopShuffle() {
 
 /** Each section's own tabs, in its bar. */
 const SECTION_TABS: Record<string, [string, string][]> = {
-  magic: [['/magic', 'Projects'], ['/magic/shuffle', 'Shuffle']],
+  magic: [['/magic', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/news', 'News']],
   games: [['/games', 'Library'], ['/games/calendar', 'Calendar'], ['/games/news', 'News'], ['/games/setup', 'Setup']],
   health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/meals', 'Meals'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="/magic/bad" element={<Navigate to="/magic" replace />} />
         <Route path="/magic/help" element={<HelpPage />} />
         <Route path="/magic/shuffle" element={<TopShuffle />} />
+        <Route path="/magic/news" element={<MagicNews />} />
         <Route path="/magic/projects/:id" element={<ProjectPage />} />
         <Route path="/magic/projects/:id/swipe" element={<Swipe />} />
         <Route path="/magic/projects/:id/rounds/:n" element={<RoundPage />} />
