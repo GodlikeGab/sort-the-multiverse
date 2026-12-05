@@ -990,6 +990,16 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .meal-pickbar strong { color: var(--text); font-size: 1rem; }
 .meal-pickbar.some { border-style: solid; border-color: rgba(0, 229, 255, 0.45); }
 .meal-pickbar.some strong { color: var(--accent); }
+.chosen-list { list-style: none; margin: 0 0 10px; padding: 2px 0; }
+.chosen-list li { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 14px; min-height: 52px; }
+.chosen-list li + li { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.chosen-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.chosen-x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--text-dim); font-size: 1.4rem; cursor: pointer; }
+.meal-add-btn { margin-bottom: 4px; }
+.meal-add { margin-bottom: 4px; }
+.meal-match { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.meal-earlier { margin-top: 18px; }
+.meal-earlier summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 .grocery { margin-top: 8px; }
 .grocery-amounts { margin: 12px 0 4px; }
 .grocery-amounts summary { cursor: pointer; color: var(--text-dim); min-height: 32px; display: flex; align-items: center; gap: 6px; }

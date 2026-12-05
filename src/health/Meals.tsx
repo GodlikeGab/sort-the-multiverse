@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { put, useCollection, useDoc } from '../hub/db';
 import { GROCERY_DEFAULTS, groceryFor, SECTIONS } from './grocery';
 import { DEFAULT_PORTIONS, dishKey, HISTORY_WEEKS, mealFor, pick, PICKS, PREF_DEFAULTS, thisWeek, type Meal, type MealPrefs, type MealWeek } from './mealdata';
-import { MIX_STATS } from './mealmix';
+import { MIX_STATS, searchDishes } from './mealmix';
 import { recipeFor } from './mealrecipe';
 
 const N = 5;
@@ -56,7 +56,7 @@ function PortionsControl({ portions, onChange }: { portions: number; onChange: (
 }
 
 /** What to buy for the week's picked meals, with items to tick off in the store. */
-function GroceryList({ week, ids, prefs, savePrefs }: { week: MealWeek; ids: string[]; prefs: MealPrefs; savePrefs: (p: Partial<MealPrefs>) => void }) {
+function GroceryList({ week, ids, prefs, savePrefs, own }: { week: MealWeek; ids: string[]; prefs: MealPrefs; savePrefs: (p: Partial<MealPrefs>) => void; own: number }) {
   const portions = prefs.portions ?? DEFAULT_PORTIONS;
   const proteinG = prefs.proteinG ?? GROCERY_DEFAULTS.proteinG;
   const carbG = prefs.carbG ?? GROCERY_DEFAULTS.carbG;
@@ -70,7 +70,7 @@ function GroceryList({ week, ids, prefs, savePrefs }: { week: MealWeek; ids: str
     <section className="grocery">
       <h2 className="news-head">Grocery list</h2>
       <p className="small muted" style={{ marginTop: 0 }}>
-        For your {ids.length} meals, {portions} portions each ({portions / 2} meal{portions === 2 ? '' : 's'} for two of each). Amounts are rounded up to what you'd buy.
+        For the app's {ids.length} meal{ids.length === 1 ? '' : 's'}, {portions} portions each ({portions / 2} meal{portions === 2 ? '' : 's'} for two of each). Amounts are rounded up to what you'd buy.
       </p>
       <PortionsControl portions={portions} onChange={(n) => savePrefs({ portions: n })} />
       <details className="grocery-amounts">
@@ -112,12 +112,49 @@ function GroceryList({ week, ids, prefs, savePrefs }: { week: MealWeek; ids: str
         <span className="small muted">{done} of {items.length} in the cart</span>
         {done > 0 && <button className="btn ghost sm" onClick={() => void put('mealweeks', { ...week, got: [] })}>Uncheck all</button>}
       </div>
-      <p className="small faint">Salt, pepper, cooking oil and water aren't listed. Check the cupboard before buying spices and pantry items; the amount shown is what the three recipes use.</p>
+      <p className="small faint">Salt, pepper, cooking oil and water aren't listed. Check the cupboard before buying spices and pantry items; the amount shown is what the recipes use.{own > 0 && <> {own === 1 ? "Your own meal isn't" : "Your own meals aren't"} in the list: add what {own === 1 ? 'it needs' : 'they need'}.</>}</p>
     </section>
   );
 }
 
-/** Five meal ideas a week for a portioned plan; pick three, then shop from the grocery list. */
+/** "Our own meal" for the week, or an app dish found by name. */
+function AddMeal({ onOwn, onDish, full }: { onOwn: (name: string) => void; onDish: (id: string) => void; full: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const matches = useMemo(() => (text.trim().length >= 3 ? searchDishes(text) : []), [text]);
+  if (full) return null;
+  if (!open) return <button className="btn ghost sm meal-add-btn" onClick={() => setOpen(true)}>+ Our own meal</button>;
+  const done = () => { setText(''); setOpen(false); };
+  return (
+    <div className="panel stack meal-add" style={{ gap: 10 }}>
+      <label className="field">
+        <span className="label">Our own meal</span>
+        <input className="input" autoFocus value={text} placeholder="e.g. Mom's chili" onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) { onOwn(text.trim()); done(); } }} />
+      </label>
+      <div className="row">
+        <button className="btn primary sm" disabled={!text.trim()} onClick={() => { onOwn(text.trim()); done(); }}>Add it</button>
+        <button className="btn ghost sm" onClick={done}>Cancel</button>
+      </div>
+      {matches.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="small muted">Or one of the app's dishes, with its recipe:</span>
+          {matches.map((id) => {
+            const m = mealFor(id)!;
+            return (
+              <button key={id} type="button" className="meal-match" onClick={() => { onDish(id); done(); }}>
+                <span className="label">{m.cuisine}</span>
+                <span>{m.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Five meal ideas at a time for a portioned plan; pick three for the week (from any deal, favourites or your own), then shop from the grocery list. */
 export function HealthMeals() {
   const weeks = useCollection<MealWeek>('mealweeks');
   const [prefs, savePrefs, ready] = useDoc<MealPrefs>('mealprefs', PREF_DEFAULTS);
@@ -125,28 +162,38 @@ export function HealthMeals() {
   const week = thisWeek();
   const current = weeks.find((w) => w.id === week);
   const ids = (current?.ids ?? []).filter((id) => !!mealFor(id));
-  const picked = (current?.picked ?? []).filter((id) => ids.includes(id));
-  const locked = !!current?.locked && picked.length === PICKS;
+  const picked = (current?.picked ?? []).filter((id) => !!mealFor(id));
+  const own = current?.own ?? [];
+  const total = picked.length + own.length;
+  const locked = !!current?.locked && total === PICKS;
   const liked = new Set(prefs.liked);
-  const doc = (patch: Partial<MealWeek>): MealWeek => ({ ...(current ?? {}), id: week, week, ids, picked, ...patch });
+  const doc = (patch: Partial<MealWeek>): MealWeek => ({ ...(current ?? {}), id: week, week, ids, picked, own, ...patch });
+  const seenThisWeek = prefs.shown.find((s) => s.week === week)?.ids ?? [];
+  const earlier = seenThisWeek.filter((id) => !ids.includes(id) && !picked.includes(id) && !!mealFor(id)).reverse();
 
-  const saveWeek = (next: string[], p: Partial<MealPrefs> = {}, patch: Partial<MealWeek> = {}) => {
-    void put('mealweeks', doc({ ids: next, picked: picked.filter((x) => next.includes(x)), ...patch }));
-    const shown = [...prefs.shown.filter((s) => s.week !== week), { week, ids: next }].slice(-HISTORY_WEEKS);
+  const saveWeek = (next: string[], p: Partial<MealPrefs> = {}) => {
+    void put('mealweeks', doc({ ids: next }));
+    // Everything dealt this week is remembered: it shows under "Earlier ideas" and won't come back within a year.
+    const seen = [...new Set([...seenThisWeek, ...next])];
+    const shown = [...prefs.shown.filter((s) => s.week !== week), { week, ids: seen }].slice(-HISTORY_WEEKS);
     savePrefs({ ...p, shown });
   };
-  // New ideas keeps the meals already picked and deals fresh ones around them.
-  const deal = () => saveWeek(pick(prefs, N, picked, ids.filter((x) => !picked.includes(x))));
+  const deal = () => saveWeek(pick(prefs, N, [], [...ids, ...picked]));
   const swap = (id: string, p: Partial<MealPrefs> = {}) => {
     const others = ids.filter((x) => x !== id);
     const fresh = pick({ ...prefs, ...p }, ids.length, others, [id]).find((x) => !ids.includes(x));
     saveWeek(ids.map((x) => (x === id ? fresh ?? x : x)), p);
   };
-  const togglePick = (id: string) => {
-    const next = picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < PICKS ? [...picked, id] : picked;
-    void put('mealweeks', doc({ picked: next, locked: next.length === PICKS }));
-    if (next.length === PICKS) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  const setPicks = (nextPicked: string[], nextOwn: string[]) => {
+    const full = nextPicked.length + nextOwn.length === PICKS;
+    void put('mealweeks', doc({ picked: nextPicked, own: nextOwn, locked: full }));
+    if (full) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  const togglePick = (id: string) => {
+    if (picked.includes(id)) setPicks(picked.filter((x) => x !== id), own);
+    else if (total < PICKS) setPicks([...picked, id], own);
+  };
+  const pickProps = (id: string) => (locked ? {} : { picked: picked.includes(id), onPick: () => togglePick(id), pickFull: total >= PICKS });
   const toggleLike = (id: string) => savePrefs({ liked: liked.has(id) ? prefs.liked.filter((x) => x !== id) : [...prefs.liked, id] });
   const favourites = prefs.liked.map((id) => mealFor(id)).filter((x): x is Meal => !!x);
   const hiddenCount = new Set(prefs.hidden.map(dishKey)).size;
@@ -158,15 +205,11 @@ export function HealthMeals() {
       {!locked && (
         <p className="small muted" style={{ marginTop: 0 }}>
           Every idea is put together fresh: a protein and a carb to weigh to your plan's amounts, a sauce, a fat source and vegetables, all from one cuisine.
-          Five ideas a week from different cuisines, and no dish repeated within a year. Pick {PICKS} for the week: once you have {PICKS}, they lock in and the grocery list appears.
+          Deal as many sets of five as you like and pick {PICKS} for the week from any of them, from Favourites, or add your own. With {PICKS}, they lock in and the grocery list appears.
         </p>
       )}
 
-      {ids.length === 0 ? (
-        <div className="meal-empty">
-          <button className="btn primary meal-deal" onClick={deal}>Get this week's {N} ideas</button>
-        </div>
-      ) : locked ? (
+      {locked ? (
         <>
           <div className="row" style={{ justifyContent: 'space-between', margin: '6px 0 10px' }}>
             <span className="label">This week's meals · from {weekLabel}</span>
@@ -174,35 +217,79 @@ export function HealthMeals() {
           </div>
           <div className="stack" style={{ gap: 10 }}>
             {picked.map((id) => <MealCard key={id} meal={mealFor(id)!} liked={liked.has(id)} onLike={() => toggleLike(id)} />)}
+            {own.map((name, i) => (
+              <div key={i} className="panel meal-card">
+                <span className="meal-title"><span className="label">Our own</span><strong className="meal-name">{name}</strong></span>
+              </div>
+            ))}
           </div>
-          <GroceryList week={doc({})} ids={picked} prefs={prefs} savePrefs={savePrefs} />
+          {picked.length > 0
+            ? <GroceryList week={doc({})} ids={picked} prefs={prefs} savePrefs={savePrefs} own={own.length} />
+            : <p className="small muted" style={{ marginTop: 16 }}>All three are your own meals this week, so there's no grocery list from the app.</p>}
         </>
       ) : (
         <>
-          <div className="row" style={{ justifyContent: 'space-between', margin: '6px 0 10px' }}>
-            <span className="label">Week from {weekLabel}</span>
-            <button className="btn sm" onClick={deal}>New ideas</button>
-          </div>
-          <div className={`meal-pickbar ${picked.length ? 'some' : ''}`}>
-            Pick {PICKS} for the week
-            {picked.length === PICKS
+          <div className={`meal-pickbar ${total ? 'some' : ''}`}>
+            <span>Your {PICKS} for the week</span>
+            {total === PICKS
               ? <button className="btn primary sm" onClick={() => void put('mealweeks', doc({ locked: true }))}>Done</button>
-              : <strong>{picked.length}/{PICKS}</strong>}
+              : <strong>{total}/{PICKS}</strong>}
           </div>
-          <div className="stack" style={{ gap: 10 }}>
-            {ids.map((id) => (
-              <MealCard key={id} meal={mealFor(id)!} liked={liked.has(id)} onLike={() => toggleLike(id)} onSwap={() => swap(id)}
-                onHide={() => swap(id, { hidden: [...prefs.hidden, id], liked: prefs.liked.filter((x) => x !== id) })}
-                picked={picked.includes(id)} onPick={() => togglePick(id)} pickFull={picked.length >= PICKS} />
-            ))}
-          </div>
+          {total > 0 && (
+            <ul className="panel chosen-list">
+              {picked.map((id) => {
+                const m = mealFor(id)!;
+                return (
+                  <li key={id}>
+                    <span className="chosen-name"><span className="label">{m.cuisine}</span>{m.name}</span>
+                    <Link className="btn ghost sm" to={`/health/recipe/${encodeURIComponent(id)}`}>Recipe</Link>
+                    <button className="chosen-x" aria-label={`Remove ${m.name}`} onClick={() => togglePick(id)}>×</button>
+                  </li>
+                );
+              })}
+              {own.map((name, i) => (
+                <li key={`own${i}`}>
+                  <span className="chosen-name"><span className="label">Our own</span>{name}</span>
+                  <button className="chosen-x" aria-label={`Remove ${name}`} onClick={() => setPicks(picked, own.filter((_, j) => j !== i))}>×</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <AddMeal full={total >= PICKS} onOwn={(name) => setPicks(picked, [...own, name])} onDish={(id) => setPicks([...picked, id], own)} />
+
+          {ids.length === 0 ? (
+            <div className="meal-empty">
+              <button className="btn primary meal-deal" onClick={deal}>Get {N} ideas</button>
+            </div>
+          ) : (
+            <>
+              <div className="row" style={{ justifyContent: 'space-between', margin: '18px 0 10px' }}>
+                <span className="label">Ideas · week from {weekLabel}</span>
+                <button className="btn sm" onClick={deal}>New ideas</button>
+              </div>
+              <div className="stack" style={{ gap: 10 }}>
+                {ids.map((id) => (
+                  <MealCard key={id} meal={mealFor(id)!} liked={liked.has(id)} onLike={() => toggleLike(id)} onSwap={() => swap(id)}
+                    onHide={() => swap(id, { hidden: [...prefs.hidden, id], liked: prefs.liked.filter((x) => x !== id) })} {...pickProps(id)} />
+                ))}
+              </div>
+              {earlier.length > 0 && (
+                <details className="meal-earlier">
+                  <summary className="label">Earlier ideas this week ({earlier.length}) ▾</summary>
+                  <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+                    {earlier.map((id) => <MealCard key={id} meal={mealFor(id)!} liked={liked.has(id)} onLike={() => toggleLike(id)} {...pickProps(id)} />)}
+                  </div>
+                </details>
+              )}
+            </>
+          )}
         </>
       )}
 
       <h2 style={{ margin: '24px 0 8px' }}>Favourites</h2>
       {favourites.length === 0 && <p className="muted small">Tap ♡ on an idea you liked to keep it here.</p>}
       <div className="stack" style={{ gap: 10 }}>
-        {favourites.map((meal) => <MealCard key={meal.id} meal={meal} liked onLike={() => toggleLike(meal.id)} />)}
+        {favourites.map((meal) => <MealCard key={meal.id} meal={meal} liked onLike={() => toggleLike(meal.id)} {...pickProps(meal.id)} />)}
       </div>
 
       <p className="small muted" style={{ marginTop: 20 }}>

@@ -642,6 +642,19 @@ const choose = (n: number, k: number) => { let r = 1; for (let i = 0; i < k; i++
 
 /** How big the combiner is: cuisines, distinct dishes (cuisine + format + protein + sauce),
     and full combinations once fat sources and vegetable mixes are counted. */
+let dishIndex: { name: string; hay: string; c: Cuisine; f: string; p: string; s: string }[] | null = null;
+/** Dishes whose name (or cuisine) contains every word of the query; each gets a fresh fat and vegetable mix. */
+export function searchDishes(q: string, limit = 10): string[] {
+  const words = q.toLowerCase().split(/[\s,]+/).filter((w) => w.length > 1);
+  if (!words.length) return [];
+  dishIndex ??= CUISINES.flatMap((c) => c.formats.flatMap((f) => c.proteins.flatMap((p) => c.sauces.map((s) => {
+    const name = cap(f.title.replace('{s}', s.adj).replace('{p}', PROTEINS[p].name).replace(/\beggs (omelette|frittata)/, '$1'));
+    return { name, hay: `${name} ${c.label} ${f.carb}`.toLowerCase(), c, f: f.k, p, s: s.k };
+  }))));
+  return dishIndex.filter((d) => words.every((w) => d.hay.includes(w))).slice(0, limit)
+    .map((d) => ['m', d.c.k, d.f, d.p, d.s, any(d.c.fats), 1 + Math.floor(Math.random() * 99999)].join('.'));
+}
+
 export const MIX_STATS = {
   cuisines: CUISINES.length,
   dishes: CUISINES.reduce((n, c) => n + c.formats.length * c.proteins.length * c.sauces.length, 0),

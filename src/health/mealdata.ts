@@ -110,6 +110,8 @@ export interface MealWeek {
   id: string; week: string; ids: string[]; // week = the Saturday it starts (Sunday for weeks saved before December 2026)
   /** The meals chosen for the week (up to PICKS); locked once complete. */
   picked?: string[]; locked?: boolean;
+  /** Meals of your own counted among the week's picks (names only; not in the grocery list). */
+  own?: string[];
   /** Grocery items checked off (GroceryItem keys). */
   got?: string[];
 }
