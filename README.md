@@ -293,12 +293,21 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   snapshots first. An exercise with no sessions can be deleted from its sheet.
 - **Progress**: a line chart per charted exercise of the best estimated one-rep max per
   session (Epley: weight × (1 + reps ÷ 30)); max-reps lifts chart the reps.
-- **Run**: one Start/Stop button with time, distance (mi and km) and pace. Each run gets a
-  5K-equivalent time (Riegel's formula) so runs of any length compare, charted over time.
+- **Run**: a **run goal** card (20, 30, 45 or 60 minutes; 30 by default) with your best distance
+  in that time. One Start/Stop button with time, distance (mi and km) and pace; while running, a
+  bar fills toward the goal time with "on pace for … mi" against your best, and the phone beeps
+  at the goal time (keep going or stop). **Progress**: best distance in the goal time, its change
+  from the first to the latest run, miles this week and last week, totals, and a chart of
+  distance in the goal time, distance, pace or 5K-equivalent time (Riegel's formula).
+  **History**: tap a run for time, pace, distance in the goal time, 5K equivalent, mile splits
+  and notes, or to delete it; *Add a run* types one in by hand (treadmill). GPS runs keep their
+  distance at every full minute, so the goal-time distance and splits are exact; older and
+  hand-added runs close to the goal time are scaled to it (shown with ≈).
   Limitation: phones pause web apps, and their GPS, when the screen locks or another app is
   in front. The app keeps the screen awake while running, the time always comes from the
   clock, a pause is bridged in a straight line (shorter than a winding route), and the run is
-  saved every few seconds so reopening the app resumes it.
+  saved every few seconds so reopening the app resumes it. iPhones do not vibrate for web
+  apps, so the goal-time signal is a beep (and the bar turns green).
 - **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
   changes the steps. An optional food log keeps what you ate, by day, without targets.
 

@@ -33,7 +33,7 @@ export interface Template { id: string; name: string; day: string; order: number
 export interface SetLog { weight: number | null; reps: number | null }
 export interface Entry { exerciseId: string; machine: string | null; sets: SetLog[] }
 export interface Workout { id: string; templateId: string | null; name: string; startedAt: string; finishedAt: string | null; entries: Entry[] }
-export interface Run { id: string; startedAt: string; durationS: number; distanceM: number; gaps: number }
+export interface Run { id: string; startedAt: string; durationS: number; distanceM: number; gaps: number; trace?: number[]; note?: string; manual?: boolean }
 export interface Step { id: string; text: string; order: number }
 export interface FoodEntry { id: string; date: string; time: string; text: string }
 export type PhaseKind = 'hypertrophy' | 'strength' | 'endurance' | 'power' | 'deload';
