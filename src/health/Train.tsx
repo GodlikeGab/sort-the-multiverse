@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Modal } from '../components/CardModal';
 import { useDebounced } from '../hooks';
-import { put, remove, uid, useCollection, useDoc } from '../hub/db';
+import { list, put, remove, uid, useCollection, useDoc } from '../hub/db';
 import { LineChart } from '../hub/LineChart';
+import { preserveCurrent } from '../autosave';
 import { NewExercise } from './Exercises';
 import {
   done, ensureSeeded, RULES, history, libImage, library, localDate, sessionMetric,
@@ -141,14 +142,42 @@ export function HealthTrain() {
         })}
       </div>
       {!showAll && past.length > 10 && <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setShowAll(true)}>Show all {past.length}</button>}
+
+      <StartOver workouts={workouts} templates={templates} exercises={exercises} />
     </main>
+  );
+}
+
+/**
+ * Deletes every workout plan and every exercise, to build workouts from scratch.
+ * Exercises with logged sessions stay, so history and stats are kept; a safety
+ * snapshot is taken first, so Data can bring everything back.
+ */
+function StartOver({ workouts, templates, exercises }: { workouts: Workout[]; templates: Template[]; exercises: Exercise[] }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const used = new Set(workouts.flatMap((w) => w.entries.map((e) => e.exerciseId)));
+  const gone = exercises.filter((e) => !used.has(e.id));
+  if (!templates.length && !gone.length) return msg ? <p className="small muted" style={{ marginTop: 24 }}>{msg}</p> : null;
+  return (
+    <div style={{ marginTop: 28 }}>
+      <button className="btn danger sm" onClick={() => {
+        const kept = exercises.length - gone.length;
+        if (!confirm(`Delete all ${templates.length} workouts and ${gone.length} exercises?${kept ? ` ${kept} exercise${kept === 1 ? '' : 's'} with logged sessions stay, so your history is kept.` : ''} A copy is kept under Data → snapshots.`)) return;
+        void (async () => {
+          await preserveCurrent();
+          for (const x of templates) await remove('templates', x.id);
+          for (const x of gone) await remove('exercises', x.id);
+          setMsg('Deleted. Tap New workout to build your own.');
+        })();
+      }}>Start over: delete all workouts and exercises</button>
+    </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 // Exercise sheet: picture, notes, stats
 
-function ExerciseSheet({ ex, workouts, onClose }: { ex: Exercise; workouts: Workout[]; onClose: () => void }) {
+function ExerciseSheet({ ex, workouts, onClose, onDeleted }: { ex: Exercise; workouts: Workout[]; onClose: () => void; onDeleted?: (id: string) => void }) {
   const [note, setNote] = useState(ex.note ?? '');
   const [steps, setSteps] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -229,6 +258,20 @@ function ExerciseSheet({ ex, workouts, onClose }: { ex: Exercise; workouts: Work
               {[1, 2.5, 5, 10].map((v) => <button key={v} type="button" className={`chip ${ex.increment === v ? 'on' : ''}`} onClick={() => void put('exercises', { ...ex, increment: v })}>+{v} lb</button>)}
             </div>
           </div>
+        )}
+        {st.sessions === 0 && (
+          <button className="btn danger sm" style={{ alignSelf: 'flex-start' }} onClick={() => {
+            if (!confirm(`Delete ${ex.name}? It is also taken out of every workout.`)) return;
+            void (async () => {
+              for (const x of await list<Template>('templates')) {
+                if (!x.exerciseIds.includes(ex.id) && !x.items?.some((i) => i.exerciseId === ex.id)) continue;
+                await put('templates', { ...x, exerciseIds: x.exerciseIds.filter((id) => id !== ex.id), items: x.items?.filter((i) => i.exerciseId !== ex.id) });
+              }
+              await remove('exercises', ex.id);
+              onDeleted?.(ex.id);
+              onClose();
+            })();
+          }}>Delete exercise</button>
         )}
         <button className="btn primary" onClick={() => { saveNote(); onClose(); }}>Done</button>
       </div>
@@ -413,7 +456,7 @@ export function PlanEditor() {
           update({ items: [...items, { exerciseId: ex.id, sets: phase.sets, reps: phase.reps }] });
         }} />
       )}
-      {sheet && <ExerciseSheet ex={exercises.find((e) => e.id === sheet.id) ?? sheet} workouts={workouts} onClose={() => setSheet(null)} />}
+      {sheet && <ExerciseSheet ex={exercises.find((e) => e.id === sheet.id) ?? sheet} workouts={workouts} onClose={() => setSheet(null)} onDeleted={(id) => update({ items: items.filter((i) => i.exerciseId !== id) })} />}
     </main>
   );
 }

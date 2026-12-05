@@ -288,6 +288,9 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   Pyramid and max-reps lifts are logged and charted only.
 - **History**: every finished workout with its date, sets, pounds lifted and duration; tap one
   to see or edit it.
+- **Start over** (bottom of Train) deletes every workout and exercise to build your own from
+  scratch; exercises with logged sessions stay so history is kept, and a copy goes to Data's
+  snapshots first. An exercise with no sessions can be deleted from its sheet.
 - **Progress**: a line chart per charted exercise of the best estimated one-rep max per
   session (Epley: weight × (1 + reps ÷ 30)); max-reps lifts chart the reps.
 - **Run**: one Start/Stop button with time, distance (mi and km) and pace. Each run gets a
