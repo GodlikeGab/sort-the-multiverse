@@ -3,7 +3,7 @@ import { Modal } from '../components/CardModal';
 import { get, put, remove, uid, useCollection, useDoc } from '../hub/db';
 import { LineChart } from '../hub/LineChart';
 import { clock, localDate, MIN_SCORE_M, pace, riegel5k, type Run } from './data';
-import { chartPoints, distAt, fmtMi, manualRun, miles, RUN_DEFAULTS, runStats, splits, TARGETS, type ChartKind, type RunSettings } from './runs';
+import { chartPoints, distAt, fmtMi, manualRun, miles, RUN_DEFAULTS, runStats, splits, TARGETS, type ChartKind, type RunSettings, type RunStats } from './runs';
 
 /**
  * GPS run tracking. Web apps cannot track in the background: when the screen
@@ -186,7 +186,6 @@ export function HealthRun() {
   const [last, setLast] = useState<Run | null>(null);
   const [open, setOpen] = useState<Run | null>(null);
   const [adding, setAdding] = useState(false);
-  const [chart, setChart] = useState<ChartKind>('goal');
   const [showAll, setShowAll] = useState(false);
   useEffect(() => { void resumeRun(); }, []);
   useEffect(() => {
@@ -206,14 +205,6 @@ export function HealthRun() {
   const projected = a && elapsed >= 60 && elapsed < goalS ? (a.distanceM / elapsed) * goalS : null;
   const atGoal = a?.reached ? (a.trace?.[Math.round(goalS / 60) - 1] ?? a.distanceM) : null;
 
-  const charts: { v: ChartKind; label: string; title: string; format: (y: number) => string; invert?: boolean }[] = [
-    { v: 'goal', label: `${target} min`, title: `Distance in ${target} minutes`, format: (y) => `${y.toFixed(2)} mi` },
-    { v: 'distance', label: 'Distance', title: 'Distance per run', format: (y) => `${y.toFixed(2)} mi` },
-    { v: 'pace', label: 'Pace', title: 'Average pace per mile (higher is faster)', format: (y) => `${clock(y)}/mi`, invert: true },
-    { v: 'fivek', label: '5K eq.', title: '5K-equivalent time (Riegel), so any distance compares', format: (y) => clock(y), invert: true },
-  ];
-  const c = charts.find((x) => x.v === chart)!;
-  const pts = chartPoints(all, chart, target);
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
@@ -265,26 +256,7 @@ export function HealthRun() {
         If that happens, the time stays right and the distance is bridged in a straight line.
       </p>
 
-      {all.length > 0 && (
-        <>
-          <h2 style={{ margin: '20px 0 8px' }}>Progress</h2>
-          <div className="stat-tiles">
-            <div className="stat-tile"><span className="big">{st.best ? miles(st.best.m).toFixed(2) : '–'}</span><span className="cap">best mi in {target} min</span></div>
-            <div className="stat-tile"><span className={`big ${st.change != null && st.change > 0 ? 'up' : ''}`}>{pct(st.change)}</span><span className="cap">{target} min distance, first → latest</span></div>
-            <div className="stat-tile"><span className="big">{miles(st.thisWeek).toFixed(1)}</span><span className="cap">mi this week · last week {miles(st.lastWeek).toFixed(1)}</span></div>
-            <div className="stat-tile"><span className="big">{miles(st.total).toFixed(1)}</span><span className="cap">mi in {st.count} run{st.count === 1 ? '' : 's'}</span></div>
-          </div>
-          <section className="panel stack" style={{ marginTop: 12 }}>
-            <div className="row">
-              {charts.map((x) => <button key={x.v} type="button" className={`chip ${chart === x.v ? 'on' : ''}`} onClick={() => setChart(x.v)}>{x.label}</button>)}
-            </div>
-            <span className="small muted">{c.title}</span>
-            {pts.length >= 2
-              ? <LineChart points={pts} format={c.format} invert={c.invert} ariaLabel={`${c.title}: ${pts.map((q) => c.format(q.y)).join(', ')}`} />
-              : <p className="muted small" style={{ margin: 0 }}>{chart === 'goal' ? `The chart starts after two runs of about ${target} minutes or more.` : 'The chart starts after two runs.'}</p>}
-          </section>
-        </>
-      )}
+      <RunProgress runs={all} target={target} st={st} />
 
       <div className="row" style={{ justifyContent: 'space-between', margin: '22px 0 8px' }}>
         <h2 style={{ margin: 0 }}>History</h2>
@@ -309,6 +281,40 @@ export function HealthRun() {
       {open && <RunSheet run={all.find((r) => r.id === open.id) ?? open} target={target} best={st.best?.m ?? null} onClose={() => setOpen(null)} />}
       {adding && <AddRun target={target} onClose={() => setAdding(false)} />}
     </main>
+  );
+}
+
+/** Run progress: best distance in the goal time, its change, weekly and total miles, and a chart. Also shown on the Progress tab. */
+export function RunProgress({ runs, target, st, heading = 'Progress' }: { runs: Run[]; target: number; st: RunStats; heading?: string }) {
+  const [chart, setChart] = useState<ChartKind>('goal');
+  const charts: { v: ChartKind; label: string; title: string; format: (y: number) => string; invert?: boolean }[] = [
+    { v: 'goal', label: `${target} min`, title: `Distance in ${target} minutes`, format: (y) => `${y.toFixed(2)} mi` },
+    { v: 'distance', label: 'Distance', title: 'Distance per run', format: (y) => `${y.toFixed(2)} mi` },
+    { v: 'pace', label: 'Pace', title: 'Average pace per mile (higher is faster)', format: (y) => `${clock(y)}/mi`, invert: true },
+    { v: 'fivek', label: '5K eq.', title: '5K-equivalent time (Riegel), so any distance compares', format: (y) => clock(y), invert: true },
+  ];
+  const c = charts.find((x) => x.v === chart)!;
+  const pts = chartPoints(runs, chart, target);
+  return (
+    <>
+      <h2 style={{ margin: '20px 0 8px' }}>{heading}</h2>
+      {runs.length === 0 && <p className="muted small" style={{ margin: 0 }}>Your best distance in {target} minutes, weekly miles and charts appear after your first run.</p>}
+      {runs.length > 0 && <div className="stat-tiles">
+        <div className="stat-tile"><span className="big">{st.best ? miles(st.best.m).toFixed(2) : '–'}</span><span className="cap">best mi in {target} min</span></div>
+        <div className="stat-tile"><span className={`big ${st.change != null && st.change > 0 ? 'up' : ''}`}>{pct(st.change)}</span><span className="cap">{target} min distance, first → latest</span></div>
+        <div className="stat-tile"><span className="big">{miles(st.thisWeek).toFixed(1)}</span><span className="cap">mi this week · last week {miles(st.lastWeek).toFixed(1)}</span></div>
+        <div className="stat-tile"><span className="big">{miles(st.total).toFixed(1)}</span><span className="cap">mi in {st.count} run{st.count === 1 ? '' : 's'}</span></div>
+      </div>}
+      {runs.length > 0 && <section className="panel stack" style={{ marginTop: 12 }}>
+        <div className="row">
+          {charts.map((x) => <button key={x.v} type="button" className={`chip ${chart === x.v ? 'on' : ''}`} onClick={() => setChart(x.v)}>{x.label}</button>)}
+        </div>
+        <span className="small muted">{c.title}</span>
+        {pts.length >= 2
+          ? <LineChart points={pts} format={c.format} invert={c.invert} ariaLabel={`${c.title}: ${pts.map((q) => c.format(q.y)).join(', ')}`} />
+          : <p className="muted small" style={{ margin: 0 }}>{chart === 'goal' ? `The chart starts after two runs of about ${target} minutes or more.` : 'The chart starts after two runs.'}</p>}
+      </section>}
+    </>
   );
 }
 

@@ -6,9 +6,11 @@ import { list, put, remove, uid, useCollection, useDoc } from '../hub/db';
 import { LineChart } from '../hub/LineChart';
 import { preserveCurrent } from '../autosave';
 import { NewExercise } from './Exercises';
+import { RunProgress } from './Run';
+import { RUN_DEFAULTS, runStats, type RunSettings } from './runs';
 import {
   done, ensureSeeded, RULES, history, libImage, library, localDate, sessionMetric,
-  type Entry, type Exercise, type HealthSettings, type LibEntry, type PhaseKind, type PlanItem, type Template, type Workout,
+  type Entry, type Exercise, type Run, type HealthSettings, type LibEntry, type PhaseKind, type PlanItem, type Template, type Workout,
 } from './data';
 import { currentPhase, duration, nextFor, phaseLine, phaseOf, phaseWeek, PHASES, planItems, ruleText, setsFor, statsFor, targetText } from './plan';
 
@@ -593,6 +595,9 @@ export function HealthProgress() {
   const workouts = useCollection<Workout>('workouts');
   const [machine, setMachine] = useState<Record<string, string | null>>({});
   const [sheet, setSheet] = useState<Exercise | null>(null);
+  const runs = useCollection<Run>('runs');
+  const [runSettings] = useDoc<RunSettings>('runsettings', RUN_DEFAULTS);
+  const runSt = useMemo(() => runStats(runs ?? [], runSettings.targetMin), [runs, runSettings.targetMin]);
   const logged = (ex: Exercise) => (workouts ?? []).some((w) => w.finishedAt && w.entries.some((e) => e.exerciseId === ex.id && e.sets.some(done)));
   const charted = useMemo(() => (exercises ?? []).filter((e) => e.chart).sort((a, b) => a.name.localeCompare(b.name)), [exercises]);
   if (!exercises || !workouts) return <main className="page"><div className="spinner" /></main>;
@@ -600,6 +605,10 @@ export function HealthProgress() {
   return (
     <main className="page" style={{ maxWidth: 760 }}>
       <div className="page-head"><h1>Progress</h1></div>
+      <RunProgress runs={runs ?? []} target={runSettings.targetMin} st={runSt} heading="Running" />
+      <p className="small" style={{ margin: '8px 0 0' }}><Link to="/health/run">Run history and run goal ›</Link></p>
+
+      <h2 style={{ margin: '24px 0 8px' }}>Lifting</h2>
       <p className="small muted" style={{ marginTop: 0 }}>
         One number per session: the best estimated one-rep max (weight × (1 + reps ÷ 30)), so sets logged any way compare. Max-reps lifts chart the reps.
       </p>

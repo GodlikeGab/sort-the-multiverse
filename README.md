@@ -291,8 +291,10 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
 - **Start over** (bottom of Train) deletes every workout and exercise to build your own from
   scratch; exercises with logged sessions stay so history is kept, and a copy goes to Data's
   snapshots first. An exercise with no sessions can be deleted from its sheet.
-- **Progress**: a line chart per charted exercise of the best estimated one-rep max per
-  session (Epley: weight × (1 + reps ÷ 30)); max-reps lifts chart the reps.
+- **Progress** tab: *Running* (the same run progress as the Run tab: best distance in the goal
+  time, its change, weekly and total miles, chart) and *Lifting*, a line chart per charted
+  exercise of the best estimated one-rep max per session (Epley: weight × (1 + reps ÷ 30));
+  max-reps lifts chart the reps.
 - **Run**: a **run goal** card (20, 30, 45 or 60 minutes; 30 by default) with your best distance
   in that time. One Start/Stop button with time, distance (mi and km) and pace; while running, a
   bar fills toward the goal time with "on pace for … mi" against your best, and the phone beeps
