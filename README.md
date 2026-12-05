@@ -333,30 +333,33 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   clock, a pause is bridged in a straight line (shorter than a winding route), and the run is
   saved every few seconds so reopening the app resumes it. iPhones do not vibrate for web
   apps, so the goal-time signal is a beep (and the bar turns green).
-- **Meals**: five meal ideas a week for a portioned diet plan, each combined fresh from an
-  ingredient list within one of 27 cuisines: a protein and a carb to weigh to the plan's amounts
+- **Meals**: one meal idea per cuisine each week for a portioned diet plan (36 cuisines, so 36
+  ideas to choose from without refreshing), each combined fresh from an ingredient list within its cuisine: a protein and a carb to weigh to the plan's amounts
   (the carb comes with the dish format: tacos, risotto, pide, poke bowl…), a sauce or seasoning,
   a fat source and three or four vegetables, such as "Chermoula lamb with pearl couscous" with
-  almonds and carrots, zucchini, fennel. About 20,500 dishes and over 190 million combinations;
-  no amounts or nutrition numbers. *Get this week's 5 ideas* picks different cuisines, proteins
-  and carbs and no dish shown in the last year. On
-  each idea: *Swap* (another cuisine), ♡ to keep it under Favourites, *Not for us* to never see
+  almonds and carrots, zucchini, fennel. About 24,200 dishes and over 215 million combinations;
+  no amounts or nutrition numbers. *Get this week's ideas* deals one idea from every cuisine
+  (Mexican to Sri Lankan, German, British and Irish, Eastern European, Nordic, Taiwanese,
+  Argentinian, Colombian and Venezuelan, West African among them), never a dish shown in the last
+  year; ideas are shown compact (*More* opens the details). On
+  each idea: *Swap* (another dish of the same cuisine), ♡ to keep it under Favourites, *Not for us* to never see
   that dish again (undo at the bottom), and *Recipe*, which opens the recipe in the app: 6 portions
   by default (each meal eaten three times by two people; *Portions* switches between 2, 4, 6 and 8
   and scales the sauce amounts), with an ingredient list (protein, carbs, fat, vegetables, sauce) and numbered steps for the marinade
   or seasoning, the carb, the sauce, the vegetables, the protein (method, time and safe
   temperature), putting it together and the fat, storage when there are leftovers, and an estimated total time.
   **Pick 3 for the week**: a *Pick* button on each idea and favourite; picks are listed at the top
-  and stay through any number of *New ideas* (every set dealt this week stays under *Earlier ideas
-  this week*). *+ Our own meal* counts a meal of your own among the three, or finds one of the
-  app's dishes by name (with its recipe). With three they lock in, and the tab shows just those three and a **grocery list** for
-  them at the chosen portions: protein and carbs from a per-portion weight (150 g raw protein and
+  and stay through any number of *New ideas* (a whole new set; every idea dealt this week stays
+  under *Earlier ideas this week*). *+ Our own meal* counts a meal of your own among the three, or finds one of the
+  app's dishes by name (with its recipe). With three they lock in, and the tab shows just those three, each with its own
+  *Portions* (2, 4, 6 or 8, default 6; also changeable on its recipe page, which opens at that
+  meal's portions), and a **grocery list** for them at those portions: protein and carbs from a per-portion weight (150 g raw protein and
   75 g dry carbs unless changed under *Weighed amounts*; potatoes, bread and tortillas scale from
   it), typical amounts per portion for the vegetables, and every sauce ingredient added up across
   the three recipes, rounded up to what you buy (limes, bunches of herbs, cloves of garlic, cans
   of coconut milk), grouped Meat and fish / Produce / Carbs / Dairy and eggs / Pantry / Spices.
   Tap an item to tick it off in the store (your own meals aren't in it). *Change picks* unlocks the
-  week; portions can be changed at any time, before or after locking. Meal weeks start on
+  week. Meal weeks start on
   Saturday, the planning and shopping day.
 - **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
   changes the steps. An optional food log keeps what you ate, by day, without targets.

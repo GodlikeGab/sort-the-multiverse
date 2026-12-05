@@ -294,6 +294,73 @@ const SAUCES: Record<string, string> = {
   'et.al': "s:1 onion, 2 cloves garlic, 1 tsp ginger, 1 tsp turmeric, 1 green chili, ½ cup stock",
   'et.wa': "s:2 onions (finely chopped, cooked dry 10 min first), 1 tbsp berbere, 2 cloves garlic, 1 tsp ginger, 1 tbsp tomato paste, 1 cup stock",
 
+  'de.sm': "g:2 tbsp grainy mustard, 1 tsp honey, 1 tsp cider vinegar",
+  'de.ja': "p:1 cup sliced mushrooms, ½ onion (sliced), ¾ cup stock, 1 tsp cornstarch in 1 tbsp water, ½ tsp thyme",
+  'de.pa': "s:½ onion, 1 red pepper (sliced), 1 tbsp sweet paprika, 1 tbsp tomato paste, ¾ cup stock",
+  'de.kr': "r:1 tsp caraway seeds (crushed), 1 tsp marjoram, 1 clove garlic (grated), ½ tsp paprika, salt",
+  'de.ap': "p:1 apple (sliced), ½ onion (sliced), ½ cup apple cider or stock, ½ tsp thyme",
+  'de.dl': "c:⅓ cup Greek yogurt, 1 tbsp chopped dill, 1 tsp Dijon, squeeze of lemon, salt",
+  'de.ho': "c:⅓ cup Greek yogurt, 1–2 tsp prepared horseradish, squeeze of lemon, salt",
+
+  'gb.gr': "p:1 onion (sliced thin and cooked slowly 10 min), 1 tsp flour, ¾ cup stock, 1 tsp Worcestershire",
+  'gb.mm': "c:small handful mint (finely chopped), 2 tbsp cider vinegar, 1 tsp sugar, 1 tbsp hot water",
+  'gb.pa': "p:1 tsp flour (cooked in the pan 1 min), ¾ cup milk, small handful parsley (chopped), pinch of nutmeg",
+  'gb.ta': "c:⅓ cup Greek yogurt, 1 tbsp capers, 1 tbsp chopped pickles, 1 tsp chopped dill, squeeze of lemon",
+  'gb.wo': "m:1 tbsp Worcestershire, 1 tsp English or Dijon mustard, ½ tsp thyme, 1 clove garlic, salt",
+  'gb.cu': "s:½ onion, 1 clove garlic, 1 tbsp mild curry powder, 1 tsp tomato paste, ¾ cup stock, 1 tsp cornstarch in 1 tbsp water",
+  'gb.so': "s:½ onion, 1 carrot, ¾ cup stout (or stock), 1 tsp tomato paste, 1 tsp Worcestershire, 1 bay leaf",
+  'gb.ho': "c:⅓ cup Greek yogurt, 1–2 tsp prepared horseradish, 1 tsp chopped chives, salt",
+
+  'ee.pa': "s:1 onion, 1 tbsp sweet paprika, 1 red pepper (sliced), ¾ cup stock ++ c:3 tbsp Greek yogurt, stirred in off the heat",
+  'ee.di': "c:⅓ cup Greek yogurt, small handful dill (chopped), 1 clove garlic (grated), squeeze of lemon, salt",
+  'ee.mu': "p:1 cup sliced mushrooms, ½ onion, ½ cup stock, 3 tbsp light sour cream, pinch of nutmeg",
+  'ee.bt': "c:1 small cooked beet (grated), 1 tsp prepared horseradish, 1 tsp vinegar, pinch of sugar, salt",
+  'ee.ad': "m:½ roasted red pepper, 2 cloves garlic, 1 tsp paprika, ½ tsp coriander, small handful cilantro, 1 tsp vinegar, salt, blended",
+  'ee.ga': "r:2 cloves garlic (grated), 1 tsp marjoram, ½ tsp caraway seeds, salt",
+  'ee.le': "s:1 onion, 2 peppers (sliced), 2 tomatoes, 1 tsp sweet paprika",
+
+  'nd.dm': "c:1 tbsp Dijon, 1 tsp honey, 1 tsp vinegar, small handful dill (chopped), 2 tbsp Greek yogurt",
+  'nd.hr': "c:⅓ cup Greek yogurt, 1 tsp prepared horseradish, juice of ½ lemon, 1 tbsp chopped chives",
+  'nd.lg': "c:2 tbsp lingonberry jam (or cranberry sauce), pinch of allspice",
+  'nd.cu': "c:½ cucumber (sliced thin), 2 tbsp vinegar, 1 tsp sugar, small handful dill, salt",
+  'nd.bd': "p:juice of ½ lemon, small handful dill (chopped), 1 tbsp capers, swirled into the pan juices",
+  'nd.ju': "r:4 juniper berries (crushed), ½ tsp thyme, ½ tsp black pepper, salt",
+
+  'tw.tc': "s:2 tbsp soy sauce, 2 tbsp rice wine, 1 tsp sugar, 4 cloves garlic, 3 slices ginger, big handful Thai basil",
+  'tw.lr': "s:3 tbsp soy sauce, 1 tbsp rice wine, 1 tsp sugar, ½ tsp five-spice, 2 shallots (sliced), ½ cup water",
+  'tw.sp': "r:½ tsp white pepper, ½ tsp five-spice, ½ tsp salt, 1 tbsp cornstarch ++ p:handful Thai basil and 2 cloves garlic (sliced), tossed in the hot pan for the last 30 seconds",
+  'tw.ga': "c:2 tbsp soy paste (or soy sauce simmered with 1 tsp cornstarch), 2 cloves garlic (grated), 1 tsp sugar",
+  'tw.pm': "c:3 tbsp pickled mustard greens (chopped), 1 red chili, 1 tsp sugar",
+  'tw.sh': "f:1½ tbsp sha cha sauce, 1 tbsp soy sauce, 1 tsp sugar, 2 tbsp water",
+
+  'ar.ch': "c:big handful parsley, 1 tsp dried oregano, 2 cloves garlic, 2 tbsp red wine vinegar, pinch of chili flakes, 2 tbsp water, salt, finely chopped",
+  'ar.cr': "c:1 tomato, ¼ onion, ¼ pepper, all finely diced, 1 tbsp red wine vinegar, salt",
+  'ar.rc': "c:1 tsp smoked paprika, ½ tsp chili flakes, 2 cloves garlic, small handful parsley, 2 tbsp red wine vinegar, 2 tbsp water, salt",
+  'ar.go': "r:2 cloves garlic (grated), 1 tsp dried oregano, ½ tsp chili flakes, coarse salt",
+  'ar.ma': "p:½ onion (sliced), ½ cup red wine, ¼ cup stock, ½ tsp thyme",
+  'ar.lh': "m:juice of 1 lemon, 2 cloves garlic, 1 tsp oregano, small handful parsley, salt",
+
+  'cv.ha': "s:2 tomatoes, 3 scallions, ½ onion, 1 clove garlic, ½ tsp cumin, salt",
+  'cv.aj': "c:small handful cilantro, 2 scallions, 1 jalapeño, 2 tbsp vinegar, 2 tbsp water, salt, finely chopped",
+  'cv.gu': "c:½ avocado, small handful cilantro, small handful parsley, ½ green pepper, 1 tbsp vinegar, 1 clove garlic, salt, blended",
+  'cv.cg': "m:1 tsp cumin, 2 cloves garlic, ½ tsp achiote or paprika, 1 tbsp vinegar, salt",
+  'cv.ro': "c:2 tbsp light mayo, 2 tbsp Greek yogurt, 1 tbsp ketchup, squeeze of lime",
+  'cv.pl': "g:1 tbsp panela or brown sugar, juice of 1 lime, 1 clove garlic, 1 tsp soy sauce",
+
+  'wa.pn': "s:1½ tbsp peanut butter, ½ onion, 1 tomato, 1 tsp grated ginger, 1 clove garlic, ½ tsp chili flakes, ¾ cup stock",
+  'wa.su': "r:1 tbsp ground roasted peanuts, ½ tsp ginger powder, ½ tsp paprika, ½ tsp cayenne, ½ tsp garlic powder, salt",
+  'wa.ye': "m:juice of 1 lemon, 1 onion (sliced), 1 tbsp Dijon, 1 clove garlic, salt ++ p:the marinade onions, cooked down 10 min with ¼ cup stock",
+  'wa.tp': "s:2 tomatoes, 1 red pepper, ½ onion, ¼ scotch bonnet, 1 clove garlic, 1 tsp curry powder, ½ tsp thyme, blended",
+  'wa.sh': "c:1 tbsp shito (Ghanaian black chili sauce) or chili crisp",
+  'wa.kp': "r:1 tsp grated ginger, ½ tsp cayenne, pinch of nutmeg, salt",
+
+  'lk.bl': "s:1 tbsp roasted curry powder, ½ onion, 2 cloves garlic, 1 tsp grated ginger, 5 curry leaves, 1 tsp tamarind paste, ¾ cup light coconut milk",
+  'lk.dv': "f:1 tbsp ketchup, 1 tsp chili flakes, 1 tsp soy sauce, 1 tsp vinegar, ½ onion, 1 pepper (in chunks)",
+  'lk.ps': "c:3 tbsp unsweetened desiccated coconut, ½ tsp chili flakes, ¼ red onion, juice of ½ lime, salt",
+  'lk.ky': "s:½ cup light coconut milk, ½ onion, 1 green chili, ½ tsp turmeric, 5 curry leaves, 1 clove garlic",
+  'lk.lm': "c:¼ red onion, ½ tsp chili flakes, juice of ½ lime, pinch of salt, pounded together",
+  'lk.pp': "s:1 tsp crushed black pepper, ½ onion, 2 cloves garlic, 5 curry leaves, ½ tsp turmeric, ½ cup stock",
+
   'bf.sw': "r:1 tsp cumin, ½ tsp chili powder, salt ++ c:3 tbsp salsa, hot sauce to taste",
   'bf.me': "c:1 tomato (diced), ½ tsp oregano, squeeze of lemon, salt",
   'bf.hb': "r:1 tbsp chopped chives, 1 tbsp chopped dill, black pepper, salt",
@@ -362,6 +429,14 @@ const PROTEIN_GUESS: [RegExp, string][] = [
 /* ---------- carbs: matched on "<dish title> <carb>" ---------- */
 
 const CARBS: [RegExp, string, number][] = [
+  [/arepa/i, 'For every cup of precooked white cornmeal (masarepa), mix in 1¼ cups warm water and a pinch of salt, rest 5 min, shape into patties about 1 cm thick, cook 5 min per side in a dry pan, then 10 min in a 375°F / 190°C oven until they sound hollow.', 25],
+  [/pierogi/i, 'Boil frozen pierogi until they float, 3–4 min, then crisp in a pan 2 min per side.', 10],
+  [/spätzle/i, 'Boil dried spätzle as the package says (fresh: 2–3 min, until they float), drain and toss in a hot pan 2 min.', 15],
+  [/crispbread/i, 'Serve straight from the pack; build on it just before eating so it stays crisp.', 0],
+  [/kasha|buckwheat \(/i, 'Toast the buckwheat in a dry pan 2 min, add twice its volume of salted water, cover and simmer 15 min, then rest 5 min.', 20],
+  [/potato salad/i, 'Boil baby potatoes 15–20 min until tender, slice while warm and dress with a splash of vinegar, a little mustard, chopped onion and a few spoons of hot stock.', 25],
+  [/champ/i, 'Boil peeled chunks in salted water 15–18 min, drain and mash with a splash of warm milk and plenty of sliced scallions.', 25],
+  [/turmeric rice|yellow rice/i, 'Rinse the rice, cook with 1.5 times its volume of water, ½ tsp turmeric per cup of rice, a few curry leaves or a cardamom pod and salt, covered, 15 min; rest 5 min.', 25],
   [/glass noodles/i, 'Boil 6 min, rinse under cold water and cut into shorter lengths with scissors.', 10],
   [/day-old|fried rice|nasi goreng|chaufa/i, 'Use rice cooked earlier and chilled (or cook it now and spread it on a tray to cool 15 min); it gets stir-fried at the end.', 25],
   [/sushi rice/i, 'Rinse until the water runs clear, cook with 1.1 times its volume of water 15 min, rest 10 min covered, then fold in 1 tbsp rice vinegar with a pinch of sugar and salt.', 30],
@@ -446,8 +521,8 @@ const CARBS: [RegExp, string, number][] = [
 
 /* ---------- vegetables ---------- */
 
-const RAW = /lime|lemon|avocado|olive|lettuce|romaine|cucumber|tomato|herb|cilantro|mint|parsley|basil|radish|arugula|mixed greens|pickle|pico|salsa|kimchi|sprouts|scallion|seaweed|mango|pineapple|raita|watercress|frisée|endive|red onion|jalapeño|pepperoncini|celery|coleslaw|cabbage|daikon|snap peas|fennel|radicchio/i;
-const SLOW = /beet|butternut|squash|turnip|carrot|brussels/i;
+const RAW = /lime|lemon|avocado|olive|lettuce|romaine|cucumber|tomato|herb|cilantro|mint|parsley|basil|radish|arugula|mixed greens|pickle|pico|salsa|kimchi|sprouts|scallion|seaweed|mango|pineapple|raita|watercress|frisée|endive|red onion|jalapeño|pepperoncini|celery|coleslaw|cabbage|daikon|snap peas|fennel|radicchio|dill/i;
+const SLOW = /beet|butternut|squash|turnip|carrot|brussels|parsnip|kohlrabi/i;
 const LEAFY = /spinach|kale|collard|bok choy|callaloo|water spinach|turnip greens|mustard greens|gai lan|broccoli rabe/i;
 const VEG_NOTES: [RegExp, string][] = [
   [/pico de gallo/i, 'Pico de gallo: dice a tomato, a little onion, cilantro and jalapeño, with lime and salt.'],
@@ -460,10 +535,15 @@ const VEG_NOTES: [RegExp, string][] = [
 
 /* ---------- putting it together, by dish format ---------- */
 
-const SOUP = /soup|pho|ramen|pozole|saimin|caldo|congee/i;
+const SOUP = /soup|pho|ramen|pozole|saimin|caldo|congee|borscht|ajiaco/i;
 const FRY = /fried rice|nasi goreng|chaufa/i;
 const NOODLE_FRY = /stir-fr|lo mein|chow fun|pancit|mie goreng|yakisoba|japchae|udon/i;
 const ASSEMBLE: [RegExp, string][] = [
+  [/arepas/i, 'Split the warm arepas, stuff them with the protein, vegetables and sauce.'],
+  [/kottu/i, 'Cut the warm roti into thin strips, then stir-fry in a very hot pan with the vegetables 2 min, add the protein and sauce and toss 2 min more, chopping as you go.'],
+  [/smørrebrød|crispbread|rye bread/i, 'Open-faced: spread the sauce on the bread, then pile on the protein and vegetables.'],
+  [/stew/i, 'Simmer the cooked protein and the vegetables in the sauce (or a cup of stock) 10 min so it all comes together; serve with the carb.'],
+  [/jollof/i, 'Fold the protein and vegetables into the jollof rice, or serve them on top.'],
   [/burrito bowl/i, 'Layer in bowls: rice, then protein and vegetables; spoon over the sauce.'],
   [/burrito/i, 'Lay a tortilla flat, add a line of carb, protein, vegetables and sauce, fold in the sides and roll up tight. Toast seam side down 1–2 min.'],
   [/quesadilla/i, 'Fill half the tortilla with protein and vegetables (and the cheese, if that is the fat), fold, and toast in a dry pan 2–3 min per side until crisp.'],
@@ -541,7 +621,10 @@ export function scaleText(s: string, f: number): string {
       const words = /^((?:\s+[^\s,;()]+){1,3})/.exec(after)?.[1] ?? '';
       const parts = words.split(/(\s+)/);
       const i = parts.findIndex((w) => PLURAL[w]);
-      if (i >= 0) { parts[i] = PLURAL[parts[i]]; out += parts.join(''); last += words.length; re.lastIndex = last; }
+      // "1 tbsp tomato paste" and "1 tsp black pepper" measure a mass, so the noun stays singular
+      const measured = parts.slice(0, Math.max(i, 0)).some((w) => /^(tsp|tbsp|cups?|g|ml)$/.test(w));
+      const compound = /^(paste|flakes|powder|sauce|juice|leaves|seeds?|purée|puree|zest|oil|chips|salsa|chutney|jam)\b/.test(parts[i + 2] ?? '');
+      if (i >= 0 && !measured && !compound) { parts[i] = PLURAL[parts[i]]; out += parts.join(''); last += words.length; re.lastIndex = last; }
     }
   }
   out += s.slice(last);
@@ -624,6 +707,7 @@ export function recipeFor(id: string, portions = 2): Recipe | null {
   if (has('b').length) together = 'Add the vegetables to the simmering broth for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.';
   else if (isSoup) together = `Bring about ${fmt(1.5 * portions)} cups of stock to a simmer (with the sauce stirred in), add the vegetables for 3–4 min, then the cooked protein and carb for 1 min. Ladle into bowls.`;
   else if (FRY.test(title)) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the cold rice and toss 3–4 min until hot and a little crisp, then add the protein and sauce.';
+  else if (isFry && /rice/i.test(meal.carb) && !/noodle/i.test(meal.carb)) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the protein and sauce and toss 1–2 min until glossy. Serve over the rice.';
   else if (isFry) together = 'In a very hot pan, stir-fry the vegetables 2–3 min, add the noodles, protein and sauce, and toss 1–2 min until glossy.';
   else together = ASSEMBLE.find(([re]) => re.test(title))?.[1] ?? 'Plate the carb, add the protein and vegetables, and spoon over the sauce.';
   const extra = [...has('b'), ...has('f')].map((s) => sauceText(s, pName));

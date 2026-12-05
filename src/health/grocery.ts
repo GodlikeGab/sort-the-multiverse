@@ -13,7 +13,7 @@ export const SECTIONS = ['Meat and fish', 'Produce', 'Carbs', 'Dairy and eggs', 
 export type Section = (typeof SECTIONS)[number];
 
 export interface GroceryItem { key: string; name: string; section: Section; amount: string; meals: number[] }
-export interface GroceryOptions { portions: number; proteinG: number; carbG: number }
+export interface GroceryOptions { portions: number; /** Portions of particular meals, by id. */ per?: Record<string, number>; proteinG: number; carbG: number }
 export const GROCERY_DEFAULTS = { proteinG: 150, carbG: 75 };
 
 /* ---------- accumulating ---------- */
@@ -106,6 +106,10 @@ const VEG: VegRule[] = [
   { re: /pickled red onion/, parts: [['red onion', 30], ['@Vinegar (for pickling)', 0]] },
   { re: /pickled carrot and daikon/, parts: [['carrot', 30], ['@Daikon', 30], ['@Vinegar (for pickling)', 0]] },
   { re: /kimchi/, name: 'Kimchi', g: 50, section: 'Pantry' },
+  { re: /sauerkraut/, name: 'Sauerkraut', dim: 'jar', g: 0.2, section: 'Pantry' },
+  { re: /red cabbage/, name: 'Red cabbage', g: 80, unitG: 900, unit: 'head' },
+  { re: /kohlrabi/, name: 'Kohlrabi', g: 90, unitG: 300 },
+  { re: /parsnips?/, name: 'Parsnips', g: 100, unitG: 150 },
   { re: /pickle|pepperoncini|roasted red pepper|piquillo|seaweed salad|artichoke hearts|hearts of palm|water chestnut|bamboo shoot|baby corn/, dim: 'jar', g: 0.2, section: 'Pantry' },
   { re: /toasted seaweed|^seaweed$/, name: 'Roasted seaweed snacks or nori', dim: 'jar', g: 0.15, section: 'Pantry' },
   { re: /lettuce cups/, name: 'Butter lettuce', dim: 'head', g: 0.25 },
@@ -136,7 +140,7 @@ const VEG: VegRule[] = [
   { re: /scallions/, parts: [['scallion', 2, 'count']] },
   { re: /^jalapeño$/, parts: [['jalapeño', 0.5, 'count']] },
   { re: /poblano/, parts: [['poblano', 0.5, 'count']] },
-  { re: /^(cilantro|mint|parsley|thai basil|fresh herbs)$/, parts: [['$', 0.2, 'bunch']] },
+  { re: /^(cilantro|mint|parsley|thai basil|fresh herbs|dill)$/, parts: [['$', 0.2, 'bunch']] },
   { re: /^red onion$/, parts: [['red onion', 40]] },
   { re: /^shallots$/, parts: [['shallot', 20]] },
   { re: /^onions?$/, parts: [['onion', 75]] },
@@ -333,6 +337,9 @@ const CARB_BUY: CarbRule[] = [
   [/pita|naan|roti|flatbread|barbari|pide|injera|crêpe|crepe|english muffin|\bbun\b|\broll\b/, null, 1, 'count'],
   [/baguette|ciabatta|sourdough|toast|bread|croutons|cornbread/, null, 2, 'count', 'slice'],
   [/gnocchi/, null, 125, 'g'],
+  [/pierogi/, 'Pierogi (frozen)', 5, 'count'],
+  [/crispbread/, null, 3, 'count'],
+  [/arepa/, 'Precooked white cornmeal (masarepa)', 60, 'g'],
   [/plantain/, 'Plantains', 0.5, 'count'],
   [/potato|yuca/, null, 250, 'g'],
   [/corn kernels|peruvian corn|hominy/, null, 120, 'g'],
@@ -342,8 +349,8 @@ const CARB_BUY: CarbRule[] = [
   [/grits|polenta/, null, 50, 'g'],
   [/okonomiyaki|cassava flour/, null, 50, 'g'],
   [/rice cakes/, null, 100, 'g'],
-  [/noodle|pasta|spaghetti|linguine|penne|rigatoni|orzo|udon|soba|vermicelli|ramen|yakisoba/, null, 75, 'g'],
-  [/rice|quinoa|couscous|bulgur|farro|barley|freekeh/, null, 75, 'g'],
+  [/noodle|pasta|spaghetti|linguine|penne|rigatoni|orzo|udon|soba|vermicelli|ramen|yakisoba|spätzle/, null, 75, 'g'],
+  [/rice|quinoa|couscous|bulgur|farro|barley|freekeh|buckwheat/, null, 75, 'g'],
 ];
 
 function carbName(carb: string) {
@@ -419,17 +426,18 @@ function amountOf(a: Acc): string {
 /** The shopping list for these meals, cooked `portions` portions each. */
 export function groceryFor(ids: string[], o: GroceryOptions): GroceryItem[] {
   const list = new List();
-  const f = o.portions / 2;
   ids.forEach((id, i) => {
+    const portions = o.per?.[id] ?? o.portions;
+    const f = portions / 2;
     const meal = mealFor(id);
     const r = recipeFor(id, 2); // sauce amounts as written (for two); scaled here
     if (!meal || !r) return;
     const n = i + 1;
-    addProtein(list, id, meal.protein, o.portions, o.proteinG, n);
-    addCarb(list, meal.carb, o.portions, o.carbG, n);
-    if (meal.fat && /^avocado$/i.test(meal.fat)) list.add('avocado', 'Avocados', 'Produce', 'count', 0.3 * o.portions, n, { unitG: 150 });
+    addProtein(list, id, meal.protein, portions, o.proteinG, n);
+    addCarb(list, meal.carb, portions, o.carbG, n);
+    if (meal.fat && /^avocado$/i.test(meal.fat)) list.add('avocado', 'Avocados', 'Produce', 'count', 0.3 * portions, n, { unitG: 150 });
     else if (meal.fat) list.add(`fat:${meal.fat.toLowerCase()}`, meal.fat, FAT_SECTION(meal.fat), null, 0, n);
-    for (const v of r.ingredients.find((g) => g.label === 'Vegetables')?.items ?? []) addVeg(list, v, o.portions, n);
+    for (const v of r.ingredients.find((g) => g.label === 'Vegetables')?.items ?? []) addVeg(list, v, portions, n);
     for (const line of r.ingredients.find((g) => g.label === 'Sauce and seasoning')?.items ?? []) {
       for (const piece of piecesOf(line)) addSauceItem(list, piece, f, n);
     }
@@ -438,7 +446,7 @@ export function groceryFor(ids: string[], o: GroceryOptions): GroceryItem[] {
   });
   const order = (s: Section) => SECTIONS.indexOf(s);
   return [...list.items.values()]
-    .map((a) => ({ key: a.key, name: a.name, section: a.section, amount: amountOf(a) || (a.key.startsWith('fat:') ? `${a.meals.size * o.portions} portions` : ''), meals: [...a.meals].sort() }))
+    .map((a) => ({ key: a.key, name: a.name, section: a.section, amount: amountOf(a) || (a.key.startsWith('fat:') ? `${[...a.meals].reduce((n, m) => n + (o.per?.[ids[m - 1]] ?? o.portions), 0)} portions` : ''), meals: [...a.meals].sort() }))
     .sort((a, b) => order(a.section) - order(b.section) || a.name.localeCompare(b.name));
 }
 

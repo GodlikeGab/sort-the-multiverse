@@ -543,6 +543,157 @@ const CUISINES: Cuisine[] = [
     veg: ['Collard greens', 'Cabbage', 'Carrots', 'Onion', 'Tomato', 'Jalapeño', 'Green beans', 'Spinach', 'Peppers', 'Kale', 'Beets', 'Lettuce'],
   },
   {
+    k: 'de', label: 'German',
+    formats: [
+      F('sp', '{s} {p} with spätzle', 'Spätzle', 'pasta'), F('ks', '{s} {p} with warm potato salad', 'Baby potatoes', 'potato'),
+      F('rk', '{s} {p} with red cabbage and boiled potatoes', 'Boiled potatoes', 'potato'), F('rb', '{s} {p} on rye bread', 'Rye bread', 'bread'),
+      F('nu', '{s} {p} with buttered egg noodles', 'Egg noodles', 'noodles'), F('pu', '{s} {p} with mashed potatoes', 'Mashed potatoes', 'potato'),
+      F('pr', '{s} {p} on a pretzel roll', 'Pretzel roll', 'bread'),
+    ],
+    proteins: keys('pc po ch ct be tk cs ts tr co'),
+    sauces: [
+      S('sm', 'Mustard', 'Grainy mustard and a little honey'), S('ja', 'Jäger-style', 'Mushroom and onion gravy'),
+      S('pa', 'Paprika', 'Sweet paprika and pepper sauce'), S('kr', 'Caraway', 'Caraway, garlic and marjoram'),
+      S('ap', 'Apple-onion', 'Apples and onions cooked down with thyme'), S('dl', 'Dill-yogurt', 'Dill, yogurt, a little mustard'),
+      S('ho', 'Horseradish', 'Horseradish-yogurt sauce'),
+    ],
+    fats: keys('bu oo cr gy wa'),
+    veg: ['Red cabbage', 'Sauerkraut', 'Green beans', 'Carrots', 'Cucumber', 'Radishes', 'Mushrooms', 'Brussels sprouts', 'Leeks', 'Kohlrabi', 'Asparagus', 'Onions', 'Beets', 'Cabbage', 'Pickles'],
+  },
+  {
+    k: 'gb', label: 'British and Irish',
+    formats: [
+      F('rp', '{s} {p} with roast potatoes', 'Roasted potatoes', 'potato'), F('ch', '{s} {p} with champ', 'Mashed potatoes (with scallions)', 'potato'),
+      F('ba', '{s} {p} with pearl barley', 'Barley', 'grain'), F('jp', '{s} {p} with a jacket potato', 'Baked potato', 'potato'),
+      F('cb', '{s} {p} with crusty bread', 'Crusty bread', 'bread'), F('st', '{s} {p} stew', 'Potatoes', 'potato'),
+      F('cp', '{s} {p} with oven chips', 'Potato wedges', 'potato'),
+    ],
+    proteins: keys('ch be la po co ha sa ts pc tk'),
+    sauces: [
+      S('gr', 'Onion gravy', 'Slow-cooked onion gravy'), S('mm', 'Mint sauce', 'Fresh mint, vinegar, a little sugar'),
+      S('pa', 'Parsley sauce', 'Light parsley white sauce'), S('ta', 'Tartare', 'Light tartare: yogurt, capers, pickles'),
+      S('wo', 'Worcestershire', 'Worcestershire, mustard, thyme'), S('cu', 'Curry-house', 'Mild curry sauce'),
+      S('so', 'Stout', 'Stout and onion gravy'), S('ho', 'Horseradish', 'Horseradish-yogurt cream'),
+    ],
+    fats: keys('bu cd oo wa'),
+    veg: ['Peas', 'Carrots', 'Cabbage', 'Leeks', 'Brussels sprouts', 'Green beans', 'Parsnips', 'Kale', 'Broccoli', 'Mushrooms', 'Onions', 'Watercress', 'Celery', 'Turnips'],
+  },
+  {
+    k: 'ee', label: 'Eastern European',
+    formats: [
+      F('bu', '{s} {p} with buckwheat', 'Buckwheat (kasha)', 'grain'), F('pi', '{s} {p} with pierogi', 'Potato pierogi', 'pasta'),
+      F('nu', '{s} {p} with egg noodles', 'Egg noodles', 'noodles'), F('dp', '{s} {p} with dill potatoes', 'Baby potatoes', 'potato'),
+      F('bo', '{s} {p} borscht', 'Rye bread', 'bread'), F('ba', '{s} {p} with barley', 'Barley', 'grain'),
+    ],
+    proteins: keys('po pc ch ct be tk cs tr sa co'),
+    sauces: [
+      S('pa', 'Paprika', 'Sweet paprika, onion and yogurt'), S('di', 'Dill-garlic', 'Dill, garlic and yogurt'),
+      S('mu', 'Mushroom-sour cream', 'Mushrooms in a light sour cream sauce'), S('bt', 'Beet-horseradish', 'Grated beet and horseradish relish'),
+      S('ad', 'Adjika-style', 'Red pepper, garlic and herb paste'), S('ga', 'Garlic-marjoram', 'Garlic, marjoram, caraway'),
+      S('le', 'Lecsó-style', 'Stewed peppers, tomato and paprika'),
+    ],
+    fats: keys('bu sf oo cr wa'),
+    veg: ['Beets', 'Cabbage', 'Sauerkraut', 'Cucumber', 'Pickles', 'Carrots', 'Dill', 'Mushrooms', 'Radishes', 'Peppers', 'Tomato', 'Onions', 'Green beans', 'Kale', 'Celery'],
+  },
+  {
+    k: 'nd', label: 'Nordic',
+    formats: [
+      F('rb', '{s} {p} on rye crispbread', 'Rye crispbread', 'bread'), F('np', '{s} {p} with new potatoes', 'Baby potatoes', 'potato'),
+      F('ba', '{s} {p} with barley', 'Barley', 'grain'), F('sm', '{s} {p} smørrebrød', 'Rye bread', 'bread'),
+      F('rm', '{s} {p} with root mash', 'Mashed potatoes', 'potato'), F('so', '{s} {p} soup', 'Rye bread', 'bread'),
+    ],
+    proteins: keys('sa ss tr co ha ch po pc be sh'),
+    sauces: [
+      S('dm', 'Dill-mustard', 'Sweet dill-mustard sauce'), S('hr', 'Horseradish-lemon', 'Horseradish, lemon, chives'),
+      S('lg', 'Lingonberry', 'Lingonberry, a pinch of allspice'), S('cu', 'Pickled cucumber', 'Quick pickled cucumber and dill'),
+      S('bd', 'Lemon-dill-caper', 'Lemon, dill and capers'), S('ju', 'Juniper-thyme', 'Juniper and thyme'),
+    ],
+    fats: keys('bu oo sf al my'),
+    veg: ['Cucumber', 'Beets', 'Radishes', 'Dill', 'Cabbage', 'Carrots', 'Peas', 'Asparagus', 'Fennel', 'Leeks', 'Kale', 'Mixed greens', 'Pickled red onion', 'Celery'],
+  },
+  {
+    k: 'tw', label: 'Taiwanese',
+    formats: [
+      F('rb', '{s} {p} rice bowl', 'Jasmine rice', 'rice'), F('ns', '{s} {p} noodle soup', 'Wheat noodles', 'noodles'),
+      F('gb', '{s} {p} gua bao', 'Steamed bao buns', 'bread'), F('sf', '{s} {p} stir-fry with rice', 'Rice', 'rice'),
+      F('dn', '{s} {p} with sesame noodles', 'Wheat noodles', 'noodles'), F('co', '{s} {p} congee', 'Rice, cooked into congee', 'rice'),
+      F('sw', '{s} {p} with roasted sweet potato', 'Sweet potato', 'potato'),
+    ],
+    proteins: keys('po gp ch ct be to sh sq eg co'),
+    sauces: [
+      S('tc', 'Three-cup', 'Soy, rice wine, ginger, garlic, basil'), S('lr', 'Soy-braised', 'Soy, five-spice and shallot braise'),
+      S('sp', 'Salt-and-pepper', 'White pepper, five-spice, crisp basil'), S('ga', 'Garlic-soy paste', 'Thick soy paste, garlic, a little sugar'),
+      S('pm', 'Pickled mustard green', 'Pickled mustard greens and chili'), S('sh', 'Sha cha', 'Sha cha (barbecue) sauce'),
+    ],
+    fats: keys('so ss pe cc'),
+    veg: ['Bok choy', 'Cabbage', 'Scallions', 'Shiitake', 'Bean sprouts', 'Water spinach', 'Cucumber', 'Pickled mustard greens', 'Carrot', 'Peppers', 'Thai basil', 'Napa cabbage', 'Snow peas', 'Daikon'],
+  },
+  {
+    k: 'ar', label: 'Argentinian',
+    formats: [
+      F('rp', '{s} {p} with roast potatoes', 'Roasted potatoes', 'potato'), F('ch', '{s} {p} choripán-style sandwich', 'Crusty roll', 'bread'),
+      F('sw', '{s} {p} with roasted sweet potato', 'Sweet potato', 'potato'), F('ri', '{s} {p} with rice', 'Rice', 'rice'),
+      F('po', '{s} {p} with polenta', 'Polenta', 'corn'), F('cb', '{s} {p} with crusty bread and salad', 'Crusty bread', 'bread'),
+      F('lo', '{s} {p} locro-style stew', 'Corn kernels', 'corn'),
+    ],
+    proteins: keys('st be ch ct cs po pc la sa tr'),
+    sauces: [
+      S('ch', 'Chimichurri', 'Parsley, oregano, garlic, red wine vinegar'), S('cr', 'Salsa criolla', 'Tomato, onion and pepper salsa'),
+      S('rc', 'Red chimichurri', 'Smoked paprika and garlic chimichurri'), S('go', 'Garlic-oregano', 'Garlic, oregano, chili flakes'),
+      S('ma', 'Malbec-onion', 'Red wine and onion'), S('lh', 'Lemon-herb', 'Lemon, garlic, parsley'),
+    ],
+    fats: keys('oo av mc pn'),
+    veg: ['Tomato', 'Red onion', 'Peppers', 'Lettuce', 'Mixed greens', 'Zucchini', 'Eggplant', 'Butternut squash', 'Arugula', 'Green beans', 'Onions', 'Carrots', 'Cucumber'],
+  },
+  {
+    k: 'cv', label: 'Colombian and Venezuelan',
+    formats: [
+      F('ar', '{s} {p} arepas', 'Arepas (corn cakes)', 'corn'), F('bj', '{s} {p} bandeja bowl', 'Rice and kidney beans', 'rice'),
+      F('pa', '{s} {p} with patacones', 'Plantain', 'potato'), F('yu', '{s} {p} with yuca', 'Yuca', 'potato'),
+      F('aj', '{s} {p} ajiaco-style soup', 'Potatoes', 'potato'), F('pb', '{s} {p} with rice and black beans', 'Rice', 'rice'),
+    ],
+    proteins: keys('be st ch ct po pc sh ti co eg'),
+    sauces: [
+      S('ha', 'Hogao', 'Tomato-scallion hogao'), S('aj', 'Ají picante', 'Cilantro, scallion, vinegar, chili'),
+      S('gu', 'Guasacaca', 'Avocado-herb guasacaca'), S('cg', 'Cumin-garlic', 'Cumin, garlic, achiote'),
+      S('ro', 'Salsa rosada', 'Light pink sauce'), S('pl', 'Panela-lime', 'Panela, lime and garlic glaze'),
+    ],
+    fats: keys('av qf oo cd'),
+    veg: ['Tomato', 'Onion', 'Scallions', 'Cilantro', 'Lettuce', 'Cabbage', 'Carrots', 'Peppers', 'Cucumber', 'Green beans', 'Pickled red onion', 'Red onion', 'Spinach'],
+  },
+  {
+    k: 'wa', label: 'West African',
+    formats: [
+      F('jr', '{s} {p} jollof rice', 'Tomato rice', 'rice'), F('pl', '{s} {p} with plantain', 'Plantain', 'potato'),
+      F('ya', '{s} {p} with roasted sweet potato', 'Sweet potato', 'potato'), F('cs', '{s} {p} with couscous', 'Couscous', 'grain'),
+      F('cr', '{s} {p} with coconut rice', 'Coconut rice', 'rice'), F('st', '{s} {p} stew with rice', 'Rice', 'rice'),
+    ],
+    proteins: keys('ch ct be st la ti co sh eg to'),
+    sauces: [
+      S('pn', 'Peanut', 'Groundnut stew sauce'), S('su', 'Suya-spiced', 'Suya spice: peanut, ginger, chili'),
+      S('ye', 'Yassa', 'Lemon, onion and mustard'), S('tp', 'Tomato-pepper', 'Tomato, red pepper and scotch bonnet stew'),
+      S('sh', 'Shito', 'Shito black chili sauce'), S('kp', 'Ginger-chili', 'Ginger, chili and nutmeg'),
+    ],
+    fats: keys('pe pb oo cm'),
+    veg: ['Spinach', 'Tomato', 'Onion', 'Peppers', 'Cabbage', 'Okra', 'Carrots', 'Eggplant', 'Kale', 'Green beans', 'Collard greens', 'Cucumber', 'Red onion'],
+  },
+  {
+    k: 'lk', label: 'Sri Lankan',
+    formats: [
+      F('rc', '{s} {p} rice and curry', 'Rice', 'rice'), F('ko', '{s} {p} kottu', 'Whole-wheat roti', 'bread'),
+      F('sh', '{s} {p} with string hoppers', 'Rice vermicelli', 'noodles'), F('yr', '{s} {p} with yellow rice', 'Turmeric rice', 'rice'),
+      F('sw', '{s} {p} with sweet potato', 'Sweet potato', 'potato'), F('ro', '{s} {p} with roti', 'Roti', 'bread'),
+    ],
+    proteins: keys('ch ct sh co ti tu be eg to pa'),
+    sauces: [
+      S('bl', 'Black curry', 'Roasted-spice black curry'), S('dv', 'Devilled', 'Sweet, sour and hot devilled sauce'),
+      S('ps', 'Pol sambol', 'Coconut, chili and lime sambol'), S('ky', 'Coconut-turmeric', 'Mild coconut and turmeric curry'),
+      S('lm', 'Lunu miris', 'Chili, onion and lime relish'), S('pp', 'Black pepper', 'Black pepper curry'),
+    ],
+    fats: keys('cm cf ca ps'),
+    veg: ['Green beans', 'Cabbage', 'Carrots', 'Spinach', 'Eggplant', 'Okra', 'Tomato', 'Red onion', 'Cucumber', 'Leeks', 'Kale', 'Beets', 'Butternut squash'],
+  },
+  {
     k: 'bf', label: 'Breakfast for dinner',
     formats: [
       F('om', '{s} {p} omelette with toast', 'Toast', 'bread'), F('bw', '{s} {p} breakfast burrito', 'Tortilla', 'tortilla'),
@@ -642,6 +793,15 @@ const choose = (n: number, k: number) => { let r = 1; for (let i = 0; i < k; i++
 
 /** How big the combiner is: cuisines, distinct dishes (cuisine + format + protein + sauce),
     and full combinations once fat sources and vegetable mixes are counted. */
+/** Every cuisine's key, in display order. */
+export const CUISINE_KEYS = CUISINES.map((c) => c.k);
+
+/** A random dish from one cuisine. */
+export function randomMixIdIn(ck: string): string {
+  const c = byKey.get(ck)!;
+  return ['m', c.k, any(c.formats).k, any(c.proteins), any(c.sauces).k, any(c.fats), 1 + Math.floor(Math.random() * 99999)].join('.');
+}
+
 let dishIndex: { name: string; hay: string; c: Cuisine; f: string; p: string; s: string }[] | null = null;
 /** Dishes whose name (or cuisine) contains every word of the query; each gets a fresh fat and vegetable mix. */
 export function searchDishes(q: string, limit = 10): string[] {

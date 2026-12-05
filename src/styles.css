@@ -999,6 +999,8 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .meal-add { margin-bottom: 4px; }
 .meal-match { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .meal-earlier { margin-top: 18px; }
+.panel.meal-card.compact { gap: 8px; padding-top: 14px; padding-bottom: 12px; }
+.meal-card.compact .meal-title .small { line-height: 1.35; }
 .meal-earlier summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 .grocery { margin-top: 8px; }
 .grocery-amounts { margin: 12px 0 4px; }

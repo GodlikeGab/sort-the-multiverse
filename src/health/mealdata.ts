@@ -8,7 +8,7 @@
  */
 import { localDate } from './data';
 import { generated } from './mealgen';
-import { mixed, randomMixId } from './mealmix';
+import { CUISINE_KEYS, mixed, randomMixId, randomMixIdIn } from './mealmix';
 
 export interface Meal {
   id: string;
@@ -112,6 +112,8 @@ export interface MealWeek {
   picked?: string[]; locked?: boolean;
   /** Meals of your own counted among the week's picks (names only; not in the grocery list). */
   own?: string[];
+  /** Portions to cook of each picked app meal (default: MealPrefs.portions). */
+  portions?: Record<string, number>;
   /** Grocery items checked off (GroceryItem keys). */
   got?: string[];
 }
@@ -143,6 +145,25 @@ export const dishKey = (id: string) => (id.startsWith('g.') || id.startsWith('m.
 
 /** Weeks of shown ideas remembered, so no dish comes back within about a year. */
 export const HISTORY_WEEKS = 52;
+
+/** One idea from a cuisine: not hidden, not shown in the last year, not one of avoid (relaxing the year rule if needed). */
+export function pickIn(prefs: MealPrefs, ck: string, avoid: string[] = []): string | null {
+  const recent = new Set(prefs.shown.flatMap((w) => w.ids).map(dishKey));
+  const hidden = new Set(prefs.hidden.map(dishKey));
+  const taken = new Set(avoid.map(dishKey));
+  for (let tries = 0; tries < 120; tries++) {
+    const id = randomMixIdIn(ck);
+    const k = dishKey(id);
+    if (hidden.has(k) || taken.has(k) || (tries < 80 && recent.has(k))) continue;
+    return id;
+  }
+  return null;
+}
+
+/** One fresh idea per cuisine. */
+export function dealAll(prefs: MealPrefs, avoid: string[] = []): string[] {
+  return CUISINE_KEYS.map((ck) => pickIn(prefs, ck, avoid)).filter((x): x is string => !!x);
+}
 
 /**
  * Picks `n` freshly combined meals: never a hidden dish, none shown in the
