@@ -39,7 +39,9 @@ async function cached(url: string, ttl: number, force = false): Promise<any> {
 
 export interface Side { abbr: string; name: string; logo: string | null; score: string | null; winner: boolean; home: boolean }
 export interface Game {
-  id: string; date: string; state: 'pre' | 'in' | 'post'; detail: string; tv: string | null;
+  id: string; date: string; state: 'pre' | 'in' | 'post'; detail: string;
+  /** Every TV channel and streaming service ESPN lists (US listings only). */
+  channels: string[];
   /** The start time is not set yet (ESPN lists those at midnight). */
   tbd: boolean;
   us: Side; them: Side;
@@ -64,7 +66,10 @@ function toGame(e: any, team: Team): Game | null {
   return {
     id: e.id, date: e.date, state: c.status?.type?.state ?? 'pre',
     detail: c.status?.type?.shortDetail ?? c.status?.type?.detail ?? '',
-    tv: c.broadcasts?.[0]?.media?.shortName ?? c.broadcasts?.[0]?.names?.[0] ?? null,
+    // National channels, plus our team's own local ones (the opponent's local channel is left out).
+    channels: [...new Set<string>((c.broadcasts ?? [])
+      .filter((b: any) => { const m = b.market?.type; return m !== 'Home' && m !== 'Away' ? true : (m === 'Home') === us.home; })
+      .flatMap((b: any) => b.media?.shortName ? [b.media.shortName] : (b.names ?? [])).filter(Boolean))],
     tbd: c.timeValid === false,
     us, them,
   };
@@ -132,6 +137,10 @@ export async function leagueNews(sport: string, league: string, force = false): 
   return (data.articles ?? []).map(toStory).filter((s: Story) =>
     s.url && (s.type === 'HeadlineNews' || (s.type === 'Story' && MAJOR.test(s.headline) && !NOT_MAJOR.test(s.headline))));
 }
+
+/** The channels you get (Teams → Your TV channels); a game shows only those. */
+export interface SportSettings { id: string; channels: string[] }
+export const SPORT_DEFAULTS: SportSettings = { id: 'main', channels: [] };
 
 /** Runs when the app opens: refreshes the three teams in the background. */
 export function initSports() {

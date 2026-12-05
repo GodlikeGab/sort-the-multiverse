@@ -42,6 +42,7 @@ export default function HubHome() {
         <h1>{app.name}</h1>
         <span className="spacer" />
         <Link to="/data" className="btn sm">Data</Link>
+        <Link to="/help" className="btn sm help-btn" aria-label="Guide">?</Link>
       </header>
       {!!projects?.length && <BackupLine projects={projects} />}
       <div className="hub-grid">

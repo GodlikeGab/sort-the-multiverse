@@ -14,8 +14,9 @@ placeholder in `app.config.json` and can be changed there.
 The hub's own logo is a grid of tiles with a cyan star (a collection of interests). Each
 section has its own logo: Magic two cards; Games a sword behind a controller; Health a running
 shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears) and one bar at the top: the logo (tap it
-to go back to the hub), the section's tabs, and Data. The hub's home screen has a banner with
-the app's name and Data instead.
+to go back to the hub), the section's tabs, Data, and **?** for that section's guide. The hub's
+home screen has a banner with the app's name, Data and ? instead. Every guide ends with the same
+*Getting around* and *Your data and backups* parts.
 
 ## Sort the Multiverse (the Magic section)
 
@@ -164,7 +165,7 @@ text import documents. Foil is not marked in the file; ManaBox does not document
 - **Re-sort** the cards still to review at any time (for example card type in round 1, mana
   value in round 2). Cards already decided are untouched.
 - **New project from this search** opens the builder pre-filled with the project's settings.
-- **Help** in the section bar is the same guide inside the app.
+- **?** at the right of the section bar opens this guide inside the app (each section has its own).
 
 ### New cards join automatically
 
@@ -329,8 +330,14 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   score while a game is on (refreshed every minute while the app is open), the last result
   and the next game.
 - **Team page**: the season schedule by month, results, and team news (videos left out).
+- **Where to watch**: *Your TV channels* at the bottom of Teams lists the national channels and
+  the teams' own local channels ESPN gives for the season; tap the ones you get. An upcoming game
+  on one of them shows 📺 and the channel under it; other games show no channel at all. ESPN
+  lists only US broadcasters, so Canadian channels (TSN, Sportsnet) and packages such as NFL
+  RedZone never appear.
 - **League news**: NHL, NFL and NBA, breaking and major news only (ESPN's headline news plus
-  stories about trades, injuries, signings and the like).
+  stories about trades, injuries, signings and the like). Stories show ESPN's picture beside the
+  headline.
 - **Fantasy**: a placeholder for the 2027 Sleeper draft prep, to plan before next season.
 
 Data comes from ESPN's public JSON endpoints, which allow browser access, so nothing extra

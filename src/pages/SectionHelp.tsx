@@ -1,0 +1,199 @@
+import { Link } from 'react-router-dom';
+
+/** The part every guide ends with: getting around the app and what happens to your data. */
+export function HelpCommon() {
+  return (
+    <>
+      <h2>Getting around</h2>
+      <ul>
+        <li><strong>Section logo</strong> (top left) goes back to the home screen with the four sections.</li>
+        <li><strong>Tabs</strong> along the top bar switch between the section's pages. <strong>?</strong> opens the guide for the section you are in.</li>
+        <li><strong>Data</strong> (last tab) holds backups for the whole app, whichever section you open it from.</li>
+        <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> → App version shows which version you have and has <em>Get the newest version</em> (your data is not touched).</li>
+        <li><strong>Internet</strong> is needed for fresh data (cards, news, scores, game search, exercise pictures), not to open the app or to log anything.</li>
+      </ul>
+
+      <h2>Your data and backups</h2>
+      <ul>
+        <li><strong>Saved on the phone instantly.</strong> Every swipe, workout, run, meal week, game and setting is written the moment you make it, in every section.</li>
+        <li><strong>Automatic snapshots.</strong> About 20 seconds after you stop (and when you leave the app) a snapshot is kept on the phone: the latest state and one per day for five days. Deleting a project, <em>Start over</em> in Health, or restoring sets the previous state aside first. <em>Data → Snapshots on this phone</em> restores any of them.</li>
+        <li><strong>Copy outside the phone.</strong> Connect GitHub once on the <Link to="/data">Data</Link> page and each snapshot is also uploaded to a secret gist in your own account. A lost or wiped phone can then be restored completely.</li>
+        <li><strong>Safety rules.</strong> An empty app never uploads, and a backup written by another device is never overwritten without asking.</li>
+        <li><strong>Backup file</strong> on the Data page: <em>Save backup file</em> keeps a complete copy by hand, <em>Restore from file</em> loads one.</li>
+        <li><strong>Not backed up</strong> (fetched again when needed): news, scores, the exercise library and card images.</li>
+      </ul>
+    </>
+  );
+}
+
+/** Games: lists, search, calendar, news, setup. */
+export function GamesHelp() {
+  return (
+    <main className="page help" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>Games guide</h1></div>
+      <p className="muted" style={{ marginTop: 0 }}>Your library, what you are waiting for, when it comes out, and the news about it.</p>
+
+      <h2>Library</h2>
+      <ul>
+        <li><strong>Four lists.</strong> Playing, Backlog, Wishlist and Completed, as tabs at the top of the Library.</li>
+        <li><strong>Backlog</strong> notes why a game is there: never played, unfinished, or a replay.</li>
+        <li><strong>Wishlist</strong> games get a hype level from 1 to 5.</li>
+        <li><strong>Completed</strong> games keep the date you finished them and can be marked Favourite. Completions per year show on this tab once dates exist.</li>
+        <li><strong>Platforms.</strong> Each game records what you own it on (Steam, PS5, Switch 2).</li>
+        <li><strong>Tap a game</strong> to move it to another list, change anything, follow its news or remove it.</li>
+      </ul>
+
+      <h2>Adding a game</h2>
+      <ul>
+        <li><strong>Add a game</strong> opens with the list you were looking at already chosen.</li>
+        <li><strong>Search as you type.</strong> Results come from Wikipedia and Wikidata with the box art, release date and platforms. No account or key needed.</li>
+        <li><strong>Steam app id</strong> is filled in automatically when Wikidata knows it; it is what brings official Steam news, DLC and updates.</li>
+        <li><strong>Add by hand</strong> for a game Wikipedia does not know.</li>
+      </ul>
+
+      <h2>Calendar</h2>
+      <ul>
+        <li><strong>Month grid.</strong> ‹ › change month, <em>Today</em> comes back. Each day shows a cover with a coloured edge: <span style={{ color: '#fff' }}>white</span> release, <span style={{ color: 'var(--accent)' }}>cyan</span> DLC, <span style={{ color: 'var(--maybe)' }}>yellow</span> update; +n means more that day.</li>
+        <li><strong>Tap a day</strong> to list only that day; tap it again for the whole month.</li>
+        <li><strong>Releases</strong> are your wishlisted games' dates. They refresh once a day; a game announced only for a year stays under <em>Not dated yet</em> until it has a day.</li>
+        <li><strong>DLC and updates</strong> come from Steam for the games you own (every list but the Wishlist). Small patches are left out. Tap one to open it on Steam. Games not on Steam get none.</li>
+        <li><strong>Past months</strong> go back about four months.</li>
+      </ul>
+
+      <h2>News</h2>
+      <ul>
+        <li><strong>Follow</strong> a game from its sheet, with <em>Everything</em> or <em>Major news only</em> (leaves out patch notes, guides, deals and merchandise).</li>
+        <li><strong>From the developers</strong> (top): official Steam announcements.</li>
+        <li><strong>Press</strong> (below): headlines from Bing News of the last 45 days. A headline that only mentions the game in passing ("delayed to avoid…", "better than…", "a …-like") is left out.</li>
+        <li><strong>Refresh.</strong> News updates when the app opens, at most every six hours per game. The first load of a newly followed game takes a few seconds, since requests are spaced out.</li>
+      </ul>
+
+      <h2>Setup</h2>
+      <ul>
+        <li><strong>A to-do list</strong> for your gaming setup, each item tagged Do, Buy or Someday. Tick items off as you go.</li>
+      </ul>
+
+      <HelpCommon />
+    </main>
+  );
+}
+
+/** Health: training, runs, meals, routine, progress. */
+export function HealthHelp() {
+  return (
+    <main className="page help" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>Health guide</h1></div>
+      <p className="muted" style={{ marginTop: 0 }}>Lifting with automatic progression, runs that build distance, weekly meal ideas and your daily routine.</p>
+
+      <h2>Train</h2>
+      <ul>
+        <li><strong>Training phase</strong> (top card): Hypertrophy, Strength, Endurance, Power or Deload, with its start date; it shows the week you are in. New exercises take the phase's sets × reps (3 × 10, 3 × 5, 3 × 15, 5 × 3, 2 × 8).</li>
+        <li><strong>My workouts.</strong> Tap one to edit it, or <em>New workout</em>: a name, an optional day, and exercises with target sets × reps and an optional starting weight (blank = suggested from your last session).</li>
+        <li><strong>Add exercise</strong> searches your exercises and a free library of about 870 exercises with pictures and steps. <em>Create my own</em> makes a new one, and <em>read a machine label</em> fills the name and base weight from a photo.</li>
+        <li><strong>Start</strong> a workout to log weight × reps per set, pre-filled with the suggested weight. It is saved as you go, so closing the app mid-workout is fine.</li>
+        <li><strong>History</strong>: every finished workout with sets, pounds lifted and duration; tap one to see or edit it.</li>
+        <li><strong>Start over</strong> (bottom of Train) deletes every workout and the exercises never logged; logged ones stay so history is kept, and a snapshot is saved first.</li>
+      </ul>
+
+      <h2>Exercises and progression</h2>
+      <ul>
+        <li><strong>Tap any exercise</strong> for its sheet: a two-picture demonstration, how-to steps, your notes and stats (progress % of estimated one-rep max, top-set weight change, best set, chart, last five sessions).</li>
+        <li><strong>Settings on the sheet:</strong> machine tags (e.g. "Smith machine", tracked apart), progression type, weight step, a picture from the library, and <em>Delete exercise</em> if it was never logged.</li>
+        <li><strong>The rule.</strong> The last set goes to failure. Hypertrophy lifts go up a weight step when it reaches the target + 2 reps (12 for a target of 10); strength lifts at target + 3 (8 for 5). Pyramid and max-reps lifts are logged and charted only.</li>
+        <li><strong>Per machine.</strong> Suggestions and charts compare sessions on the same machine tag.</li>
+      </ul>
+
+      <h2>Run</h2>
+      <ul>
+        <li><strong>Run goal</strong>: 20, 30, 45 or 60 minutes. Everything is measured as distance in that time, so the aim is to go further in the same time.</li>
+        <li><strong>Start / Stop.</strong> Time, distance (mi and km) and pace. A bar fills toward the goal time with "on pace for … mi" against your best, and the phone beeps three times at the goal time; keep going or stop.</li>
+        <li><strong>Keep the app in front.</strong> Phones pause web apps when the screen locks or another app is open. The app keeps the screen awake, the time always comes from the clock, a gap is bridged in a straight line, and reopening resumes the run.</li>
+        <li><strong>Progress</strong>: best distance in the goal time and its change, miles this week and last week, totals, and a chart (goal distance, distance, pace or 5K-equivalent time).</li>
+        <li><strong>History</strong>: tap a run for pace, mile splits, notes, or to delete it. <em>Add a run</em> types one in by hand (treadmill). Runs without minute-by-minute data that lasted close to the goal time are scaled to it, shown with ≈.</li>
+      </ul>
+
+      <h2>Meals</h2>
+      <ul>
+        <li><strong>Five ideas a week</strong> for a portioned plan: one protein and one carb to weigh to the plan's amounts, vegetables as the plan allows, and a light sauce. No amounts or nutrition numbers.</li>
+        <li><strong>Get this week's 5 ideas</strong> picks different cuisines, proteins and carbs, never a dish from the last eight weeks. <em>New ideas</em> deals a fresh five.</li>
+        <li><strong>On each idea:</strong> <em>Swap</em> for another (from another cuisine), ♡ to keep it in Favourites, <em>Not for us</em> to never see that dish again (<em>Bring them back</em> at the bottom undoes it), <em>Recipe</em> to search the web.</li>
+        <li><strong>About 2,000 dishes</strong>: 64 written ideas plus dishes combined from 14 cuisines.</li>
+      </ul>
+
+      <h2>Routine</h2>
+      <ul>
+        <li><strong>One step at a time</strong> through the day: tap <em>Done</em> for the next, <em>Undo last</em> to go back.</li>
+        <li><strong>Edit routine</strong> changes the steps.</li>
+        <li><strong>Food log</strong> (optional) keeps what you ate, by day, without targets.</li>
+      </ul>
+
+      <h2>Progress</h2>
+      <ul>
+        <li><strong>Running</strong>: the same run progress as the Run tab.</li>
+        <li><strong>Lifting</strong>: a chart per exercise of the best estimated one-rep max per session (weight × (1 + reps ÷ 30)); max-reps lifts chart the reps.</li>
+      </ul>
+
+      <HelpCommon />
+    </main>
+  );
+}
+
+/** Sports: teams, TV channels, news. */
+export function SportsHelp() {
+  return (
+    <main className="page help" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>Sports guide</h1></div>
+      <p className="muted" style={{ marginTop: 0 }}>The Sharks, Bears and Raptors: scores, schedules, where to watch, and the news. Everything comes from ESPN.</p>
+
+      <h2>Teams</h2>
+      <ul>
+        <li><strong>A card per team</strong> with its record and standing, the last result and the next game.</li>
+        <li><strong>Live score.</strong> While a game is on, the card shows the score and the period; it refreshes every minute while the app is open.</li>
+        <li><strong>Tap a team</strong> for its page: <em>Schedule</em> (the rest of the season by month), <em>Results</em> (latest first) and <em>News</em>.</li>
+      </ul>
+
+      <h2>Where to watch</h2>
+      <ul>
+        <li><strong>Your TV channels</strong> (bottom of Teams): tap the channels and streaming services you get.</li>
+        <li><strong>📺 badge.</strong> An upcoming game on one of your channels shows 📺 and the channel under it. A game on none of them shows nothing.</li>
+        <li><strong>The list</strong> holds national channels and each team's own local channel, as ESPN lists them for the season. ESPN only lists US broadcasters: Canadian channels (TSN, Sportsnet) and packages such as NFL RedZone never appear.</li>
+      </ul>
+
+      <h2>News</h2>
+      <ul>
+        <li><strong>Team news</strong> on each team page, and <strong>League news</strong> (NHL, NFL, NBA) on the News tab: breaking and major stories only, such as trades, injuries and signings.</li>
+        <li><strong>Tap a story</strong> to read it on ESPN.</li>
+      </ul>
+
+      <h2>Fantasy</h2>
+      <ul>
+        <li><strong>Not built yet.</strong> A placeholder for the 2027 draft prep, to plan before next season.</li>
+      </ul>
+
+      <HelpCommon />
+    </main>
+  );
+}
+
+/** The guide behind ? on the home screen: the four sections and the shared parts. */
+export function HubHelp() {
+  return (
+    <main className="page help" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>How it works</h1></div>
+      <p className="muted" style={{ marginTop: 0 }}>Four sections, one app. Each section has its own guide behind the ? in its top bar.</p>
+      <h2>Sections</h2>
+      <ul>
+        <li><strong><Link to="/magic/help">Magic</Link></strong>: swipe through every card your commander could play and narrow them down to a deck.</li>
+        <li><strong><Link to="/games/help">Games</Link></strong>: library, wishlist, release calendar, news, setup list.</li>
+        <li><strong><Link to="/health/help">Health</Link></strong>: workouts with automatic progression, runs, meal ideas, daily routine.</li>
+        <li><strong><Link to="/sports/help">Sports</Link></strong>: Sharks, Bears and Raptors scores, schedules, where to watch, news.</li>
+      </ul>
+      <h2>Home screen</h2>
+      <ul>
+        <li><strong>Each tile</strong> shows a one-line status: your first Magic project and today's goal, what you are playing, your training phase.</li>
+        <li><strong>Backup line</strong> above the tiles says when the last backup was made, in red if one failed.</li>
+      </ul>
+      <HelpCommon />
+    </main>
+  );
+}

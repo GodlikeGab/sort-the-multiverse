@@ -1,10 +1,10 @@
-import { Link } from 'react-router-dom';
+import { HelpCommon } from './SectionHelp';
 
 /** The in-app guide: what you can do and how everything works. */
 export default function HelpPage() {
   return (
     <main className="page help" style={{ maxWidth: 760 }}>
-      <div className="page-head"><h1>How it works</h1></div>
+      <div className="page-head"><h1>Magic guide</h1></div>
       <p className="muted" style={{ marginTop: 0 }}>
         Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left.
       </p>
@@ -16,13 +16,14 @@ export default function HelpPage() {
         <li><strong>Search builder.</strong> Combine text, types, colors, mana, stats, printing, legality, price and flags. The raw box takes any Scryfall syntax.</li>
         <li><strong>Count before you commit.</strong> The bar at the bottom shows how many cards match and the exact query.</li>
         <li><strong>Swipe order.</strong> Card type then A–Z, name, mana value, color or random. You can change it later.</li>
+        <li><strong>Basic lands are left out</strong> of every search; you add them in ManaBox at the end.</li>
       </ul>
-      <p className="muted small">Creating the project downloads every matching card. Keep the app open until it finishes.</p>
+      <p className="muted small">Creating the project downloads every matching card. Keep the app open until it finishes (the screen stays awake meanwhile). Afterwards the app checks it saved as many cards as Scryfall reported, and warns on the project page if not.</p>
 
       <h2>2. Two ways to swipe</h2>
       <ul>
-        <li><strong>In order.</strong> Every card of the round, grouped by card type and A–Z (or the order you chose).</li>
-        <li><strong>Daily shuffle.</strong> A batch of 100 random cards you have not decided yet. The header shows the batch (37/100) and the project overall. Close the app and the same batch resumes; when it is done you can deal another, or stop.</li>
+        <li><strong>In order</strong> (<em>Start / Continue in order</em> on the project page). Every card of the round, grouped by card type and A–Z (or the order you chose).</li>
+        <li><strong>Daily shuffle</strong> (<em>Daily shuffle / Resume shuffle</em>). A batch of 100 random cards you have not decided yet. The header shows the batch (37/100) and the project overall. Close the app and the same batch resumes; when it is done you can deal another, or stop.</li>
         <li><strong>Shuffle tab.</strong> Opens the daily shuffle of your first project straight away.</li>
         <li><strong>Daily goal.</strong> 100 new decisions a day on your first project in the priority order (in either mode). The 100th card brings up a green check, and the project shows the last 7 days as dots, ticked on the days the goal was met. No streak counter, no reminders.</li>
         <li><strong>Shared progress.</strong> A card decided in either mode is done in both and never comes back.</li>
@@ -42,17 +43,18 @@ export default function HelpPage() {
       </table>
       <ul style={{ marginTop: 10 }}>
         <li><strong>Saved as you go.</strong> Every swipe is stored at once. Close the app and resume on the same card.</li>
-        <li><strong>Undo is unlimited</strong> within the current round.</li>
+        <li><strong>Undo is unlimited</strong> within the current round (Backspace works too on a keyboard).</li>
+        <li><strong>Info button</strong> (the square beside Undo) shows the card's full text, like a long-press.</li>
         <li><strong>Type filter.</strong> The chips above the card show reviewed/total per card type. Tap one to swipe only that type.</li>
         <li><strong>Nothing to sway you.</strong> The app never shows a card's price or how popular it is, so each card is judged on what it does. The header estimates the time left at your pace.</li>
       </ul>
 
       <h2>3. Finish the round</h2>
       <ul>
-        <li><strong>Resolve maybes.</strong> Each Maybe comes back for a final Keep or Cut.</li>
+        <li><strong>Resolve maybes.</strong> Once every card is decided, the project page offers <em>Resolve maybes</em>: each Maybe comes back for a final Keep or Cut.</li>
         <li><strong>Summary.</strong> Pool size → kept count for the round.</li>
-        <li><strong>Review lists.</strong> Keep, Maybe and Cut, grouped by card type. Search by name, tap a card to move it to another list.</li>
-        <li><strong>Start the next round.</strong> The kept cards become the new pool. Repeat as many rounds as you like.</li>
+        <li><strong>This round's lists</strong> (any time, from the project page): every card of the round sorted into Keep, Maybe, Cut and Not reviewed, grouped by card type. Search by name, and tap a card to change your decision, e.g. to rescue a card you cut by mistake before the next round. <em>In progress</em> means the round is still going.</li>
+        <li><strong>Start the next round.</strong> The kept cards become the new pool; cut cards are gone from it. Repeat as many rounds as you like.</li>
         <li><strong>History.</strong> Every round's lists stay available from the project page.</li>
       </ul>
 
@@ -89,17 +91,19 @@ export default function HelpPage() {
       <ul>
         <li><strong>Added automatically.</strong> When you open the app it asks Scryfall for newly revealed cards that match each project's search, including previews of sets that are not out yet, and adds them to the current round.</li>
         <li><strong>In their place.</strong> A new card joins its card type. If planeswalkers were done at 38/38, the chip reads 38/39 and the card comes up next, marked New.</li>
+        <li><strong>How often.</strong> At most every 12 hours per project, and only while the app is open (there is no server). The project page shows when it last checked and what was last added.</li>
         <li><strong>Check now</strong> on the project page runs the check on demand and lists what was added.</li>
+        <li><strong>Previews</strong> get their final text and image automatically once the set is out.</li>
       </ul>
 
-      <h2>Your data and backups</h2>
+      <h2>Good to know</h2>
       <ul>
-        <li><strong>Saved instantly.</strong> Every swipe is written to this phone the moment you make it.</li>
-        <li><strong>Automatic snapshots.</strong> A few seconds after you stop swiping, the app keeps a snapshot on the phone: the latest state and one per day. Deleting a project or restoring sets the previous state aside first.</li>
-        <li><strong>Automatic copy outside the phone.</strong> Connect GitHub once on the <Link to="/data">Data</Link> page and every snapshot is also uploaded to your own account. A lost, reset or wiped phone can then be restored completely.</li>
-        <li><strong>Status.</strong> The home screen shows when the last backup was made, and a red notice if one ever fails.</li>
-        <li><strong>Internet</strong> is needed to search Scryfall, load card images and upload backups, not to open the app.</li>
+        <li><strong>Prices</strong> only appear in Pick printings, once every card has a printing. The search builder's price filter offers USD and EUR (Scryfall has no CAD).</li>
+        <li><strong>Different devices</strong> each have their own projects; restoring a backup is how you move them.</li>
+        <li><strong>Card images</strong> load from Scryfall, so a new pool needs internet for its pictures.</li>
       </ul>
+
+      <HelpCommon />
     </main>
   );
 }

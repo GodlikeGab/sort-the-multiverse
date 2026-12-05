@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useDoc } from '../hub/db';
 import {
-  leagueNews, LEAGUES, liveGame, schedule, teamId, teamInfo, teamNews, TEAMS,
-  type Game, type Story, type Team, type TeamInfo,
+  leagueNews, LEAGUES, liveGame, schedule, SPORT_DEFAULTS, teamId, teamInfo, teamNews, TEAMS,
+  type Game, type SportSettings, type Story, type Team, type TeamInfo,
 } from './data';
 
 const fmtWhen = (iso: string) =>
@@ -13,20 +14,27 @@ function Logo({ src, size = 28 }: { src: string | null; size?: number }) {
   return src ? <img className="team-logo" src={src} alt="" style={{ width: size, height: size }} loading="lazy" /> : <span className="team-logo" style={{ width: size, height: size }} />;
 }
 
-/** One game as a line: opponent, result or start time. */
+/** The channels you get; a game shows a TV badge only for those. */
+const MyChannels = createContext<string[]>([]);
+function useMyChannels() { return useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0].channels; }
+
+/** One game as a line: opponent, result or start time, and where you can watch it (only channels you get). */
 function GameLine({ g }: { g: Game }) {
   const vs = g.us.home ? 'vs' : '@';
+  const mine = useContext(MyChannels);
+  const watch = g.state !== 'post' ? g.channels.filter((c) => mine.includes(c)) : [];
   const result = g.state === 'post' && g.us.score != null
     ? <span className={`result ${g.us.winner ? 'w' : g.them.winner ? 'l' : ''}`}>{g.us.winner ? 'W' : g.them.winner ? 'L' : 'T'} {g.us.score}–{g.them.score}</span>
     : g.state === 'in'
       ? <span className="result live">{g.us.score}–{g.them.score} · {g.detail}</span>
-      : <span className="muted small">{g.tbd ? `${fmtDay(g.date)} · time TBD` : fmtWhen(g.date)}{g.tv ? ` · ${g.tv}` : ''}</span>;
+      : <span className="muted small">{g.tbd ? `${fmtDay(g.date)} · time TBD` : fmtWhen(g.date)}</span>;
   return (
     <div className="game-line">
       <span className="small muted vs">{vs}</span>
       <Logo src={g.them.logo} size={22} />
       <span className="opp">{g.them.name}</span>
       {result}
+      {watch.length > 0 && <span className="tv-row"><span className="tv-badge">📺 {watch.join(" · ")}</span></span>}
     </div>
   );
 }
@@ -70,11 +78,48 @@ function TeamCard({ team }: { team: Team }) {
   );
 }
 
-export function SportsHome() {
+/** Pick the channels and services you get, from every one ESPN lists for the three teams' games. */
+function ChannelPicker() {
+  const [s, save] = useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS);
+  const [all, setAll] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    Promise.all(TEAMS.map((t) => schedule(t).catch(() => [] as Game[])))
+      .then((lists) => alive && setAll([...new Set(lists.flat().flatMap((g) => g.channels))]));
+    return () => { alive = false; };
+  }, []);
+  const toggle = (c: string) => save({ channels: s.channels.includes(c) ? s.channels.filter((x) => x !== c) : [...s.channels, c] });
+  const shown = [...new Set([...(all ?? []), ...s.channels])].sort((a, b) => a.localeCompare(b));
   return (
-    <main className="page" style={{ maxWidth: 760 }}>
-      <div className="stack">{TEAMS.map((t) => <TeamCard key={t.key} team={t} />)}</div>
-    </main>
+    <section className="panel stack" style={{ marginTop: 14, gap: 10 }}>
+      <button type="button" className="channel-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <strong>Your TV channels</strong>
+        <span className="small muted">{s.channels.length ? `${s.channels.length} chosen` : 'none chosen'} {open ? '▴' : '▾'}</span>
+      </button>
+      {!open && s.channels.length === 0 && <p className="small muted" style={{ margin: 0 }}>Pick the channels and streaming services you get: games on them show 📺 and the channel, other games show nothing.</p>}
+      {open && <>
+        <p className="small muted" style={{ margin: 0 }}>
+          Tap the ones you get. ESPN lists only US channels (national and local), so Canadian channels such as TSN or Sportsnet, and packages such as NFL RedZone, never appear here.
+        </p>
+        {!all && <div className="spinner" />}
+        <div className="row" style={{ gap: 6 }}>
+          {shown.map((c) => <button key={c} type="button" className={`chip ${s.channels.includes(c) ? 'on' : ''}`} onClick={() => toggle(c)}>{c}</button>)}
+        </div>
+      </>}
+    </section>
+  );
+}
+
+export function SportsHome() {
+  const mine = useMyChannels();
+  return (
+    <MyChannels.Provider value={mine}>
+      <main className="page" style={{ maxWidth: 760 }}>
+        <div className="stack">{TEAMS.map((t) => <TeamCard key={t.key} team={t} />)}</div>
+        <ChannelPicker />
+      </main>
+    </MyChannels.Provider>
   );
 }
 
@@ -84,10 +129,13 @@ function StoryList({ stories }: { stories: Story[] | null }) {
   return (
     <div className="news-list">
       {stories.map((s) => (
-        <a key={s.id} className="news-item" href={s.url} target="_blank" rel="noreferrer">
-          <span className="news-title">{s.headline}</span>
-          {s.description && <span className="small muted">{s.description}</span>}
-          <span className="small faint">{s.date ? fmtDay(s.date) : ''}</span>
+        <a key={s.id} className="news-item with-pic" href={s.url} target="_blank" rel="noreferrer">
+          {s.image ? <img className="news-pic" src={s.image} alt="" loading="lazy" /> : <span className="news-pic blank" />}
+          <span className="news-text">
+            <span className="news-title">{s.headline}</span>
+            {s.description && <span className="small muted">{s.description}</span>}
+            <span className="small faint">{s.date ? fmtDay(s.date) : ''}</span>
+          </span>
         </a>
       ))}
     </div>
@@ -95,6 +143,7 @@ function StoryList({ stories }: { stories: Story[] | null }) {
 }
 
 export function SportsTeam() {
+  const mine = useMyChannels();
   const { key } = useParams();
   const team = TEAMS.find((t) => t.key === key) ?? TEAMS[0];
   const { info, live, done, upcoming, error } = useTeam(team);
@@ -113,6 +162,7 @@ export function SportsTeam() {
     months.set(k, [...(months.get(k) ?? []), g]);
   }
   return (
+    <MyChannels.Provider value={mine}>
     <main className="page" style={{ maxWidth: 760 }}>
       <Link to="/sports" className="back-link">‹ Teams</Link>
       <div className="row" style={{ flexWrap: 'nowrap', marginBottom: 12 }}>
@@ -148,6 +198,7 @@ export function SportsTeam() {
       )}
       {tab === 'news' && <StoryList stories={news} />}
     </main>
+    </MyChannels.Provider>
   );
 }
 

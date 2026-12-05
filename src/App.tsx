@@ -12,6 +12,7 @@ import { HubLogo, SectionLogo } from './hub/logos';
 import { SECTIONS, type Section } from './hub/sections';
 import BackupPage from './pages/BackupPage';
 import HelpPage from './pages/HelpPage';
+import { GamesHelp, HealthHelp, HubHelp, SportsHelp } from './pages/SectionHelp';
 import Home from './pages/Home';
 import NewProject from './pages/NewProject';
 import PrintingsPage from './pages/PrintingsPage';
@@ -39,7 +40,7 @@ function TopShuffle() {
 
 /** Each section's own tabs, in its bar. */
 const SECTION_TABS: Record<string, [string, string][]> = {
-  magic: [['/magic', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/help', 'Help']],
+  magic: [['/magic', 'Projects'], ['/magic/shuffle', 'Shuffle']],
   games: [['/games', 'Library'], ['/games/calendar', 'Calendar'], ['/games/news', 'News'], ['/games/setup', 'Setup']],
   health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/meals', 'Meals'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
@@ -67,11 +68,14 @@ export default function App() {
             {(tabs ?? []).map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}
             <NavLink to="/data" className="data-link">Data</NavLink>
           </div>
+          {/* The guide for the section you are in (from Data: the last section's, or the hub's). */}
+          <NavLink to={isSection ? `/${section}/help` : '/help'} className="help-link" aria-label="Guide">?</NavLink>
         </nav>
       )}
       <Routes>
         <Route path="/" element={<HubHome />} />
         <Route path="/data" element={<BackupPage />} />
+        <Route path="/help" element={<HubHelp />} />
 
         <Route path="/magic" element={<Home />} />
         <Route path="/magic/new" element={<NewProject />} />
@@ -88,6 +92,7 @@ export default function App() {
         <Route path="/games/calendar" element={<GamesCalendar />} />
         <Route path="/games/news" element={<GamesNews />} />
         <Route path="/games/setup" element={<GamesSetup />} />
+        <Route path="/games/help" element={<GamesHelp />} />
 
         <Route path="/health" element={<HealthTrain />} />
         <Route path="/health/workout/:id" element={<WorkoutPage />} />
@@ -96,16 +101,17 @@ export default function App() {
         <Route path="/health/meals" element={<HealthMeals />} />
         <Route path="/health/routine" element={<HealthRoutine />} />
         <Route path="/health/progress" element={<HealthProgress />} />
+        <Route path="/health/help" element={<HealthHelp />} />
 
         <Route path="/sports" element={<SportsHome />} />
         <Route path="/sports/news" element={<SportsNews />} />
         <Route path="/sports/fantasy" element={<SportsFantasy />} />
+        <Route path="/sports/help" element={<SportsHelp />} />
         <Route path="/sports/:key" element={<SportsTeam />} />
 
         <Route path="/projects/*" element={<LegacyRedirect />} />
         <Route path="/new" element={<Navigate to="/magic/new" replace />} />
         <Route path="/bad" element={<Navigate to="/magic" replace />} />
-        <Route path="/help" element={<Navigate to="/magic/help" replace />} />
         <Route path="*" element={<main className="page"><h1>Not found</h1><Link to="/">Go home</Link></main>} />
       </Routes>
     </div>
