@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDoc } from '../hub/db';
 import {
-  CA_CHANNELS, canadaTv, leagueNews, LEAGUES, liveGame, RDS_PRIME, schedule, SPORT_DEFAULTS, withTv, youGet, teamId, teamInfo, teamNews, TEAMS,
+  CA_CHANNELS, canadaTv, myTv, leagueNews, LEAGUES, liveGame, RDS_PRIME, schedule, SPORT_DEFAULTS, withTv, youGet, teamId, teamInfo, teamNews, TEAMS,
   type Game, type SportSettings, type Story, type Team, type TeamInfo,
 } from './data';
 
@@ -16,7 +16,7 @@ function Logo({ src, size = 28 }: { src: string | null; size?: number }) {
 
 /** The channels you get; a game shows a TV badge only for those. */
 const MyChannels = createContext<string[]>([]);
-function useMyChannels() { return useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0].tv; }
+function useMyChannels() { return myTv(useDoc<SportSettings>('sportsettings', SPORT_DEFAULTS)[0]); }
 
 /** One game as a line: opponent, result or start time, and where you can watch it (only channels you get). */
 function GameLine({ g }: { g: Game }) {
@@ -92,24 +92,25 @@ function ChannelPicker() {
       .then((lists) => alive && setAll([...new Set(lists.flat().flatMap((s) => s.ch))]));
     return () => { alive = false; };
   }, []);
-  const toggle = (c: string) => save({ tv: s.tv.includes(c) ? s.tv.filter((x) => x !== c) : [...s.tv, c] });
+  const tv = myTv(s);
+  const toggle = (c: string) => save({ tv: tv.includes(c) ? tv.filter((x) => x !== c) : [...tv, c], tvV: 2 });
   // The usual Canadian channels first, in a set order, then any other one a listing names.
-  const extra = [...new Set([...(all ?? []), ...s.tv])].filter((c) => !CA_CHANNELS.includes(c)).sort((a, b) => a.localeCompare(b));
+  const extra = [...new Set([...(all ?? []), ...tv])].filter((c) => !CA_CHANNELS.includes(c)).sort((a, b) => a.localeCompare(b));
   const shown = [...CA_CHANNELS, ...extra];
   return (
     <section className="panel stack" style={{ marginTop: 14, gap: 10 }}>
       <button type="button" className="channel-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <strong>Your TV channels</strong>
-        <span className="small muted">{s.tv.length ? `${s.tv.length} chosen` : 'none chosen'} {open ? '▴' : '▾'}</span>
+        <span className="small muted">{tv.length ? `${tv.length} chosen` : 'none chosen'} {open ? '▴' : '▾'}</span>
       </button>
-      {!open && <p className="small muted" style={{ margin: 0 }}>{s.tv.length ? s.tv.join(' · ') : 'Pick the channels you get: games on them show 📺 and the channel, other games show nothing.'}</p>}
+      {!open && <p className="small muted" style={{ margin: 0 }}>{tv.length ? tv.join(' · ') : 'Pick the channels you get: games on them show 📺 and the channel, other games show nothing.'}</p>}
       {open && <>
         <p className="small muted" style={{ margin: 0 }}>
           Tap the ones you get. Canadian listings: the NHL's own schedule for the Sharks (national and regional channels, such as RDS for games against the Canadiens), nba.com for the Raptors (it says TSN or Sportsnet, not which Sportsnet channel). No source lists Canadian channels for NFL games, so Bears prime-time games (7 PM Eastern or later) show RDS / RDS 2, where they usually are, and other Bears games show none.
         </p>
         {!all && <div className="spinner" />}
         <div className="row" style={{ gap: 6 }}>
-          {shown.map((c) => <button key={c} type="button" className={`chip ${s.tv.includes(c) ? 'on' : ''}`} onClick={() => toggle(c)}>{c}</button>)}
+          {shown.map((c) => <button key={c} type="button" className={`chip ${tv.includes(c) ? 'on' : ''}`} onClick={() => toggle(c)}>{c}</button>)}
         </div>
       </>}
     </section>

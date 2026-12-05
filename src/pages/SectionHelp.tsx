@@ -154,7 +154,7 @@ export function SportsHelp() {
 
       <h2>Where to watch</h2>
       <ul>
-        <li><strong>Your TV channels</strong> (bottom of Teams): the Canadian channels you get, preset to Sportsnet, Sportsnet East, TVA Sports (1 and 2), RDS (1 and 2) and Prime Video. Tap to add or remove one, e.g. Sportsnet One or 360 if you get them.</li>
+        <li><strong>Your TV channels</strong> (bottom of Teams): the Canadian channels you get, preset to your package: Sportsnet (East, Ontario, West, Pacific, One), TSN (1 to 5), RDS and RDS 2, TVA Sports and TVA Sports 2, and Prime Video. Tap to add or remove one.</li>
         <li><strong>📺 badge.</strong> An upcoming game on one of your channels shows 📺 and the channel under it. A game on none of them shows nothing.</li>
         <li><strong>Sharks</strong>: the NHL's own Canadian listings, national and regional (RDS for games against the Canadiens, for example; a regional channel such as Sportsnet West only counts if you tick it).</li>
         <li><strong>Raptors</strong>: nba.com's listings, which say TSN or Sportsnet but not which Sportsnet channel.</li>

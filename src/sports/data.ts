@@ -154,7 +154,7 @@ const NHL_NAMES: Record<string, string> = {
 };
 /** Every Canadian channel offered in the picker, even before a game on it is listed. */
 export const CA_CHANNELS = ['Sportsnet', 'Sportsnet East', 'Sportsnet Ontario', 'Sportsnet West', 'Sportsnet Pacific',
-  'Sportsnet One', 'Sportsnet 360', 'Sportsnet+', 'TSN', 'RDS', 'RDS 2', 'TVA Sports', 'TVA Sports 2', 'CBC', 'Citytv',
+  'Sportsnet One', 'Sportsnet 360', 'Sportsnet+', 'TSN', 'TSN1', 'TSN2', 'TSN3', 'TSN4', 'TSN5', 'RDS', 'RDS 2', 'TVA Sports', 'TVA Sports 2', 'CBC', 'Citytv',
   'Prime Video', 'NBA TV Canada'];
 const nbaName = (s: string) => (/^TSN\//.test(s) ? 'TSN' : /^SN\//.test(s) ? 'Sportsnet' : s);
 const CANADIAN = /\b(TSN\d?|Sportsnet|RDS|TVA|CBC|Citytv|Canada)\b/;
@@ -229,9 +229,15 @@ export function withTv(g: Game, tv: TvSlot[], team: Team): Game {
 
 /** The channels you get (Teams → Your TV channels); a game shows only those. `channels` held
     US names from the first version and is no longer read. */
-export interface SportSettings { id: string; tv: string[]; channels?: string[] }
-/** Preset to what the owner said they get in Sherbrooke (December 2026). */
-export const SPORT_DEFAULTS: SportSettings = { id: 'main', tv: ['Sportsnet', 'Sportsnet East', 'TVA Sports', 'TVA Sports 2', 'RDS', 'RDS 2', 'Prime Video'] };
+export interface SportSettings { id: string; tv: string[]; tvV?: number; channels?: string[] }
+/** What the owner listed from their TV package in Sherbrooke (December 2026). */
+const OWNER_TV = ['Sportsnet', 'Sportsnet East', 'Sportsnet Ontario', 'Sportsnet West', 'Sportsnet Pacific', 'Sportsnet One',
+  'TSN', 'TSN1', 'TSN2', 'TSN3', 'TSN4', 'TSN5', 'RDS', 'RDS 2', 'TVA Sports', 'TVA Sports 2', 'Prime Video'];
+// No tvV here: useDoc merges defaults into the stored doc, which would mark old choices as current.
+export const SPORT_DEFAULTS: SportSettings = { id: 'main', tv: OWNER_TV };
+/** The channels in effect. A choice saved before the full list (no `tvV: 2`) gets the owner's
+    list added, computed here rather than written, so an empty app never gains data to upload. */
+export const myTv = (s: SportSettings): string[] => (s.tvV === 2 ? s.tv : [...new Set([...s.tv, ...OWNER_TV])]);
 
 /** Runs when the app opens: refreshes the three teams in the background. */
 export function initSports() {

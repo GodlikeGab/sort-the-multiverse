@@ -331,8 +331,8 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   and the next game.
 - **Team page**: the season schedule by month, results, and team news (videos left out).
 - **Where to watch (Canada)**: *Your TV channels* at the bottom of Teams lists Canadian channels,
-  preset to what you get in Sherbrooke (Sportsnet, Sportsnet East, TVA Sports 1 and 2, RDS 1 and
-  2, Prime Video); tap to change. An upcoming game on one of them shows 📺 and the channel under
+  preset to your package in Sherbrooke (Sportsnet East, Ontario, West, Pacific and One, TSN 1 to 5,
+  RDS and RDS 2, TVA Sports 1 and 2, Prime Video); tap to change. An upcoming game on one of them shows 📺 and the channel under
   it; other games show no channel at all. Listings: the NHL's own schedule for the Sharks
   (national and regional Canadian channels), nba.com for the Raptors (TSN or Sportsnet, without
   saying which Sportsnet channel). No source lists Canadian NFL broadcasts, so Bears prime-time games
