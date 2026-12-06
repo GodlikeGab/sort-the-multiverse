@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../components/CardModal';
 import { put, remove, uid, useCollection } from '../hub/db';
-import { byTime, CAL, fmtDay, fmtTime, fmtWhen, isoDay, lastDay, todayIso, upcoming, type CalEvent } from './data';
+import { byTime, CAL, fmtDay, fmtTime, fmtWhen, isoDay, lastDay, todayIso, type CalEvent } from './data';
 
 // ---------- saying an event ----------
 
@@ -11,22 +11,32 @@ const Recognition: (new () => Rec) | undefined = typeof window === 'undefined' ?
   : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const MIC_OFF = 'stm.cal.micOff';
 
-function MicIcon() {
+function MicIcon({ size = 26 }: { size?: number }) {
   return (
-    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
+function KeyboardIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="5.5" width="20" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 12.5h.01M9.5 12.5h.01M13 12.5h.01M16.5 12.5h.01M8 15.5h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /**
- * The box at the top of the Calendar: say (or type) what is coming up and it is
- * saved at once, with Undo and a tap to fix anything. The microphone uses the
- * browser's speech recognition where there is one; otherwise the keyboard's own
- * dictation key fills the box.
+ * Saying (or typing) an event: speech recognition where the browser has it,
+ * saved as soon as you stop talking. If the browser refuses the microphone, it
+ * is remembered and the app falls back to a text box (the keyboard's own
+ * dictation key still lets you speak). `day` is a day the events go on when the
+ * sentence names none.
  */
-export function SayIt({ day, onEdit }: { day?: string | null; onEdit: (e: CalEvent) => void }) {
+function useSay(day?: string) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const [added, setAdded] = useState<CalEvent[]>([]);
@@ -34,29 +44,30 @@ export function SayIt({ day, onEdit }: { day?: string | null; onEdit: (e: CalEve
   const [micOff, setMicOff] = useState(() => { try { return !!localStorage.getItem(MIC_OFF); } catch { return false; } });
   const rec = useRef<Rec | null>(null);
   const heard = useRef('');
-  const input = useRef<HTMLInputElement>(null);
   useEffect(() => () => rec.current?.abort(), []);
 
-  const save = async (said: string) => {
+  const save = async (said: string): Promise<boolean> => {
     const t = said.trim();
-    if (!t) return;
+    if (!t) return false;
     const { parseSpoken } = await import('./parse');
-    const drafts = parseSpoken(t, new Date(), day ?? undefined);
+    const drafts = parseSpoken(t, new Date(), day);
     if (!drafts.length) {
-      setMsg(day ? 'Nothing to add in that.' : 'I could not find a day in that. Say a day too, like "tomorrow", "Friday" or "December 12".');
-      setText(t);
+      setMsg(day ? 'Nothing to add in that.' : `I could not find a day in “${t}”. Say a day too, like “tomorrow”, “Friday” or “December 12”.`);
       setAdded([]);
-      return;
+      return false;
     }
     const now = new Date().toISOString();
     const evs: CalEvent[] = drafts.map((d) => ({ id: uid(), ...d, said: t, createdAt: now, updatedAt: now }));
     for (const e of evs) await put(CAL, e);
     setAdded(evs); setMsg(null); setText('');
+    return true;
   };
 
-  const listen = () => {
-    if (listening) { rec.current?.stop(); return; }
-    if (!Recognition || micOff) { input.current?.focus(); return; }
+  const canListen = !!Recognition && !micOff;
+  /** Starts listening; returns false when there is no microphone to use (show a text box instead). */
+  const listen = (): boolean => {
+    if (listening) { rec.current?.stop(); return true; }
+    if (!Recognition || micOff) return false;
     const r = new Recognition();
     r.lang = 'en-CA'; r.interimResults = true; r.continuous = false;
     heard.current = '';
@@ -68,49 +79,82 @@ export function SayIt({ day, onEdit }: { day?: string | null; onEdit: (e: CalEve
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
         try { localStorage.setItem(MIC_OFF, '1'); } catch { /* ignore */ }
         setMicOff(true);
-        setMsg('The microphone is not available here. Tap the box and use the microphone key on your keyboard instead.');
+        setMsg('The microphone is not available here. Tap the microphone again to type, or use the microphone key on your keyboard.');
       } else if (e.error !== 'no-speech' && e.error !== 'aborted') setMsg('I did not catch that. Try again.');
     };
     r.onend = () => { setListening(false); rec.current = null; if (heard.current.trim()) void save(heard.current); };
     rec.current = r;
     setMsg(null); setAdded([]); setText('');
-    try { r.start(); setListening(true); } catch { setListening(false); }
+    try { r.start(); setListening(true); } catch { setListening(false); return false; }
+    return true;
   };
-
   const undo = async () => { for (const e of added) await remove(CAL, e.id); setAdded([]); };
-  const useMic = !!Recognition && !micOff;
+  const clear = () => { setAdded([]); setMsg(null); };
+  return { text, setText, listening, added, msg, save, listen, undo, clear, canListen };
+}
 
+/** What was just added (green, tap to edit, Undo) or what went wrong. */
+function SayResult({ say, onEdit }: { say: ReturnType<typeof useSay>; onEdit: (e: CalEvent) => void }) {
+  if (say.msg) return <p className="small say-msg">{say.msg}</p>;
+  if (!say.added.length) return null;
   return (
-    <section className="panel say-panel">
-      <form className="say-form" onSubmit={(e) => { e.preventDefault(); void save(text); }}>
-        <button type="button" className={`mic-btn ${listening ? 'on' : ''}`} onClick={listen}
-          aria-label={listening ? 'Stop listening' : useMic ? 'Say an event' : 'Type or dictate an event'}>
-          <MicIcon />
+    <div className="say-added">
+      {say.added.map((e) => (
+        <button key={e.id} className="say-added-row" onClick={() => onEdit(e)}>
+          <span className="check">✓</span>
+          <span className="say-added-text"><strong>{e.title}</strong><span>{fmtDay(e.date, true)} · {fmtWhen(e)}</span></span>
+          <span className="muted small">Edit</span>
         </button>
-        <input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="done"
-          placeholder={listening ? 'Listening…' : day ? `On ${fmtDay(day)}: dentist at 3` : 'Haircut next Thursday at 10 am'} />
-        {text.trim() && !listening && <button className="btn primary sm" type="submit">Add</button>}
-      </form>
-      {!text && !added.length && !msg && (
-        <p className="muted small say-hint">
-          {useMic ? 'Tap the microphone and say what is coming up and when. It is saved right away.' : 'Say it with your keyboard’s microphone key, or type it. It is saved right away.'}
-          {day ? ` Without a day, it goes on ${fmtDay(day)}.` : ''}
-        </p>
-      )}
-      {msg && <p className="small say-msg">{msg}</p>}
-      {added.length > 0 && (
-        <div className="say-added">
-          {added.map((e) => (
-            <button key={e.id} className="say-added-row" onClick={() => onEdit(e)}>
-              <span className="check">✓</span>
-              <span className="say-added-text"><strong>{e.title}</strong><span>{fmtDay(e.date, true)} · {fmtWhen(e)}</span></span>
-              <span className="muted small">Edit</span>
-            </button>
-          ))}
-          <button className="btn ghost sm" onClick={() => void undo()}>Undo</button>
+      ))}
+      <div className="row" style={{ gap: 6 }}>
+        <button className="btn ghost sm" onClick={() => void say.undo()}>Undo</button>
+        <button className="btn ghost sm" onClick={say.clear}>OK</button>
+      </div>
+    </div>
+  );
+}
+
+/** A text box for typing (or the keyboard's dictation), when speaking straight to the app is not possible or not wanted. */
+function TypeIt({ say, day, onDone }: { say: ReturnType<typeof useSay>; day?: string; onDone?: () => void }) {
+  return (
+    <form className="say-form" onSubmit={async (e) => { e.preventDefault(); if (await say.save(say.text)) onDone?.(); }}>
+      <input className="input" value={say.text} onChange={(e) => say.setText(e.target.value)} enterKeyHint="done" autoFocus
+        placeholder={day ? 'Dentist at 3' : 'Haircut next Thursday at 10 am'} />
+      <button className="btn primary sm" type="submit" disabled={!say.text.trim()}>Add</button>
+    </form>
+  );
+}
+
+/**
+ * The big microphone at the bottom of the Calendar: tap, say it, done. What was
+ * heard shows above it while you speak, then what was added (or what went wrong).
+ * The small keyboard button beside it opens a text box instead.
+ */
+function SayDock({ onEdit }: { onEdit: (e: CalEvent) => void }) {
+  const say = useSay();
+  const [typing, setTyping] = useState(false);
+  const tap = () => { if (!say.listen()) setTyping(true); else setTyping(false); };
+  return (
+    <div className="say-dock">
+      <div className="say-dock-in">
+        {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
+        {!say.listening && <SayResult say={say} onEdit={onEdit} />}
+        {typing && !say.listening && <TypeIt say={say} onDone={() => setTyping(false)} />}
+        <div className="say-dock-row">
+          <button type="button" className={`btn ghost dock-side ${typing ? 'on' : ''}`} aria-label="Type instead" onClick={() => { setTyping(!typing); say.clear(); }}>
+            <KeyboardIcon />
+          </button>
+          <button type="button" className={`mic-btn big ${say.listening ? 'on' : ''}`} onClick={tap}
+            aria-label={say.listening ? 'Stop listening' : 'Say an event'}>
+            <MicIcon size={34} />
+          </button>
+          <span className="dock-side" />
         </div>
-      )}
-    </section>
+        {!say.listening && !say.added.length && !say.msg && !typing && (
+          <p className="say-hint muted small">{say.canListen ? 'Tap and say what is coming up and when' : 'Tap to type, or use your keyboard’s microphone key'}</p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -180,8 +224,6 @@ export function EventSheet({ ev, onClose }: { ev: CalEvent; onClose: () => void 
   );
 }
 
-// ---------- lists ----------
-
 function EventRow({ e, onOpen, day }: { e: CalEvent; onOpen: (e: CalEvent) => void; day?: string }) {
   // On a later day of a multi-day event, say so instead of repeating its start time.
   const cont = day && day > e.date;
@@ -198,108 +240,98 @@ function EventRow({ e, onOpen, day }: { e: CalEvent; onOpen: (e: CalEvent) => vo
   );
 }
 
-/** Upcoming: what is coming, day by day, with the box to add more at the top. */
-export function CalendarUpcoming() {
-  const events = useCollection<CalEvent>(CAL);
-  const [open, setOpen] = useState<CalEvent | null>(null);
-  const [past, setPast] = useState(false);
-  if (!events) return <main className="page"><div className="spinner" /></main>;
-  const today = todayIso();
-  const next = upcoming(events, today);
-  const groups = new Map<string, CalEvent[]>();
-  // An event that started before today and is still going is listed under today.
-  for (const e of next) { const k = e.date < today ? today : e.date; groups.set(k, [...(groups.get(k) ?? []), e]); }
-  const done = events.filter((e) => lastDay(e) < today).sort((a, b) => byTime(b, a));
+/** One day: its events, and a microphone that adds to this day when the sentence names none. */
+function DaySheet({ day, events, onOpen, onClose }: { day: string; events: CalEvent[]; onOpen: (e: CalEvent) => void; onClose: () => void }) {
+  const say = useSay(day);
+  const [typing, setTyping] = useState(false);
   return (
-    <main className="page cal-page" style={{ maxWidth: 760 }}>
-      <SayIt onEdit={setOpen} />
-      {next.length === 0 && (
-        <div className="empty"><p>Nothing coming up.</p><p className="muted small">Say something like “dentist Friday at 3” or “ski trip from January 9 to 11”.</p></div>
-      )}
-      {[...groups].map(([d, list]) => (
-        <section key={d} className="agenda-day">
-          <h2 className={d === today ? 'today' : ''}>{fmtDay(d, true)}</h2>
-          {list.map((e) => <EventRow key={e.id} e={e} onOpen={setOpen} day={d} />)}
-        </section>
-      ))}
-      {done.length > 0 && (
-        <section className="agenda-day past">
-          <button className="btn ghost sm" onClick={() => setPast(!past)}>{past ? 'Hide past events' : `Past events (${done.length})`}</button>
-          {past && done.slice(0, 100).map((e) => (
-            <div key={e.id} className="past-row">
-              <span className="muted small past-day">{fmtDay(e.date)}</span>
-              <EventRow e={e} onOpen={setOpen} />
-            </div>
-          ))}
-        </section>
-      )}
-      {open && <EventSheet ev={open} onClose={() => setOpen(null)} />}
-    </main>
+    <Modal onClose={onClose} narrow>
+      <div className="stack">
+        <h2 style={{ margin: '0 36px 0 0' }}>{fmtDay(day, true)}</h2>
+        {events.length
+          ? <div>{events.map((e) => <EventRow key={e.id} e={e} onOpen={onOpen} day={day} />)}</div>
+          : <p className="muted small" style={{ margin: 0 }}>Nothing on this day.</p>}
+        {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
+        {!say.listening && <SayResult say={say} onEdit={onOpen} />}
+        {typing && !say.listening && <TypeIt say={say} day={day} onDone={() => setTyping(false)} />}
+        <div className="row" style={{ alignItems: 'center', gap: 12 }}>
+          <button type="button" className={`mic-btn ${say.listening ? 'on' : ''}`} onClick={() => { if (!say.listen()) setTyping(true); }}
+            aria-label={say.listening ? 'Stop listening' : 'Add to this day'}>
+            <MicIcon />
+          </button>
+          <span className="muted small" style={{ flex: 1 }}>Add to this day: “dentist at 3”</span>
+          {!typing && <button type="button" className="btn ghost sm" aria-label="Type instead" onClick={() => setTyping(true)}><KeyboardIcon /></button>}
+        </div>
+      </div>
+    </Modal>
   );
 }
 
-/** Month: a grid with a mark for each event; tap a day to see it and add to it. */
-export function CalendarMonth() {
-  const events = useCollection<CalEvent>(CAL);
-  const today = todayIso();
-  const [month, setMonth] = useState(() => today.slice(0, 7));
-  const [picked, setPicked] = useState<string | null>(null);
-  const [open, setOpen] = useState<CalEvent | null>(null);
-  if (!events) return <main className="page"><div className="spinner" /></main>;
+// ---------- the months ----------
 
+const monthKey = (y: number, m: number) => isoDay(new Date(y, m, 1)).slice(0, 7);
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(2026, 1, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
+
+function Month({ month, events, today, onDay }: { month: string; events: CalEvent[]; today: string; onDay: (d: string) => void }) {
   const [y, m] = month.split('-').map(Number);
   const first = new Date(y, m - 1, 1);
   const start = new Date(y, m - 1, 1 - first.getDay());
   const weeks = Math.ceil((first.getDay() + new Date(y, m, 0).getDate()) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => isoDay(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)));
   const on = (d: string) => events.filter((e) => e.date <= d && lastDay(e) >= d).sort(byTime);
-  const shift = (n: number) => { setMonth(isoDay(new Date(y, m - 1 + n, 1)).slice(0, 7)); setPicked(null); };
-  const title = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2026, 1, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
-  const inMonth = events.filter((e) => e.date.slice(0, 7) <= month && lastDay(e).slice(0, 7) >= month).sort(byTime);
-
+  const title = first.toLocaleDateString(undefined, { month: 'long', year: y === new Date().getFullYear() ? undefined : 'numeric' });
   return (
-    <main className="page cal-page" style={{ maxWidth: 760 }}>
-      <div className="cal-head">
-        <button className="btn sm cal-nav" aria-label="Previous month" onClick={() => shift(-1)}>‹</button>
-        <h1>{title}</h1>
-        <button className="btn sm cal-nav" aria-label="Next month" onClick={() => shift(1)}>›</button>
-      </div>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8, minHeight: 32 }}>
-        {month !== today.slice(0, 7)
-          ? <button className="btn ghost sm" onClick={() => { setMonth(today.slice(0, 7)); setPicked(null); }}>Today</button>
-          : <span />}
-      </div>
+    <section className="month" id={`m-${month}`}>
+      <h2 className={month === today.slice(0, 7) ? 'now' : ''}>{title}</h2>
       <div className="cal-grid ev-grid" role="grid" aria-label={title}>
-        {weekdays.map((w, i) => <span key={i} className="cal-wd">{w}</span>)}
+        {WEEKDAYS.map((w, i) => <span key={i} className="cal-wd">{w}</span>)}
         {days.map((d) => {
+          const mine = d.startsWith(month);
+          if (!mine) return <span key={d} className="cal-cell blank" aria-hidden="true" />;
           const list = on(d);
-          const cls = ['cal-cell', d.startsWith(month) ? '' : 'other', d === today ? 'today' : '', d === picked ? 'picked' : ''].join(' ');
+          const cls = ['cal-cell', d === today ? 'today' : '', d < today ? 'past' : ''].join(' ');
           return (
-            <button key={d} className={cls} onClick={() => setPicked(picked === d ? null : d)}
+            <button key={d} className={cls} onClick={() => onDay(d)}
               aria-label={`${fmtDay(d, true)}${list.length ? `, ${list.length} event${list.length > 1 ? 's' : ''}` : ''}`}>
               <span className="n">{Number(d.slice(8))}</span>
-              {list.slice(0, 2).map((e) => <span key={e.id} className="ev-chip">{e.title}</span>)}
-              {list.length > 2 && <span className="cal-more">+{list.length - 2}</span>}
+              {list.slice(0, 3).map((e) => <span key={e.id} className={`ev-chip ${e.start ? '' : 'allday'}`}>{e.title}</span>)}
+              {list.length > 3 && <span className="cal-more">+{list.length - 3}</span>}
             </button>
           );
         })}
       </div>
+    </section>
+  );
+}
 
-      {picked && <div style={{ marginTop: 14 }}><SayIt day={picked} onEdit={setOpen} /></div>}
-
-      <section className="agenda-day" style={{ marginTop: 14 }}>
-        <h2>{picked ? fmtDay(picked, true) : `In ${first.toLocaleDateString(undefined, { month: 'long' })}`}</h2>
-        {(picked ? on(picked) : inMonth).map((e) => (
-          <div key={e.id} className="past-row">
-            {!picked && <span className="muted small past-day">{fmtDay(e.date)}</span>}
-            <EventRow e={e} onOpen={setOpen} day={picked ?? undefined} />
-          </div>
-        ))}
-        {!(picked ? on(picked) : inMonth).length && (
-          <p className="muted small" style={{ margin: '6px 0' }}>{picked ? 'Nothing on this day. Say something to add it here.' : 'Nothing this month. Tap a day to add to it.'}</p>
-        )}
-      </section>
+/**
+ * The Calendar: one page of months to scroll through (this month first; earlier
+ * months on request), each day showing its events, and a big microphone at the
+ * bottom. Tap a day to see it and add to it; tap an event to change it.
+ */
+export function CalendarPage() {
+  const events = useCollection<CalEvent>(CAL);
+  const today = todayIso();
+  const [before, setBefore] = useState(0);
+  const [after, setAfter] = useState(12);
+  const [day, setDay] = useState<string | null>(null);
+  const [open, setOpen] = useState<CalEvent | null>(null);
+  if (!events) return <main className="page"><div className="spinner" /></main>;
+  const now = new Date();
+  const months = Array.from({ length: before + after }, (_, i) => monthKey(now.getFullYear(), now.getMonth() - before + i));
+  // The months always reach the last event.
+  const lastEv = events.reduce((a, e) => (lastDay(e) > a ? lastDay(e) : a), '');
+  const need = lastEv && lastEv.slice(0, 7) > months[months.length - 1];
+  return (
+    <main className="page cal-page" style={{ maxWidth: 760 }}>
+      <button className="btn ghost sm earlier" onClick={() => setBefore(before + 3)}>Earlier months</button>
+      {months.map((mk) => <Month key={mk} month={mk} events={events} today={today} onDay={setDay} />)}
+      <button className="btn ghost sm" onClick={() => setAfter(after + 12)}>{need ? 'More months (events further on)' : 'More months'}</button>
+      {/* Out of sight while a day or an event is open (kept mounted, so what was just added stays). */}
+      <div hidden={!!(day || open)}><SayDock onEdit={setOpen} /></div>
+      {day && !open && (
+        <DaySheet day={day} events={events.filter((e) => e.date <= day && lastDay(e) >= day).sort(byTime)} onOpen={setOpen} onClose={() => setDay(null)} />
+      )}
       {open && <EventSheet ev={open} onClose={() => setOpen(null)} />}
     </main>
   );

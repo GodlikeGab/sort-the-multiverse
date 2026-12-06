@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { api } from './api';
 import app from '../app.config.json';
-import { CalendarMonth, CalendarUpcoming } from './calendar/Calendar';
+import { CalendarPage } from './calendar/Calendar';
 import { AddGame, GamesCalendar, GamesLibrary, GamesNews, GamesSetup } from './games/Games';
 import { HealthMeals, MealRecipe } from './health/Meals';
 import { HealthRoutine } from './health/Routine';
@@ -46,7 +46,7 @@ const SECTION_TABS: Record<string, [string, string][]> = {
   games: [['/games', 'Library'], ['/games/calendar', 'Calendar'], ['/games/news', 'News'], ['/games/setup', 'Setup']],
   health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/meals', 'Meals'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
-  calendar: [['/calendar', 'Upcoming'], ['/calendar/month', 'Month']],
+  calendar: [['/calendar', 'Calendar']],
 };
 
 /** The section last visited, so Data shows that section's bar and its tabs lead back. */
@@ -114,8 +114,8 @@ export default function App() {
         <Route path="/sports/help" element={<SportsHelp />} />
         <Route path="/sports/:key" element={<SportsTeam />} />
 
-        <Route path="/calendar" element={<CalendarUpcoming />} />
-        <Route path="/calendar/month" element={<CalendarMonth />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/calendar/month" element={<Navigate to="/calendar" replace />} />
         <Route path="/calendar/help" element={<CalendarHelp />} />
 
         <Route path="/projects/*" element={<LegacyRedirect />} />

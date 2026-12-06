@@ -1061,3 +1061,33 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .hub-grid > .hub-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 760px) { .hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .hub-grid > .hub-tile:last-child:nth-child(odd) { grid-column: auto; } }
 .coming-blank.cal-mark { display: flex; align-items: center; justify-content: center; background: none; border: 0; }
+
+/* calendar: one page of months and a big microphone at the bottom */
+.cal-page { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+.cal-page .earlier { display: block; margin: 0 auto 10px; }
+.month { margin-bottom: 22px; scroll-margin-top: 80px; }
+.month h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.month h2.now { color: var(--accent); }
+.ev-grid .cal-cell.blank { border: 0; background: none; cursor: default; }
+.ev-grid .cal-cell.past { opacity: 0.55; }
+.ev-chip.allday { background: color-mix(in srgb, var(--accent) 22%, #000); color: var(--text); }
+.say-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 18px);
+}
+.say-dock-in { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.say-dock-in > .say-added, .say-dock-in > .say-msg, .say-dock-in > .say-live, .say-dock-in > .say-form {
+  background: #050505; border: 1px solid var(--line); border-radius: 14px; padding: 10px;
+}
+.say-dock-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.dock-side { width: 48px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.dock-side.on { color: var(--accent); }
+.mic-btn.big { width: 78px; height: 78px; box-shadow: 0 0 34px -6px var(--accent); }
+.say-live { margin: 0; font-size: 1.05rem; text-align: center; color: var(--text); }
+.say-dock .say-hint { text-align: center; }
+.ev-grid .cal-cell { min-height: 74px; }
+.ev-grid .ev-chip {
+  white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; hyphens: auto; font-size: 0.58rem; line-height: 1.2; padding: 1px 2px;
+}
