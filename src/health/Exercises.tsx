@@ -37,7 +37,7 @@ export function NewExercise({ initialName = '', onCreated, onClose }: { initialN
         {note && <span className="small" style={{ color: 'var(--maybe)' }}>{note}</span>}
         <input className="input" value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />
         <div className="field">
-          <label className="label" htmlFor="n-base">Base weight (kg, optional)</label>
+          <label className="label" htmlFor="n-base">Base weight (lb, optional)</label>
           <input id="n-base" className="input" inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} />
         </div>
         <div className="seg wrap">

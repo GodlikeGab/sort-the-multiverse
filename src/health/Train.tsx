@@ -139,7 +139,7 @@ export function HealthTrain() {
             <Link key={w.id} to={`/health/workout/${w.id}`} className="round-row history-row">
               <span className="num">{fmtDay(w.startedAt)}</span>
               <span className="small">{w.name}</span>
-              <span className="small muted">{[`${sets} sets`, volume ? `${Math.round(volume).toLocaleString()} kg lifted` : '', duration(w)].filter(Boolean).join(' · ')}</span>
+              <span className="small muted">{[`${sets} sets`, volume ? `${Math.round(volume).toLocaleString()} lb lifted` : '', duration(w)].filter(Boolean).join(' · ')}</span>
             </Link>
           );
         })}
@@ -187,7 +187,7 @@ function ExerciseSheet({ ex, workouts, onClose, onDeleted }: { ex: Exercise; wor
   const [tag, setTag] = useState('');
   const st = useMemo(() => statsFor(ex, workouts), [ex, workouts]);
   const saveNote = () => { if ((ex.note ?? '') !== note) void put('exercises', { ...ex, note: note.trim() || undefined }); };
-  const fmt = (y: number) => (st.unit === 'reps' ? `${Math.round(y)} reps` : `${Math.round(y)} kg`);
+  const fmt = (y: number) => (st.unit === 'reps' ? `${Math.round(y)} reps` : `${Math.round(y)} lb`);
   const instructions = ex.instructions?.length ? ex.instructions : ex.description ? [ex.description] : [];
   return (
     <Modal onClose={() => { saveNote(); onClose(); }} narrow>
@@ -216,7 +216,7 @@ function ExerciseSheet({ ex, workouts, onClose, onDeleted }: { ex: Exercise; wor
               </div>
               <div className="stat-tile">
                 <span className="big">{st.firstTop != null && st.lastTop != null ? `${st.lastTop - st.firstTop >= 0 ? '+' : ''}${Math.round((st.lastTop - st.firstTop) * 10) / 10}` : '–'}</span>
-                <span className="cap">kg on the top set ({st.firstTop} → {st.lastTop})</span>
+                <span className="cap">lb on the top set ({st.firstTop} → {st.lastTop})</span>
               </div>
               <div className="stat-tile">
                 <span className="big">{st.best ? `${st.best.weight}×${st.best.reps}` : '–'}</span>
@@ -258,7 +258,7 @@ function ExerciseSheet({ ex, workouts, onClose, onDeleted }: { ex: Exercise; wor
           <div className="field">
             <span className="label">Weight step</span>
             <div className="row">
-              {[0.5, 1, 2.5, 5].map((v) => <button key={v} type="button" className={`chip ${ex.increment === v ? 'on' : ''}`} onClick={() => void put('exercises', { ...ex, increment: v })}>+{v} kg</button>)}
+              {[1, 2.5, 5, 10].map((v) => <button key={v} type="button" className={`chip ${ex.increment === v ? 'on' : ''}`} onClick={() => void put('exercises', { ...ex, increment: v })}>+{v} lb</button>)}
             </div>
           </div>
         )}
@@ -430,7 +430,7 @@ export function PlanEditor() {
                     <span className="muted">×</span>
                     <label><input className="input" inputMode="numeric" value={item.reps || ''} onChange={(e) => setItem(i, { reps: Math.min(100, num(e.target.value) ?? 0) })} /><span>reps</span></label>
                     <span className="muted">@</span>
-                    <label><input className="input" inputMode="decimal" value={item.weight ?? ''} placeholder="auto" onChange={(e) => setItem(i, { weight: num(e.target.value) })} /><span>kg</span></label>
+                    <label><input className="input" inputMode="decimal" value={item.weight ?? ''} placeholder="auto" onChange={(e) => setItem(i, { weight: num(e.target.value) })} /><span>lb</span></label>
                   </div>
                 )}
                 <p className="small muted" style={{ margin: 0 }}>{ruleText(ex, item)}</p>
@@ -497,9 +497,9 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
         {entry.sets.map((set, i) => (
           <div key={i} className="set-row">
             <span className="set-n">{i + 1}</span>
-            <input className="input" inputMode="decimal" aria-label={`Set ${i + 1} weight`} placeholder="kg" disabled={finished}
+            <input className="input" inputMode="decimal" aria-label={`Set ${i + 1} weight`} placeholder="lb" disabled={finished}
               value={set.weight ?? ''} onChange={(e) => setSet(i, { weight: num(e.target.value) })} />
-            <span className="muted">kg ×</span>
+            <span className="muted">lb ×</span>
             <input className="input" inputMode="numeric" aria-label={`Set ${i + 1} reps`} placeholder={ex.kind === 'maxreps' ? 'max' : String(item.reps)} disabled={finished}
               value={set.reps ?? ''} onChange={(e) => setSet(i, { reps: num(e.target.value) })} />
             <span className="set-hint">{set.reps != null && item.reps > 0 && set.reps >= item.reps ? '✓' : ''}</span>
@@ -622,12 +622,12 @@ export function HealthProgress() {
           .filter((h) => (h.entry.machine ?? null) === sel)
           .map((h) => ({ x: new Date(h.at).getTime(), y: sessionMetric(ex, h.entry) }))
           .filter((p): p is { x: number; y: number } => p.y != null);
-        const unit = ex.kind === 'maxreps' ? (y: number) => `${Math.round(y)} reps` : (y: number) => `${Math.round(y)} kg`;
+        const unit = ex.kind === 'maxreps' ? (y: number) => `${Math.round(y)} reps` : (y: number) => `${Math.round(y)} lb`;
         return (
           <section key={ex.id} className="panel stack" style={{ marginBottom: 14 }}>
             <button className="plan-item-head" onClick={() => setSheet(ex)}>
               <ExerciseImage ex={ex} size="thumb" />
-              <span className="game-text"><span className="name">{ex.name}</span><span className="small muted">{ex.kind === 'maxreps' ? `Reps at ${ex.target} kg` : 'Estimated 1RM'} per session · tap for details</span></span>
+              <span className="game-text"><span className="name">{ex.name}</span><span className="small muted">{ex.kind === 'maxreps' ? `Reps at ${ex.target} lb` : 'Estimated 1RM'} per session · tap for details</span></span>
             </button>
             {machines.length > 1 && (
               <div className="row">

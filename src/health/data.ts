@@ -1,7 +1,6 @@
 /**
  * Health section: exercises, templates (the 4-day split), workouts, runs,
- * the daily routine and the food log. Weights are in kg (owner choice: metric
- * everywhere; data saved in lb before that is converted once by `migrateKg`).
+ * the daily routine and the food log. Weights are in lb.
  */
 import { get, list, put, putMany, uid } from '../hub/db';
 
@@ -11,7 +10,7 @@ export interface Exercise {
   id: string;
   name: string;
   kind: Kind;
-  increment: number; // kg added when it is time to go up (the smallest plate jump)
+  increment: number; // lb added when it is time to go up (the smallest plate jump)
   machines: string[]; // tags such as "Smith machine", "upstairs machine"
   defaultMachine?: string;
   chart: boolean; // shown on the Progress page
@@ -38,7 +37,7 @@ export interface Run { id: string; startedAt: string; durationS: number; distanc
 export interface Step { id: string; text: string; order: number }
 export interface FoodEntry { id: string; date: string; time: string; text: string }
 export type PhaseKind = 'hypertrophy' | 'strength' | 'endurance' | 'power' | 'deload';
-export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number; /** Weights are stored in kg (older data was in lb). */ kg?: boolean }
+export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number; /** true for the few hours (December 2026) weights were stored in kg; `migrateLb` turns them back to lb and sets false. */ kg?: boolean }
 
 export const RULES: Record<Kind, { label: string; plan: string; threshold?: number; reps?: number }> = {
   hypertrophy: { label: 'Hypertrophy', plan: '2 sets of 10, then a last set to failure. 12+ on the last set: go up next time.', threshold: 12, reps: 10 },
@@ -81,7 +80,7 @@ const SEED: { day: string; name: string; exercises: (Partial<Exercise> & { name:
 /** Loads the split the first time the Health section opens (one shared run, so two screens opening at once cannot seed it twice). */
 let seeding: Promise<void> | null = null;
 export function ensureSeeded(): Promise<void> {
-  seeding ??= seed().then(migrateKg).catch((e) => { seeding = null; throw e; });
+  seeding ??= seed().then(migrateLb).catch((e) => { seeding = null; throw e; });
   return seeding;
 }
 
@@ -93,7 +92,7 @@ async function seed() {
   SEED.forEach((day, order) => {
     const ids: string[] = [];
     for (const e of day.exercises) {
-      const ex: Exercise = exToKg({ id: uid(), increment: 2.5, machines: [], chart: true, ...e });
+      const ex: Exercise = { id: uid(), increment: 2.5, machines: [], chart: true, ...e };
       exercises.push(ex);
       ids.push(ex.id);
     }
@@ -104,43 +103,40 @@ async function seed() {
   await putMany('routine', [
     'Wake up early', 'Small snack or protein before the gym', 'Drink water', 'Lunch', 'Drink water', 'Dinner', 'Early bedtime',
   ].map((text, i) => ({ id: uid(), text, order: i })));
-  await put('healthsettings', { ...(s ?? {}), id: 'main', phase: s?.phase ?? 'Hypertrophy / endurance since Dec 2026', seeded: true, kg: true });
+  await put('healthsettings', { ...(s ?? {}), id: 'main', phase: s?.phase ?? 'Hypertrophy / endurance since Dec 2026', seeded: true });
 }
 
-// ---------- kilograms ----------
-
-const LB = 0.45359237;
-/** Pounds to kilograms, to the nearest half kilo. */
-export const toKg = (lb: number) => Math.round(lb * LB * 2) / 2;
-/** The usual pound steps become the usual kilo steps. */
-const STEP: Record<number, number> = { 1: 0.5, 2.5: 1, 5: 2.5, 10: 5 };
-const stepKg = (lb: number) => STEP[lb] ?? Math.max(0.5, toKg(lb));
-function exToKg(e: Exercise): Exercise {
-  const out: Exercise = { ...e, increment: stepKg(e.increment), name: e.name.replace(/\((\d+(?:\.\d+)?) for max reps\)/, (_, n: string) => `(${toKg(Number(n))} kg for max reps)`) };
-  if (e.target != null) out.target = toKg(e.target);
-  if (e.allTimeMax != null) out.allTimeMax = toKg(e.allTimeMax);
-  if (e.baseWeight != null) out.baseWeight = toKg(e.baseWeight);
-  return out;
-}
+// ---------- back to pounds ----------
 
 /**
- * Converts weights saved in lb (before December 2026, or restored from such a backup) to kg, once:
- * exercises, workout plans and logged sets. Does nothing when there is no Health data.
+ * Weights were stored in kg for a few hours in December 2026 (healthsettings `kg: true`); the owner
+ * wanted lifting in lb after all (their gym's plates are in pounds). This turns those weights back
+ * into lb once: to the nearest 2.5 lb, kilo steps back to the usual pound steps, and a
+ * "(102 kg for max reps)" name back to "(225 for max reps)". Data without `kg: true` is already lb.
  */
-let migrating: Promise<void> | null = null;
-export function migrateKg(): Promise<void> {
-  migrating ??= (async () => {
+const toLb = (kg: number) => Math.round(kg / 0.45359237 / 2.5) * 2.5;
+const STEP_LB: Record<number, number> = { 0.5: 1, 1: 2.5, 2.5: 5, 5: 10 };
+function exToLb(e: Exercise): Exercise {
+  const out: Exercise = { ...e, increment: STEP_LB[e.increment] ?? toLb(e.increment), name: e.name.replace(/\((\d+(?:\.\d+)?) kg for max reps\)/, (_, n: string) => `(${toLb(Number(n))} for max reps)`) };
+  if (e.target != null) out.target = toLb(e.target);
+  if (e.allTimeMax != null) out.allTimeMax = toLb(e.allTimeMax);
+  if (e.baseWeight != null) out.baseWeight = toLb(e.baseWeight);
+  return out;
+}
+let reverting: Promise<void> | null = null;
+export function migrateLb(): Promise<void> {
+  reverting ??= (async () => {
     const s = await get<HealthSettings>('healthsettings', 'main');
-    if (!s || s.kg) return;
+    if (!s || s.kg !== true) return;
     const [exercises, templates, workouts] = await Promise.all([list<Exercise>('exercises'), list<Template>('templates'), list<Workout>('workouts')]);
-    if (exercises.length) await putMany('exercises', exercises.map(exToKg));
+    if (exercises.length) await putMany('exercises', exercises.map(exToLb));
     const plans = templates.filter((t) => t.items?.some((i) => i.weight != null));
-    if (plans.length) await putMany('templates', plans.map((t) => ({ ...t, items: t.items!.map((i) => (i.weight != null ? { ...i, weight: toKg(i.weight) } : i)) })));
+    if (plans.length) await putMany('templates', plans.map((t) => ({ ...t, items: t.items!.map((i) => (i.weight != null ? { ...i, weight: toLb(i.weight) } : i)) })));
     const logged = workouts.filter((w) => w.entries.some((en) => en.sets.some((x) => x.weight != null)));
-    if (logged.length) await putMany('workouts', logged.map((w) => ({ ...w, entries: w.entries.map((en) => ({ ...en, sets: en.sets.map((x) => (x.weight != null ? { ...x, weight: toKg(x.weight) } : x)) })) })));
-    await put('healthsettings', { ...s, kg: true });
-  })().catch((e) => { migrating = null; throw e; });
-  return migrating;
+    if (logged.length) await putMany('workouts', logged.map((w) => ({ ...w, entries: w.entries.map((en) => ({ ...en, sets: en.sets.map((x) => (x.weight != null ? { ...x, weight: toLb(x.weight) } : x)) })) })));
+    await put('healthsettings', { ...s, kg: false });
+  })().catch((e) => { reverting = null; throw e; });
+  return reverting;
 }
 
 // ---------- progression ----------
@@ -168,9 +164,9 @@ export function suggest(ex: Exercise, workouts: Workout[], machine: string | nul
   const last = history(workouts, ex.id, machine).pop();
   if (ex.kind === 'maxreps') {
     const best = last ? Math.max(...last.entry.sets.filter(done).map((s) => s.reps)) : null;
-    return { weight: ex.target ?? null, goUp: false, text: best ? `Last time: ${ex.target ?? ''} × ${best}. Beat it.` : `${ex.target ?? ''} kg for as many reps as possible.` };
+    return { weight: ex.target ?? null, goUp: false, text: best ? `Last time: ${ex.target ?? ''} × ${best}. Beat it.` : `${ex.target ?? ''} lb for as many reps as possible.` };
   }
-  if (!last) return { weight: ex.baseWeight ?? null, goUp: false, text: ex.baseWeight ? `Start at ${ex.baseWeight} kg.` : 'First time: pick a starting weight.' };
+  if (!last) return { weight: ex.baseWeight ?? null, goUp: false, text: ex.baseWeight ? `Start at ${ex.baseWeight} lb.` : 'First time: pick a starting weight.' };
   const sets = last.entry.sets.filter(done);
   const lastSet = sets[sets.length - 1];
   const top = Math.max(...sets.map((s) => s.weight));
@@ -178,9 +174,9 @@ export function suggest(ex: Exercise, workouts: Workout[], machine: string | nul
   if (!rule.threshold) return { weight: top, goUp: false, text: `Last time: ${sets.map((s) => `${s.weight}×${s.reps}`).join(', ')}` };
   if (lastSet.reps >= rule.threshold) {
     const next = Math.round((lastSet.weight + ex.increment) * 10) / 10;
-    return { weight: next, goUp: true, text: `Last: ${lastSet.weight} kg × ${summary}. Go up to ${next} kg.` };
+    return { weight: next, goUp: true, text: `Last: ${lastSet.weight} lb × ${summary}. Go up to ${next} lb.` };
   }
-  return { weight: lastSet.weight, goUp: false, text: `Last: ${lastSet.weight} kg × ${summary}. Stay at ${lastSet.weight} kg (${rule.threshold}+ on the last set to go up).` };
+  return { weight: lastSet.weight, goUp: false, text: `Last: ${lastSet.weight} lb × ${summary}. Stay at ${lastSet.weight} lb (${rule.threshold}+ on the last set to go up).` };
 }
 
 /** One number per session for the progress chart: best estimated 1RM, or reps for max-reps lifts. */
@@ -243,7 +239,7 @@ export const libImage = (path: string | undefined) => (path ? IMG_BASE + path : 
 /**
  * Reads the text on a machine's label in the browser (Tesseract.js, loaded only
  * when needed; the first time it downloads its engine and English data, about
- * 15 MB). Returns a guess at the name and the base weight in kg.
+ * 15 MB). Returns a guess at the name and the base weight in lb.
  */
 export async function readLabel(file: File, onProgress: (p: number) => void): Promise<{ name: string; baseWeight: number | null; text: string }> {
   const { createWorker } = await import('tesseract.js');
@@ -259,7 +255,7 @@ export async function readLabel(file: File, onProgress: (p: number) => void): Pr
     const m = /(\d+(?:[.,]\d+)?)\s*([lI1|]bs?|pounds?|kgs?)\b/i.exec(text);
     if (m) {
       const v = Number(m[1].replace(',', '.'));
-      baseWeight = /kg/i.test(m[2]) ? v : toKg(v);
+      baseWeight = /kg/i.test(m[2]) ? Math.round(v * 2.20462 * 2) / 2 : v;
     }
     // The name: the longest mostly-letters line near the top.
     const words = lines.filter((l) => /[a-z]{3}/i.test(l) && !/\d{2,}/.test(l)).slice(0, 4);
