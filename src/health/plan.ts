@@ -61,8 +61,8 @@ export function planItems(t: Template, byId: Map<string, Exercise>): PlanItem[] 
 }
 
 export const targetText = (i: PlanItem, ex?: Exercise) =>
-  ex?.kind === 'maxreps' ? `1 set, max reps${i.weight ? ` @ ${i.weight} lb` : ''}`
-    : `${i.sets} × ${i.reps}${i.weight ? ` @ ${i.weight} lb` : ''}`;
+  ex?.kind === 'maxreps' ? `1 set, max reps${i.weight ? ` @ ${i.weight} kg` : ''}`
+    : `${i.sets} × ${i.reps}${i.weight ? ` @ ${i.weight} kg` : ''}`;
 
 export interface Next { weight: number | null; goUp: boolean; text: string }
 
@@ -76,11 +76,11 @@ export function nextFor(ex: Exercise, item: PlanItem, workouts: Workout[], machi
   if (ex.kind === 'maxreps') {
     const w = item.weight ?? ex.target ?? null;
     const best = last ? Math.max(...last.entry.sets.filter(done).map((s) => s.reps)) : null;
-    return { weight: w, goUp: false, text: best ? `Last time: ${w ?? ''} × ${best}. Beat it.` : `${w ?? ''} lb for as many reps as possible.` };
+    return { weight: w, goUp: false, text: best ? `Last time: ${w ?? ''} × ${best}. Beat it.` : `${w ?? ''} kg for as many reps as possible.` };
   }
   if (!last) {
     const w = item.weight ?? ex.baseWeight ?? null;
-    return { weight: w, goUp: false, text: w ? `Start at ${w} lb.` : 'First time: pick a starting weight.' };
+    return { weight: w, goUp: false, text: w ? `Start at ${w} kg.` : 'First time: pick a starting weight.' };
   }
   const sets = last.entry.sets.filter(done);
   const reps = sets.map((s) => s.reps).join(', ');
@@ -92,9 +92,9 @@ export function nextFor(ex: Exercise, item: PlanItem, workouts: Workout[], machi
   const lastSet = sets[sets.length - 1];
   if (lastSet.reps >= goal) {
     const next = Math.round((lastSet.weight + ex.increment) * 10) / 10;
-    return { weight: next, goUp: true, text: `Last: ${lastSet.weight} lb × ${reps}. ${goal}+ on the last set: go up to ${next} lb.` };
+    return { weight: next, goUp: true, text: `Last: ${lastSet.weight} kg × ${reps}. ${goal}+ on the last set: go up to ${next} kg.` };
   }
-  return { weight: lastSet.weight, goUp: false, text: `Last: ${lastSet.weight} lb × ${reps}. Stay at ${lastSet.weight} lb (${goal}+ on the last set to go up).` };
+  return { weight: lastSet.weight, goUp: false, text: `Last: ${lastSet.weight} kg × ${reps}. Stay at ${lastSet.weight} kg (${goal}+ on the last set to go up).` };
 }
 
 /** How progression works for this exercise, in one line. */
@@ -103,7 +103,7 @@ export function ruleText(ex: Exercise, item: PlanItem): string {
   if (ex.kind === 'pyramid') return 'Pyramid: logged and charted, no automatic weight.';
   const rule = RULES[ex.kind === 'strength' ? 'strength' : 'hypertrophy'];
   const goal = item.reps + ((rule.threshold ?? 0) - (rule.reps ?? 0));
-  return `Last set to failure; ${goal}+ reps on it and the weight goes up ${ex.increment} lb.`;
+  return `Last set to failure; ${goal}+ reps on it and the weight goes up ${ex.increment} kg.`;
 }
 
 /** The sets a new workout starts with: the target number of sets at the suggested weight. */
@@ -120,7 +120,7 @@ export interface ExerciseStats {
   change: number | null; // % change of the session metric, first → latest
   best: { weight: number; reps: number; at: string } | null; // best set by estimated 1RM
   recent: { at: string; sets: { weight: number; reps: number }[] }[]; // newest first
-  unit: 'lb' | 'reps';
+  unit: 'kg' | 'reps';
 }
 
 /** Everything the exercise sheet shows about past sessions, across all machines. */
@@ -146,7 +146,7 @@ export function statsFor(ex: Exercise, workouts: Workout[]): ExerciseStats {
     change: points.length >= 2 && first ? ((latest - first) / first) * 100 : null,
     best,
     recent: all.slice(-5).reverse().map((h) => ({ at: h.at, sets: h.entry.sets.filter(done) })),
-    unit: ex.kind === 'maxreps' ? 'reps' : 'lb',
+    unit: ex.kind === 'maxreps' ? 'reps' : 'kg',
   };
 }
 

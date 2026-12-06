@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { initAutosave } from './autosave';
 import { initGames } from './games/data';
+import { migrateKg } from './health/data';
 import { initMagicNews } from './magic/news';
 import { initNewCards } from './newcards';
 import { initSports } from './sports/data';
@@ -22,6 +23,7 @@ initNewCards();
 initGames();
 initSports();
 initMagicNews();
+void migrateKg();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

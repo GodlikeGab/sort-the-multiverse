@@ -67,7 +67,8 @@ export function useCollection<T extends object>(col: string) {
 export function useDoc<T extends object>(col: string, defaults: T): [T, (patch: Partial<T>) => void, boolean] {
   const rows = useCollection<T>(col);
   const doc = { ...defaults, ...(rows?.find((r) => r.id === 'main') ?? {}) } as T;
-  const save = (patch: Partial<T>) => void put(col, { ...doc, ...patch, id: 'main' });
+  // Fields saved since this screen last read the doc (and not among its defaults) are kept.
+  const save = (patch: Partial<T>) => void get<T>(col, 'main').then((cur) => put(col, { ...(cur ?? {}), ...doc, ...patch, id: 'main' }));
   return [doc, save, rows !== null];
 }
 

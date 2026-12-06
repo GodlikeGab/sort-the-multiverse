@@ -3,7 +3,7 @@ import { Modal } from '../components/CardModal';
 import { get, put, remove, uid, useCollection, useDoc } from '../hub/db';
 import { LineChart } from '../hub/LineChart';
 import { clock, localDate, MIN_SCORE_M, pace, riegel5k, type Run } from './data';
-import { chartPoints, distAt, fmtMi, manualRun, miles, RUN_DEFAULTS, runStats, splits, TARGETS, type ChartKind, type RunSettings, type RunStats } from './runs';
+import { chartPoints, distAt, fmtKm, manualRun, km, RUN_DEFAULTS, runStats, splits, TARGETS, type ChartKind, type RunSettings, type RunStats } from './runs';
 
 /**
  * GPS run tracking. Web apps cannot track in the background: when the screen
@@ -14,7 +14,7 @@ import { chartPoints, distAt, fmtMi, manualRun, miles, RUN_DEFAULTS, runStats, s
  * is counted in a straight line (an underestimate on a winding route). The run
  * is saved every few seconds, so even if the phone closes the app, reopening it
  * picks the run up again. The distance at every full minute is kept (`trace`),
- * so the distance at the goal time and mile splits are known afterwards.
+ * so the distance at the goal time and kilometre splits are known afterwards.
  */
 interface Active {
   id: 'active'; startedAt: number; distanceM: number; last: { lat: number; lon: number; t: number } | null; gaps: number; accuracy: number | null;
@@ -213,7 +213,7 @@ export function HealthRun() {
         <section className="phase-card">
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
             <span className="label">Run goal</span>
-            {st.best && <span className="phase-week">Best {fmtMi(st.best.m)}</span>}
+            {st.best && <span className="phase-week">Best {fmtKm(st.best.m)}</span>}
           </div>
           <div className="phase-choices four">
             {TARGETS.map((m) => <button key={m} type="button" className={target === m ? 'on' : ''} onClick={() => saveSettings({ targetMin: m })}>{m} min</button>)}
@@ -227,20 +227,20 @@ export function HealthRun() {
       <div className="run-box">
         <div className="run-stats">
           <div><span className="big">{clock(elapsed)}</span><span className="cap">time</span></div>
-          <div><span className="big">{a ? miles(a.distanceM).toFixed(2) : '0.00'}</span><span className="cap">miles{a ? ` · ${(a.distanceM / 1000).toFixed(2)} km` : ''}</span></div>
-          <div><span className="big">{p?.mi ?? '–:–'}</span><span className="cap">pace / mi{p ? ` · ${p.km} / km` : ''}</span></div>
+          <div><span className="big">{a ? km(a.distanceM).toFixed(2) : '0.00'}</span><span className="cap">km</span></div>
+          <div><span className="big">{p?.km ?? '–:–'}</span><span className="cap">pace / km</span></div>
         </div>
         {a && a.targetS && (
           <div className="run-goal">
             <div className="run-goal-bar"><span style={{ width: `${Math.min(100, (elapsed / a.targetS) * 100)}%` }} className={a.reached ? 'done' : ''} /></div>
             {!a.reached && <span className="small">
               {clock(Math.max(0, a.targetS - elapsed))} to go
-              {projected != null && <> · on pace for <strong>{fmtMi(projected)}</strong></>}
-              {st.best && <span className="muted"> · best {fmtMi(st.best.m)}</span>}
+              {projected != null && <> · on pace for <strong>{fmtKm(projected)}</strong></>}
+              {st.best && <span className="muted"> · best {fmtKm(st.best.m)}</span>}
             </span>}
             {a.reached && atGoal != null && <span className={`small ${st.best && atGoal > st.best.m ? 'run-best' : ''}`}>
-              {a.targetS / 60}:00 reached: <strong>{fmtMi(atGoal)}</strong>
-              {st.best ? (atGoal > st.best.m ? ' · new best!' : ` · best ${fmtMi(st.best.m)}`) : ''}
+              {a.targetS / 60}:00 reached: <strong>{fmtKm(atGoal)}</strong>
+              {st.best ? (atGoal > st.best.m ? ' · new best!' : ` · best ${fmtKm(st.best.m)}`) : ''}
             </span>}
           </div>
         )}
@@ -249,7 +249,7 @@ export function HealthRun() {
           else { setLast(null); await startRun(target); }
         }}>{a ? 'Stop' : 'Start'}</button>
         {a && <span className="small muted">{err ?? (a.accuracy != null ? `GPS accuracy ±${Math.round(a.accuracy)} m` : 'Waiting for GPS…')} · keep the screen on</span>}
-        {!a && last && <button className="btn ghost sm" onClick={() => setOpen(last)}>Saved: {fmtMi(last.distanceM)} in {clock(last.durationS)} · details</button>}
+        {!a && last && <button className="btn ghost sm" onClick={() => setOpen(last)}>Saved: {fmtKm(last.distanceM)} in {clock(last.durationS)} · details</button>}
         {!a && !last && err && <span className="small error">{err}</span>}
       </div>
       <p className="small muted">
@@ -271,8 +271,8 @@ export function HealthRun() {
           return (
             <button key={r.id} className="round-row history-row lib-row" onClick={() => setOpen(r)}>
               <span className="num">{fmtDate(r.startedAt)}{best && <span className="run-best"> · best</span>}</span>
-              <span className="small">{fmtMi(r.distanceM)} · {clock(r.durationS)} · {pace(r.durationS, r.distanceM)?.mi ?? '–'}/mi</span>
-              <span className="small muted">{[g ? `${g.exact ? '' : '≈'}${fmtMi(g.m)} in ${target} min` : '', r.manual ? 'added by hand' : '', r.note ?? ''].filter(Boolean).join(' · ')}</span>
+              <span className="small">{fmtKm(r.distanceM)} · {clock(r.durationS)} · {pace(r.durationS, r.distanceM)?.km ?? '–'}/km</span>
+              <span className="small muted">{[g ? `${g.exact ? '' : '≈'}${fmtKm(g.m)} in ${target} min` : '', r.manual ? 'added by hand' : '', r.note ?? ''].filter(Boolean).join(' · ')}</span>
             </button>
           );
         })}
@@ -285,13 +285,13 @@ export function HealthRun() {
   );
 }
 
-/** Run progress: best distance in the goal time, its change, weekly and total miles, and a chart. Also shown on the Progress tab. */
+/** Run progress: best distance in the goal time, its change, weekly and total kilometres, and a chart. Also shown on the Progress tab. */
 export function RunProgress({ runs, target, st, heading = 'Progress' }: { runs: Run[]; target: number; st: RunStats; heading?: string }) {
   const [chart, setChart] = useState<ChartKind>('goal');
   const charts: { v: ChartKind; label: string; title: string; format: (y: number) => string; invert?: boolean }[] = [
-    { v: 'goal', label: `${target} min`, title: `Distance in ${target} minutes`, format: (y) => `${y.toFixed(2)} mi` },
-    { v: 'distance', label: 'Distance', title: 'Distance per run', format: (y) => `${y.toFixed(2)} mi` },
-    { v: 'pace', label: 'Pace', title: 'Average pace per mile (higher is faster)', format: (y) => `${clock(y)}/mi`, invert: true },
+    { v: 'goal', label: `${target} min`, title: `Distance in ${target} minutes`, format: (y) => `${y.toFixed(2)} km` },
+    { v: 'distance', label: 'Distance', title: 'Distance per run', format: (y) => `${y.toFixed(2)} km` },
+    { v: 'pace', label: 'Pace', title: 'Average pace per kilometre (higher is faster)', format: (y) => `${clock(y)}/km`, invert: true },
     { v: 'fivek', label: '5K eq.', title: '5K-equivalent time (Riegel), so any distance compares', format: (y) => clock(y), invert: true },
   ];
   const c = charts.find((x) => x.v === chart)!;
@@ -299,12 +299,12 @@ export function RunProgress({ runs, target, st, heading = 'Progress' }: { runs: 
   return (
     <>
       <h2 className="sec-head">{heading}</h2>
-      {runs.length === 0 && <p className="muted small" style={{ margin: 0 }}>Your best distance in {target} minutes, weekly miles and charts appear after your first run.</p>}
+      {runs.length === 0 && <p className="muted small" style={{ margin: 0 }}>Your best distance in {target} minutes, weekly kilometres and charts appear after your first run.</p>}
       {runs.length > 0 && <div className="stat-tiles">
-        <div className="stat-tile"><span className="big">{st.best ? miles(st.best.m).toFixed(2) : '–'}</span><span className="cap">best mi in {target} min</span></div>
+        <div className="stat-tile"><span className="big">{st.best ? km(st.best.m).toFixed(2) : '–'}</span><span className="cap">best km in {target} min</span></div>
         <div className="stat-tile"><span className={`big ${st.change != null && st.change > 0 ? 'up' : ''}`}>{pct(st.change)}</span><span className="cap">{target} min distance, first → latest</span></div>
-        <div className="stat-tile"><span className="big">{miles(st.thisWeek).toFixed(1)}</span><span className="cap">mi this week · last week {miles(st.lastWeek).toFixed(1)}</span></div>
-        <div className="stat-tile"><span className="big">{miles(st.total).toFixed(1)}</span><span className="cap">mi in {st.count} run{st.count === 1 ? '' : 's'}</span></div>
+        <div className="stat-tile"><span className="big">{km(st.thisWeek).toFixed(1)}</span><span className="cap">km this week · last week {km(st.lastWeek).toFixed(1)}</span></div>
+        <div className="stat-tile"><span className="big">{km(st.total).toFixed(1)}</span><span className="cap">km in {st.count} run{st.count === 1 ? '' : 's'}</span></div>
       </div>}
       {runs.length > 0 && <section className="panel stack" style={{ marginTop: 12 }}>
         <div className="row">
@@ -330,7 +330,7 @@ function RunSheet({ run, target, best, onClose }: { run: Run; target: number; be
     <Modal onClose={close} narrow>
       <div className="stack">
         <div>
-          <h2 style={{ margin: 0 }}>{fmtMi(run.distanceM)}</h2>
+          <h2 style={{ margin: 0 }}>{fmtKm(run.distanceM)}</h2>
           <span className="small muted">
             {new Date(run.startedAt).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
             {run.manual ? ' · added by hand' : ` · ${new Date(run.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`}
@@ -338,18 +338,18 @@ function RunSheet({ run, target, best, onClose }: { run: Run; target: number; be
         </div>
         <div className="stat-tiles">
           <div className="stat-tile"><span className="big">{clock(run.durationS)}</span><span className="cap">time</span></div>
-          <div className="stat-tile"><span className="big">{p?.mi ?? '–'}</span><span className="cap">pace / mi{p ? ` · ${p.km} / km` : ''}</span></div>
+          <div className="stat-tile"><span className="big">{p?.km ?? '–'}</span><span className="cap">pace / km</span></div>
           <div className="stat-tile">
-            <span className="big">{g ? `${g.exact ? '' : '≈'}${miles(g.m).toFixed(2)}` : '–'}</span>
-            <span className="cap">mi in {target} min{g && best ? (g.m >= best ? ' · best' : ` · best ${miles(best).toFixed(2)}`) : ''}</span>
+            <span className="big">{g ? `${g.exact ? '' : '≈'}${km(g.m).toFixed(2)}` : '–'}</span>
+            <span className="cap">km in {target} min{g && best ? (g.m >= best ? ' · best' : ` · best ${km(best).toFixed(2)}`) : ''}</span>
           </div>
           <div className="stat-tile"><span className="big">{run.distanceM >= MIN_SCORE_M ? clock(riegel5k(run.durationS, run.distanceM)) : '–'}</span><span className="cap">5K equivalent</span></div>
         </div>
         {sp.length > 0 && (
           <div>
-            <span className="label">Mile splits</span>
+            <span className="label">Kilometre splits</span>
             <div className="rounds">
-              {sp.map((s, i) => <div key={i} className="round-row"><span className="num">Mile {i + 1}</span><span className="small">{clock(s)}</span></div>)}
+              {sp.map((s, i) => <div key={i} className="round-row"><span className="num">Km {i + 1}</span><span className="small">{clock(s)}</span></div>)}
             </div>
           </div>
         )}
@@ -370,18 +370,18 @@ function RunSheet({ run, target, best, onClose }: { run: Run; target: number; be
 function AddRun({ target, onClose }: { target: number; onClose: () => void }) {
   const [date, setDate] = useState(localDate());
   const [min, setMin] = useState(String(target));
-  const [mi, setMi] = useState('');
+  const [dist, setDist] = useState('');
   const n = (v: string) => Number(v.replace(',', '.'));
-  const ok = n(min) > 0 && n(mi) > 0;
+  const ok = n(min) > 0 && n(dist) > 0;
   return (
     <Modal onClose={onClose} narrow>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ok) void put('runs', manualRun(date, n(min), n(mi), uid())).then(onClose); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ok) void put('runs', manualRun(date, n(min), n(dist), uid())).then(onClose); }}>
         <h2 style={{ margin: 0 }}>Add a run</h2>
         <p className="muted small" style={{ margin: 0 }}>For a treadmill run or one without the phone.</p>
         <div className="field"><label className="label" htmlFor="ar-date">Date</label><input id="ar-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="pair">
           <div className="field"><label className="label" htmlFor="ar-min">Minutes</label><input id="ar-min" className="input" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} /></div>
-          <div className="field"><label className="label" htmlFor="ar-mi">Miles</label><input id="ar-mi" className="input" inputMode="decimal" value={mi} placeholder="3.1" onChange={(e) => setMi(e.target.value)} /></div>
+          <div className="field"><label className="label" htmlFor="ar-km">Kilometres</label><input id="ar-km" className="input" inputMode="decimal" value={dist} placeholder="5" onChange={(e) => setDist(e.target.value)} /></div>
         </div>
         <button className="btn primary" disabled={!ok}>Save run</button>
       </form>

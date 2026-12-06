@@ -320,16 +320,16 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   scratch; exercises with logged sessions stay so history is kept, and a copy goes to Data's
   snapshots first. An exercise with no sessions can be deleted from its sheet.
 - **Progress** tab: *Running* (the same run progress as the Run tab: best distance in the goal
-  time, its change, weekly and total miles, chart) and *Lifting*, a line chart per charted
+  time, its change, weekly and total kilometres, chart) and *Lifting*, a line chart per charted
   exercise of the best estimated one-rep max per session (Epley: weight × (1 + reps ÷ 30));
   max-reps lifts chart the reps.
 - **Run**: a **run goal** card (20, 30, 45 or 60 minutes; 30 by default) with your best distance
-  in that time. One Start/Stop button with time, distance (mi and km) and pace; while running, a
-  bar fills toward the goal time with "on pace for … mi" against your best, and the phone beeps
+  in that time. One Start/Stop button with time, distance (km) and pace per km; while running, a
+  bar fills toward the goal time with "on pace for … km" against your best, and the phone beeps
   at the goal time (keep going or stop). **Progress**: best distance in the goal time, its change
-  from the first to the latest run, miles this week and last week, totals, and a chart of
+  from the first to the latest run, kilometres this week and last week, totals, and a chart of
   distance in the goal time, distance, pace or 5K-equivalent time (Riegel's formula).
-  **History**: tap a run for time, pace, distance in the goal time, 5K equivalent, mile splits
+  **History**: tap a run for time, pace, distance in the goal time, 5K equivalent, kilometre splits
   and notes, or to delete it; *Add a run* types one in by hand (treadmill). GPS runs keep their
   distance at every full minute, so the goal-time distance and splits are exact; older and
   hand-added runs close to the goal time are scaled to it (shown with ≈).

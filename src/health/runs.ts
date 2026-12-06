@@ -6,9 +6,10 @@
  */
 import { localDate, riegel5k, type Run } from './data';
 
-export const MI = 1609.344;
-export const miles = (m: number) => m / MI;
-export const fmtMi = (m: number) => `${miles(m).toFixed(2)} mi`;
+/** Distances are shown in kilometres (owner choice: metric everywhere). */
+export const KM = 1000;
+export const km = (m: number) => m / KM;
+export const fmtKm = (m: number) => `${km(m).toFixed(2)} km`;
 
 export interface RunSettings { id: string; targetMin: number }
 export const RUN_DEFAULTS: RunSettings = { id: 'main', targetMin: 30 };
@@ -22,18 +23,18 @@ export function distAt(r: Run, min: number): { m: number; exact: boolean } | nul
   return null;
 }
 
-/** Time of each full mile (seconds for that mile), from the per-minute trace. */
+/** Time of each full kilometre (seconds for that kilometre), from the per-minute trace. */
 export function splits(r: Run): number[] {
   const tr = r.trace;
   if (!tr?.length) return [];
-  const at: number[] = []; // elapsed seconds when each mile was reached
+  const at: number[] = []; // elapsed seconds when each kilometre was reached
   let prevD = 0;
-  let next = MI;
+  let next = KM;
   for (let i = 0; i < tr.length; i++) {
     const d = tr[i];
     while (d >= next && d > prevD) {
       at.push(i * 60 + ((next - prevD) / (d - prevD)) * 60);
-      next += MI;
+      next += KM;
     }
     prevD = d;
   }
@@ -81,14 +82,14 @@ export type ChartKind = 'goal' | 'distance' | 'pace' | 'fivek';
 export function chartPoints(runs: Run[], kind: ChartKind, targetMin: number) {
   const asc = runs.slice().sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const x = (r: Run) => new Date(r.startedAt).getTime();
-  if (kind === 'goal') return asc.flatMap((r) => { const d = distAt(r, targetMin); return d ? [{ x: x(r), y: miles(d.m) }] : []; });
-  if (kind === 'distance') return asc.map((r) => ({ x: x(r), y: miles(r.distanceM) }));
-  if (kind === 'pace') return asc.filter((r) => r.distanceM >= 400).map((r) => ({ x: x(r), y: r.durationS / miles(r.distanceM) }));
+  if (kind === 'goal') return asc.flatMap((r) => { const d = distAt(r, targetMin); return d ? [{ x: x(r), y: km(d.m) }] : []; });
+  if (kind === 'distance') return asc.map((r) => ({ x: x(r), y: km(r.distanceM) }));
+  if (kind === 'pace') return asc.filter((r) => r.distanceM >= 400).map((r) => ({ x: x(r), y: r.durationS / km(r.distanceM) }));
   return asc.filter((r) => r.distanceM >= 800).map((r) => ({ x: x(r), y: riegel5k(r.durationS, r.distanceM) }));
 }
 
 /** A run typed in by hand (treadmill, or a run without the phone). */
-export function manualRun(date: string, minutes: number, mi: number, id: string): Run {
+export function manualRun(date: string, minutes: number, kms: number, id: string): Run {
   const start = new Date(`${date || localDate()}T12:00:00`);
-  return { id, startedAt: start.toISOString(), durationS: Math.round(minutes * 60), distanceM: Math.round(mi * MI), gaps: 0, manual: true };
+  return { id, startedAt: start.toISOString(), durationS: Math.round(minutes * 60), distanceM: Math.round(kms * KM), gaps: 0, manual: true };
 }

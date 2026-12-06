@@ -412,7 +412,7 @@ function amountOf(a: Acc): string {
   if (m.head) { const n = Math.ceil(m.head - 0.05); out.push(`${n} ${plural(n, 'head')}`); }
   if (m.bunch) { const n = Math.max(1, Math.ceil(m.bunch - 0.05)); out.push(`${n} ${plural(n, 'bunch')}`); }
   if (m.clove) { const n = Math.ceil(m.clove); out.push(n >= 8 ? `${n} cloves (${Math.ceil(n / 10)} ${plural(Math.ceil(n / 10), 'head')})` : `${n} ${plural(n, 'clove')}`); }
-  if (m.inch) out.push(`a ${Math.ceil(m.inch)}-inch piece`);
+  if (m.inch) out.push(`a ${Math.ceil(m.inch * 2.5)} cm piece`);
   if (m.can) { const n = Math.ceil(m.can - 0.05); out.push(`${n} ${plural(n, 'can')}`); }
   if (m.jar) { const n = Math.ceil(m.jar - 0.05); out.push(`${n} ${plural(n, 'jar')}`); }
   if (m.g) out.push(weight(m.g) + (a.note === 'dry' ? ' dry' : ''));

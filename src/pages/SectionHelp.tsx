@@ -106,10 +106,10 @@ export function HealthHelp() {
       <h2>Run</h2>
       <ul>
         <li><strong>Run goal</strong>: 20, 30, 45 or 60 minutes. Everything is measured as distance in that time, so the aim is to go further in the same time.</li>
-        <li><strong>Start / Stop.</strong> Time, distance (mi and km) and pace. A bar fills toward the goal time with "on pace for … mi" against your best, and the phone beeps three times at the goal time; keep going or stop.</li>
+        <li><strong>Start / Stop.</strong> Time, distance (km) and pace per km. A bar fills toward the goal time with "on pace for … km" against your best, and the phone beeps three times at the goal time; keep going or stop.</li>
         <li><strong>Keep the app in front.</strong> Phones pause web apps when the screen locks or another app is open. The app keeps the screen awake, the time always comes from the clock, a gap is bridged in a straight line, and reopening resumes the run.</li>
-        <li><strong>Progress</strong>: best distance in the goal time and its change, miles this week and last week, totals, and a chart (goal distance, distance, pace or 5K-equivalent time).</li>
-        <li><strong>History</strong>: tap a run for pace, mile splits, notes, or to delete it. <em>Add a run</em> types one in by hand (treadmill). Runs without minute-by-minute data that lasted close to the goal time are scaled to it, shown with ≈.</li>
+        <li><strong>Progress</strong>: best distance in the goal time and its change, kilometres this week and last week, totals, and a chart (goal distance, distance, pace or 5K-equivalent time).</li>
+        <li><strong>History</strong>: tap a run for pace, kilometre splits, notes, or to delete it. <em>Add a run</em> types one in by hand (treadmill). Runs without minute-by-minute data that lasted close to the goal time are scaled to it, shown with ≈.</li>
       </ul>
 
       <h2>Meals</h2>
