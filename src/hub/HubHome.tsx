@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Project } from '../api';
+import { CAL, fmtDay, fmtWhen, isoDay, todayIso as calToday, upcoming, type CalEvent } from '../calendar/data';
 import { cachedEvents, type Game, type GameEvent } from '../games/data';
 import type { HealthSettings, Template } from '../health/data';
 import { currentPhase, phaseOf, phaseWeek } from '../health/plan';
@@ -54,6 +55,7 @@ export default function HubHome() {
   const games = useCollection<Game>('games');
   const health = useCollection<HealthSettings>('healthsettings');
   const templates = useCollection<Template>('templates');
+  const calEvents = useCollection<CalEvent>(CAL);
   const { next: matches, last } = useMatches();
   const [set, setSet] = useState<MtgSet | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
@@ -96,6 +98,13 @@ export default function HubHome() {
     })(),
     health: phase ? `${phaseOf(phase.kind).label}${week ? ` · week ${week}` : ''}` : hs?.phase || 'Lifts, runs and routine',
     sports: 'Sharks · Bears · Raptors',
+    calendar: (() => {
+      if (!calEvents) return '…';
+      const next = upcoming(calEvents);
+      const today = next.filter((e) => e.date <= calToday()).length;
+      if (today) return `${today} today`;
+      return next.length ? `${next.length} coming up` : 'Say what is coming up';
+    })(),
   };
 
   // The detail under each tile's status line: what is worth a glance today.
@@ -117,6 +126,14 @@ export default function HubHome() {
     detail.games = (
       <span className="tile-detail tile-covers">
         {covers.map((g) => <img key={g.id} src={g.cover!} alt="" loading="lazy" />)}
+      </span>
+    );
+  }
+  const nextEv = calEvents ? upcoming(calEvents)[0] : undefined;
+  if (nextEv) {
+    detail.calendar = (
+      <span className="tile-detail">
+        <span className="tile-note"><strong>{nextEv.title}</strong> · {fmtDay(nextEv.date < calToday() ? calToday() : nextEv.date)}{nextEv.start ? `, ${fmtWhen(nextEv)}` : ''}</span>
       </span>
     );
   }
@@ -172,6 +189,10 @@ export default function HubHome() {
     );
   }
 
+  // Your own events in the next 7 days (at most 3) join the Coming up list, in time order with the games.
+  const weekOut = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return isoDay(d); })();
+  const soon = calEvents ? upcoming(calEvents).filter((e) => e.date <= weekOut).slice(0, 3) : [];
+
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
@@ -205,23 +226,40 @@ export default function HubHome() {
         })}
       </div>
 
-      {(matches.length > 0 || set || gameNext) && (
+      {(matches.length > 0 || set || gameNext || soon.length > 0) && (
         <section className="coming-up">
           <h2>Coming up</h2>
           <div className="coming-list">
-            {matches.map(({ team, g }) => {
-              const watch = g.channels.filter((c) => youGet(c, mine));
-              return (
-                <Link key={team.key} to={`/sports/${team.key}`} className="coming-row">
-                  {g.them.logo ? <img src={g.them.logo} alt="" loading="lazy" /> : <span className="coming-blank" />}
-                  <span className="coming-text">
-                    <strong>{team.short} {g.us.home ? 'vs' : '@'} {g.them.name}</strong>
-                    <span>{g.state === 'in' ? `Live · ${g.us.score}–${g.them.score} · ${g.detail}` : fmtSoon(g.date, g.tbd)}</span>
-                  </span>
-                  {watch.length > 0 && <span className="tv-badge">📺 {watch[0].split(' / ')[0]}</span>}
-                </Link>
-              );
-            })}
+            {[
+              ...soon.map((e) => ({
+                at: new Date(`${e.date < calToday() ? calToday() : e.date}T${e.start ?? '00:00'}`).getTime(),
+                row: (
+                  <Link key={e.id} to="/calendar" className="coming-row">
+                    <span className="coming-blank cal-mark"><SectionLogo id="calendar" size={30} /></span>
+                    <span className="coming-text">
+                      <strong>{e.title}</strong>
+                      <span>{fmtDay(e.date < calToday() ? calToday() : e.date)} · {fmtWhen(e)}</span>
+                    </span>
+                  </Link>
+                ),
+              })),
+              ...matches.map(({ team, g }) => {
+                const watch = g.channels.filter((c) => youGet(c, mine));
+                return {
+                  at: Date.parse(g.date),
+                  row: (
+                    <Link key={team.key} to={`/sports/${team.key}`} className="coming-row">
+                      {g.them.logo ? <img src={g.them.logo} alt="" loading="lazy" /> : <span className="coming-blank" />}
+                      <span className="coming-text">
+                        <strong>{team.short} {g.us.home ? 'vs' : '@'} {g.them.name}</strong>
+                        <span>{g.state === 'in' ? `Live · ${g.us.score}–${g.them.score} · ${g.detail}` : fmtSoon(g.date, g.tbd)}</span>
+                      </span>
+                      {watch.length > 0 && <span className="tv-badge">📺 {watch[0].split(' / ')[0]}</span>}
+                    </Link>
+                  ),
+                };
+              }),
+            ].sort((x, y) => x.at - y.at).map((x) => x.row)}
             {set && gameNext && gameNext.date < set.date ? <>{gameRow}{setRow}</> : <>{setRow}{gameRow}</>}
           </div>
         </section>

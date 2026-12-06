@@ -6,7 +6,7 @@ export function HelpCommon() {
     <>
       <h2>Getting around</h2>
       <ul>
-        <li><strong>Section logo</strong> (top left) goes back to the home screen with the four sections.</li>
+        <li><strong>Section logo</strong> (top left) goes back to the home screen with the five sections.</li>
         <li><strong>Tabs</strong> along the top bar switch between the section's pages. <strong>?</strong> opens the guide for the section you are in.</li>
         <li><strong>Data</strong> (last tab) holds backups for the whole app, whichever section you open it from.</li>
         <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> → App version shows which version you have and has <em>Get the newest version</em> (your data is not touched).</li>
@@ -15,7 +15,7 @@ export function HelpCommon() {
 
       <h2>Your data and backups</h2>
       <ul>
-        <li><strong>Saved on the phone instantly.</strong> Every swipe, workout, run, meal week, game and setting is written the moment you make it, in every section.</li>
+        <li><strong>Saved on the phone instantly.</strong> Every swipe, workout, run, meal week, game, calendar event and setting is written the moment you make it, in every section.</li>
         <li><strong>Automatic snapshots.</strong> About 20 seconds after you stop (and when you leave the app) a snapshot is kept on the phone: the latest state and one per day for five days. Deleting a project, <em>Start over</em> in Health, or restoring sets the previous state aside first. <em>Data → Snapshots on this phone</em> restores any of them.</li>
         <li><strong>Copy outside the phone.</strong> Connect GitHub once on the <Link to="/data">Data</Link> page and each snapshot is also uploaded to a secret gist in your own account. A lost or wiped phone can then be restored completely.</li>
         <li><strong>Safety rules.</strong> An empty app never uploads, and a backup written by another device is never overwritten without asking.</li>
@@ -182,23 +182,55 @@ export function SportsHelp() {
   );
 }
 
-/** The guide behind ? on the home screen: the four sections and the shared parts. */
+/** Calendar: say it, see it. */
+export function CalendarHelp() {
+  return (
+    <main className="page help" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>Calendar guide</h1></div>
+      <p className="muted" style={{ marginTop: 0 }}>Say what is coming up once, then look at it whenever you want.</p>
+
+      <h2>Adding</h2>
+      <ul>
+        <li><strong>Tap the microphone</strong> and say it the way you would tell someone: “I have a haircut next Thursday at 10 am”, “dinner with Marie Saturday at 7:30”, “work meeting tomorrow from 2 to 4”, “ski trip from January 9 to 11”. It is saved as soon as you stop talking.</li>
+        <li><strong>No microphone button working?</strong> Tap the box and use the microphone key on your keyboard, or type, then <em>Add</em>. If the phone refuses the app's microphone once, the button just opens the box from then on.</li>
+        <li><strong>Several at once:</strong> “dentist Thursday at 3 and dinner Saturday at 7” adds two events.</li>
+        <li><strong>What it understands:</strong> today, tonight, tomorrow, weekdays (“Thursday” is the next one coming; “next Thursday” too), dates (“December 12”, “the 15th”), times with or without am/pm (1 to 7 without am/pm mean afternoon or evening), “noon”, ranges (“from 2 to 4”, “January 9 to 11”). Without a time, the event is all day.</li>
+        <li><strong>The title</strong> is what is left once the date words and filler (“I have a”, “add”, “to my calendar”) are taken out.</li>
+        <li><strong>Check it:</strong> what was added shows in green right under the box, with the day it understood. <em>Undo</em> takes it back; tap it to fix anything.</li>
+        <li><strong>On the Month tab,</strong> tap a day first: anything you say without a day goes on that day.</li>
+        <li><strong>No reminders.</strong> An app installed from the web can't ping you at a set time without a server, so the calendar is for looking at.</li>
+      </ul>
+
+      <h2>Looking</h2>
+      <ul>
+        <li><strong>Upcoming</strong> lists everything from today on, day by day, with times. An event over several days stays under Today while it lasts. <em>Past events</em> at the bottom shows earlier ones.</li>
+        <li><strong>Month</strong> is a grid with each event's title on its day (+n for more). ‹ › change month, <em>Today</em> comes back; tap a day to list it.</li>
+        <li><strong>Tap an event</strong> to change its title, day, time, end, add a note, or delete it. It also shows the sentence you said.</li>
+        <li><strong>Home screen:</strong> the Calendar tile shows your next event, and <em>Coming up</em> starts with your events of the next 7 days.</li>
+      </ul>
+      <HelpCommon />
+    </main>
+  );
+}
+
+/** The guide behind ? on the home screen: the five sections and the shared parts. */
 export function HubHelp() {
   return (
     <main className="page help" style={{ maxWidth: 760 }}>
       <div className="page-head"><h1>How it works</h1></div>
-      <p className="muted" style={{ marginTop: 0 }}>Four sections, one app. Each section has its own guide behind the ? in its top bar.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Five sections, one app. Each section has its own guide behind the ? in its top bar.</p>
       <h2>Sections</h2>
       <ul>
         <li><strong><Link to="/magic/help">Magic</Link></strong>: swipe through every card your commander could play and narrow them down to a deck.</li>
         <li><strong><Link to="/games/help">Games</Link></strong>: library, wishlist, release calendar, news, setup list.</li>
         <li><strong><Link to="/health/help">Health</Link></strong>: workouts with automatic progression, runs, meal ideas, daily routine.</li>
         <li><strong><Link to="/sports/help">Sports</Link></strong>: Sharks, Bears and Raptors scores, schedules, where to watch, news.</li>
+        <li><strong><Link to="/calendar/help">Calendar</Link></strong>: say what is coming up and when, and it is saved.</li>
       </ul>
       <h2>Home screen</h2>
       <ul>
-        <li><strong>Each tile</strong> shows a status and a detail: your first Magic project with its round progress and today's goal; the covers of what you are playing; your training phase and today's (or the next) workout; the latest Sharks, Bears or Raptors result.</li>
-        <li><strong>Coming up</strong> (below the tiles) lists each team's next game, with 📺 and the channel when it is on one you get, the next Magic set, and the next thing arriving in Games (a wishlist release, or a DLC or update of a game you own). Tap a line to open it.</li>
+        <li><strong>Each tile</strong> shows a status and a detail: your first Magic project with its round progress and today's goal; the covers of what you are playing; your training phase and today's (or the next) workout; the latest Sharks, Bears or Raptors result; your next calendar event.</li>
+        <li><strong>Coming up</strong> (below the tiles) starts with your own calendar events of the next 7 days (up to three), then lists each team's next game, with 📺 and the channel when it is on one you get, the next Magic set, and the next thing arriving in Games (a wishlist release, or a DLC or update of a game you own). Tap a line to open it.</li>
         <li><strong>Backup line</strong> above the tiles says when the last backup was made, in red if one failed.</li>
       </ul>
       <HelpCommon />

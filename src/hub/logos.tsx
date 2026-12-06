@@ -77,7 +77,27 @@ function Sports() {
   </>;
 }
 
-const LOGOS: Record<Section['id'], () => ReactElement> = { magic: Magic, games: Games, health: Health, sports: Sports };
+/** A speech bubble (say it) behind a calendar page. */
+function Calendar() {
+  return <>
+    <path d="M10 6h26a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H22l-8 7v-7h-4a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z" fill={GREY} />
+    <path d="M13 15.5h20M13 22.5h13" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+    <g transform="translate(22 20)">
+      <rect x="0" y="4" width="38" height="36" rx="6" fill={CYAN} />
+      <rect x="0" y="4" width="38" height="10" rx="6" fill={CYAN} />
+      <path d="M0 14H38" stroke={INK} strokeWidth="2.4" />
+      <rect x="9" y="0" width="4.4" height="9" rx="2.2" fill={INK} />
+      <rect x="24.6" y="0" width="4.4" height="9" rx="2.2" fill={INK} />
+      <rect x="6" y="19" width="6" height="5.4" rx="1.4" fill={INK} />
+      <rect x="16" y="19" width="6" height="5.4" rx="1.4" fill={INK} />
+      <rect x="26" y="19" width="6" height="5.4" rx="1.4" fill={INK} />
+      <rect x="6" y="29" width="6" height="5.4" rx="1.4" fill={INK} />
+      <rect x="16" y="29" width="6" height="5.4" rx="1.4" fill={INK} />
+    </g>
+  </>;
+}
+
+const LOGOS: Record<Section['id'], () => ReactElement> = { magic: Magic, games: Games, health: Health, sports: Sports, calendar: Calendar };
 
 export function SectionLogo({ id, size = 40, className }: { id: Section['id']; size?: number; className?: string }) {
   const L = LOGOS[id];

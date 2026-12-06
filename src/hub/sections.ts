@@ -8,7 +8,7 @@
  * data is added to the backup snapshot, so backups and restores cover the whole hub.
  */
 export interface Section {
-  id: 'magic' | 'games' | 'health' | 'sports';
+  id: 'magic' | 'games' | 'health' | 'sports' | 'calendar';
   title: string;
   subtitle: string;
   path: string;
@@ -20,4 +20,5 @@ export const SECTIONS: Section[] = [
   { id: 'games', title: 'Games', subtitle: 'Library, wishlist and news', path: '/games', ready: true },
   { id: 'health', title: 'Health', subtitle: 'Lifts, runs and routine', path: '/health', ready: true },
   { id: 'sports', title: 'Sports', subtitle: 'Sharks, Bears, Raptors', path: '/sports', ready: true },
+  { id: 'calendar', title: 'Calendar', subtitle: 'Say it, it is saved', path: '/calendar', ready: true },
 ];

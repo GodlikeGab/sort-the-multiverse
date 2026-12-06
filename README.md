@@ -1,11 +1,12 @@
 # Hub (working title) — starting with Sort the Multiverse
 
-A personal, phone-first hub for four interests, each a section with a tile on the home screen:
+A personal, phone-first hub for five interests, each a section with a tile on the home screen:
 
 - **Magic**: Sort the Multiverse, the Commander deck-building swiper (below).
 - **Games**: library, wishlist with hype, release calendar, news for followed games, setup list.
 - **Health**: weight training with automatic progression, a run tracker, a daily routine.
 - **Sports**: Sharks, Bears and Raptors schedules, scores and news, plus league news.
+- **Calendar**: say what is coming up and when, and it is saved; look at it any time.
 
 There is no server: everything is saved on the phone, fresh data is fetched when the app
 opens, and the automatic backup (Data page) covers every section. The app's name is a
@@ -13,11 +14,11 @@ placeholder in `app.config.json` and can be changed there.
 
 The hub's own logo is a grid of tiles with a cyan star (a collection of interests). Each
 section has its own logo: Magic two cards; Games a sword behind a controller; Health a running
-shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears) and one bar at the top: the logo (tap it
+shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears); Calendar a speech bubble behind a calendar page. Each section has one bar at the top: the logo (tap it
 to go back to the hub), the section's tabs, Data, and **?** for that section's guide. The hub's
 home screen has a banner with the app's name, today's date, Data and ? instead; each tile shows a live detail (Magic round
 progress and today's goal, covers of games being played, today's or the next workout, the latest
-result), and *Coming up* below lists each team's next game (with your TV channel), the next
+result, your next calendar event), and *Coming up* below lists your own events of the next 7 days (up to three) in time order with each team's next game (with your TV channel), the next
 Magic set, and the next thing arriving in Games: a wishlist release, or a DLC or update of a game
 you own, whichever comes first. Every guide ends with the same
 *Getting around* and *Your data and backups* parts.
@@ -393,6 +394,27 @@ Data comes from ESPN's public JSON endpoints, which allow browser access, so not
 is needed. They are unofficial and undocumented, so a change on ESPN's side could break a
 view until it is updated. (The NHL's own API does not allow browser access, and ESPN's
 team-details address doesn't either, so team details are read from the schedule.)
+
+## Calendar
+
+- **Say it once**: tap the microphone and say what is coming up the way you would tell someone
+  ("I have a haircut next Thursday at 10 am", "dinner with Marie Saturday at 7:30", "work meeting
+  tomorrow from 2 to 4", "ski trip from January 9 to 11"). It is saved as soon as you stop talking
+  and shown in green under the box with the day it understood; *Undo* takes it back, a tap opens it
+  to fix. Several events can be said at once ("dentist Thursday at 3 and dinner Saturday at 7").
+  Where the app's own microphone is not available, the keyboard's microphone key (or typing) fills
+  the box, then *Add*.
+- **What it understands**: today, tonight, tomorrow, weekdays (the next one coming), dates
+  ("December 12", "the 15th"), times with or without am/pm (1 to 7 without am/pm mean afternoon or
+  evening), noon, ranges of hours or days. No time means all day. The title is the rest of the
+  sentence without the date words and filler ("I have a", "add", "to my calendar"). Everything is
+  read on the phone; nothing is sent anywhere.
+- **Upcoming** lists everything from today on, day by day; *Past events* at the bottom.
+- **Month** is a grid with each event's title on its day; tap a day to list it, and anything said
+  without a day then goes on that day.
+- **Tap an event** to change the title, day, time, end time or last day, add a note, or delete it.
+- **No reminders**: an app installed from the web cannot show a notification at a set time without
+  a server, so the calendar is for looking at.
 
 ## Development (Windows)
 
