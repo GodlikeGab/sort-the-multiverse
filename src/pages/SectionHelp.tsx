@@ -46,9 +46,9 @@ export function GamesHelp() {
       <h2>Adding a game</h2>
       <ul>
         <li><strong>Add a game</strong> opens with the list you were looking at already chosen.</li>
-        <li><strong>Search as you type.</strong> Results come from Wikipedia and Wikidata with the box art, release date and platforms. No account or key needed.</li>
-        <li><strong>Steam app id</strong> is filled in automatically when Wikidata knows it; it is what brings official Steam news, DLC and updates.</li>
-        <li><strong>Add by hand</strong> for a game Wikipedia does not know.</li>
+        <li><strong>Search as you type.</strong> Results come from Wikipedia and Wikidata, and from Steam, with the box art, release date and platforms, closest names first. A game shows up as soon as either has a page: an announced game with no Steam page yet comes from Wikipedia, and a game on Steam with no Wikipedia article yet is marked <em>from Steam</em> (Steam results take a few seconds longer). No account or key needed.</li>
+        <li><strong>Steam app id</strong> is filled in automatically when Wikidata or the Steam search knows it; it is what brings official Steam news, DLC and updates.</li>
+        <li><strong>Add by hand</strong> for a game neither Wikipedia nor Steam knows.</li>
       </ul>
 
       <h2>Calendar</h2>

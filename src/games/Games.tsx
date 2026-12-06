@@ -5,7 +5,7 @@ import { Modal } from '../components/CardModal';
 import { put, remove, uid, useCollection } from '../hub/db';
 import { when } from '../pages/BackupPage';
 import {
-  cachedEvents, cachedNews, COL, LISTS, refreshEvents, PLATFORMS, REASONS, refreshNews, saveGame, searchGames, today,
+  cachedEvents, cachedNews, COL, LISTS, refreshEvents, PLATFORMS, REASONS, refreshNews, saveGame, searchSteam, searchWikipedia, mergeFound, today,
   type Found, type Game, type GameEvent, type GameList, type NewsItem, type Platform, type SetupItem,
 } from './data';
 
@@ -195,6 +195,7 @@ export function AddGame() {
   const typed = useDebounced(q.trim(), 450);
   const [results, setResults] = useState<Found[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [steamBusy, setSteamBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Found | null>(null);
   const [list, setList] = useState<GameList>(() => (LISTS.some((l) => l.v === params.get('list')) ? params.get('list') as GameList : 'wishlist'));
@@ -202,16 +203,22 @@ export function AddGame() {
   const games = useCollection<Game>(COL);
 
   // Results appear as you type (after a short pause); the newest search wins.
+  // Wikipedia answers first; Steam (slower, through the relay) adds the games
+  // Wikipedia has no article for, and app ids and covers for the ones it has.
   const seq = useRef(0);
   const search = useCallback(async (text: string) => {
     const n = ++seq.current;
-    if (text.length < 2) { setResults(null); setBusy(false); return; }
-    setBusy(true); setError(null);
-    try {
-      const r = await searchGames(text);
-      if (n === seq.current) setResults(r);
-    } catch (e) { if (n === seq.current) setError((e as Error).message); }
-    if (n === seq.current) setBusy(false);
+    if (text.length < 2) { setResults(null); setBusy(false); setSteamBusy(false); return; }
+    setBusy(true); setSteamBusy(true); setError(null);
+    let wiki: Found[] | null = null;
+    let steam: Found[] | null = null;
+    let failed = 0;
+    const show = () => { if (n === seq.current && (wiki || steam)) setResults(mergeFound(wiki ?? [], steam ?? [], text)); };
+    const fail = () => { if (++failed === 2 && n === seq.current) setError('Could not reach Wikipedia or Steam. Check your connection.'); };
+    await Promise.all([
+      searchWikipedia(text).then((r) => { wiki = r; show(); }, fail).finally(() => { if (n === seq.current) setBusy(false); }),
+      searchSteam(text).then((r) => { steam = r; show(); }, fail).finally(() => { if (n === seq.current) setSteamBusy(false); }),
+    ]);
   }, []);
   useEffect(() => { void search(typed); }, [typed, search]);
 
@@ -220,7 +227,7 @@ export function AddGame() {
     const g: Game = {
       id: uid(), title: f?.title ?? manual!.title, list, owned, cover: f?.cover ?? null,
       released: f ? f.released : manual!.released, platformsOut: f?.platformsOut ?? [],
-      wikiId: f?.wikiId, steamAppId: f?.steamAppId ?? null, addedAt: t, updatedAt: t,
+      wikiId: f?.wikiId, steamAppId: f?.steamAppId ?? null, foundOn: f && !f.wikiId ? 'steam' : undefined, addedAt: t, updatedAt: t,
       completedAt: list === 'completed' ? today() : null,
       hype: list === 'wishlist' ? 3 : undefined,
       backlogReason: list === 'backlog' ? 'unplayed' : undefined,
@@ -232,7 +239,7 @@ export function AddGame() {
 
   const [manualTitle, setManualTitle] = useState('');
   const [manualDate, setManualDate] = useState('');
-  const already = (f: Found) => (games ?? []).some((g) => g.wikiId === f.wikiId);
+  const already = (f: Found) => (games ?? []).some((g) => (f.wikiId ? g.wikiId === f.wikiId : !!f.steamAppId && g.steamAppId === f.steamAppId));
 
   const listPicker = (
     <div className="stack" style={{ gap: 10 }}>
@@ -266,19 +273,20 @@ export function AddGame() {
         </form>
         {error && <p className="error small" style={{ margin: 0 }}>{error}</p>}
         {busy && <div className="spinner" style={{ margin: '10px auto' }} />}
-        {!busy && results?.length === 0 && <p className="muted small" style={{ margin: 0 }}>No games found. Try the full title, or add it by hand below.</p>}
+        {!busy && !steamBusy && results?.length === 0 && <p className="muted small" style={{ margin: 0 }}>No games found. Try the full title, or add it by hand below.</p>}
         <div className="game-rows">
           {results?.map((f) => (
-            <button key={f.wikiId} className="game-row" disabled={already(f)} onClick={() => setChosen(f)}>
+            <button key={f.wikiId ?? `steam:${f.steamAppId}`} className="game-row" disabled={already(f)} onClick={() => setChosen(f)}>
               <Cover g={f} />
               <span className="game-text">
                 <span className="name">{f.title}</span>
-                <span className="small muted">{[f.released ? year(f.released) : f.year ?? 'TBA', f.platformsOut.slice(0, 4).join(', ')].filter(Boolean).join(' · ')}{already(f) ? ' · already added' : ''}</span>
+                <span className="small muted">{[f.released ? year(f.released) : f.year ?? 'TBA', f.platformsOut.slice(0, 4).join(', '), !f.wikiId && 'from Steam'].filter(Boolean).join(' · ')}{already(f) ? ' · already added' : ''}</span>
               </span>
             </button>
           ))}
         </div>
-        {!results && <p className="muted small" style={{ margin: 0 }}>Games, covers, release dates and platforms come from Wikipedia. No account or key needed.</p>}
+        {results && !busy && steamBusy && <p className="muted small" style={{ margin: 0 }}>Checking Steam…</p>}
+        {!results && <p className="muted small" style={{ margin: 0 }}>Games, covers, release dates and platforms come from Wikipedia and Steam, so a game shows up as soon as either has a page for it. No account or key needed.</p>}
       </div>
 
       <details className="panel" style={{ marginTop: 14 }}>

@@ -27,6 +27,8 @@ export interface Game {
   /** From the RAWG search used before December 2026 (no longer used). */
   rawgId?: number;
   steamAppId?: number | null;
+  /** 'steam' for games found through Steam's search (no Wikipedia article): their release date is refreshed from Steam. */
+  foundOn?: 'steam';
   /** Room for linking Steam / PlayStation accounts later (not built). */
   accounts?: { steam?: string; psn?: string };
   addedAt: string;
@@ -60,12 +62,16 @@ export async function saveGame(g: Game) {
   await put(COL, { ...g, updatedAt: new Date().toISOString() });
 }
 
-// ---------- game search: Wikipedia + Wikidata ----------
-// Neither needs a key and both allow requests from the browser (origin=*).
+// ---------- game search: Wikipedia + Wikidata, and Steam ----------
+// Wikipedia and Wikidata need no key and allow requests from the browser (origin=*).
 // Wikipedia finds the game and its cover (the infobox image is usually the box
 // art); Wikidata adds the release date, platforms and the Steam app id.
+// Steam's store search (through the relay, no CORS) covers games that have a
+// Steam page but no Wikipedia article yet (Maneater 2), and Wikipedia covers
+// announced games with no Steam page yet (The Witcher 4).
 
-export interface Found { wikiId: string; title: string; cover: string | null; released: string | null; year: string | null; platformsOut: string[]; steamAppId: number | null }
+/** A search result. Wikipedia results have a wikiId; Steam-only ones only a steamAppId. */
+export interface Found { wikiId?: string; title: string; cover: string | null; released: string | null; year: string | null; platformsOut: string[]; steamAppId: number | null }
 
 const WP = 'https://en.wikipedia.org/w/api.php?format=json&origin=*';
 const WD = 'https://www.wikidata.org/w/api.php?format=json&origin=*';
@@ -125,8 +131,8 @@ async function wikidataFacts(ids: string[]): Promise<Record<string, Facts>> {
   return out;
 }
 
-/** Search by name: games (and expansions) only, with cover, release date and platforms. */
-export async function searchGames(q: string): Promise<Found[]> {
+/** Search Wikipedia by name: games (and expansions) only, with cover, release date and platforms. */
+export async function searchWikipedia(q: string): Promise<Found[]> {
   const data = await getJson(`${WP}&action=query&generator=search&gsrsearch=${encodeURIComponent(`${q} video game`)}&gsrlimit=20`
     + '&prop=pageimages|description|pageprops&piprop=thumbnail&pithumbsize=400&pilicense=any&ppprop=wikibase_item');
   const pages = Object.values<any>(data.query?.pages ?? {})
@@ -140,29 +146,142 @@ export async function searchGames(q: string): Promise<Found[]> {
       wikiId: id,
       // "Doom (2016 video game)" → "Doom"
       title: String(p.title).replace(/\s*\((?:\d{4} )?video game\)$/i, ''),
-      cover: p.thumbnail?.source ?? (f.steamAppId ? steamCover(f.steamAppId) : null),
+      cover: p.thumbnail?.source ?? null,
       ...f,
     };
   });
 }
 
-/** Steam's own portrait cover, for games Wikipedia has no picture for. */
-const steamCover = (appId: number) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`;
+// Steam's store API, read through the relay. One SearchSuggestions call returns
+// each game with its portrait cover, release date and platforms; GetItems does
+// the same for known app ids (daily refresh of Steam-only wishlisted games).
+// Newer games keep their pictures under a hashed path, so the cover comes from
+// the item's own asset list rather than a fixed URL. Verified December 2026.
+const STEAM_API = 'https://api.steampowered.com';
+const STEAM_ASSETS = 'https://shared.akamai.steamstatic.com/store_item_assets/';
+const STEAM_REQUEST = { include_assets: true, include_release: true, include_platforms: true };
+const STEAM_CONTEXT = { language: 'english', country_code: 'CA' };
 
-/** Refreshes release dates of wishlisted games found by search, at most once a day. */
+async function steamCall(path: string, input: object): Promise<any[]> {
+  const text = await relayText(`${STEAM_API}/${path}/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+  return JSON.parse(text)?.response?.store_items ?? [];
+}
+
+/** A Steam store item as a search result. Dates: exact once released or when Steam shows the full day, else the year. */
+function fromSteam(i: any): Found | null {
+  if (!i?.id || !i.name || i.success === 2) return null;
+  const a = i.assets ?? {};
+  const pic = a.library_capsule ?? a.library_capsule_2x;
+  const rel = i.release ?? {};
+  const t = Number(rel.original_release_date) || Number(rel.steam_release_date) || 0;
+  const iso = t ? new Date(t * 1000).toISOString().slice(0, 10) : null;
+  const soon = !!(rel.is_coming_soon ?? i.is_coming_soon);
+  const shown = rel.coming_soon_display as string | undefined;
+  const exact = iso && (!soon || shown === 'date_full') ? iso : null;
+  const year = iso && (!soon || !shown || shown.startsWith('date_')) ? iso.slice(0, 4) : null;
+  const p = i.platforms ?? {};
+  return {
+    title: String(i.name),
+    cover: pic && a.asset_url_format ? STEAM_ASSETS + String(a.asset_url_format).replace('${FILENAME}', pic) : null,
+    released: exact, year,
+    platformsOut: [p.windows && 'PC', p.mac && 'macOS', p.linux && 'Linux'].filter(Boolean) as string[],
+    steamAppId: Number(i.id),
+  };
+}
+
+/** Search Steam's store by name (games only). */
+export async function searchSteam(q: string): Promise<Found[]> {
+  const items = await steamCall('IStoreQueryService/SearchSuggestions', {
+    context: STEAM_CONTEXT, search_term: q, max_results: 10,
+    filters: { type_filters: { include_games: true } }, data_request: STEAM_REQUEST,
+  });
+  return items.map(fromSteam).filter((f): f is Found => !!f);
+}
+
+/** Sequel numbers written as Roman numerals ("The Witcher IV") match the digits people type. */
+const ROMAN: Record<string, string> = { ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9' };
+const plain = (t: string) => t.toLowerCase().replace(/[™®©]/g, '').replace(/&/g, 'and')
+  .replace(/(^|[^\p{L}\p{N}])(ii|iii|iv|v|vi|vii|viii|ix)(?=$|[^\p{L}\p{N}])/gu, (_, a: string, r: string) => a + ROMAN[r]);
+const squash = (t: string) => plain(t).replace(/[^\p{L}\p{N}]+/gu, '');
+const sameName = (a: string, b: string) => squash(a) === squash(b);
+
+/** How closely a title matches what was typed: 0 same name, 1 starts with it, 2 has every word, 3 anything else. */
+function closeness(title: string, q: string): number {
+  const t = squash(title);
+  const s = squash(q);
+  if (!s) return 3;
+  if (t === s) return 0;
+  if (t.startsWith(s)) return 1;
+  const words = plain(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return words.every((w) => t.includes(w)) ? 2 : 3;
+}
+
+/**
+ * Wikipedia results, then Steam games Wikipedia did not find. A Steam game
+ * is the same as a Wikipedia one when Wikidata gives its app id, or when the names
+ * match and Wikidata has no app id yet; the Wikipedia result then gains the app id
+ * (for official news) and, when it has no picture, Steam's cover. Titles closest
+ * to what was typed come first (Wikipedia before Steam among equals).
+ */
+export function mergeFound(wiki: Found[], steam: Found[], q = ''): Found[] {
+  const out = wiki.map((w) => ({ ...w }));
+  const rest: Found[] = [];
+  for (const s of steam) {
+    const w = out.find((x) => x.steamAppId === s.steamAppId) ?? out.find((x) => !x.steamAppId && sameName(x.title, s.title));
+    if (!w) { rest.push(s); continue; }
+    w.steamAppId = s.steamAppId;
+    w.cover = w.cover ?? s.cover;
+    w.released = w.released ?? s.released;
+    w.year = w.year ?? s.year;
+  }
+  return [...out, ...rest]
+    .map((f, i) => ({ f, i, c: closeness(f.title, q) }))
+    .sort((a, b) => a.c - b.c || a.i - b.i)
+    .map((x) => x.f);
+}
+
+/** Release dates of Steam games by app id (one relay call). */
+async function steamFacts(ids: number[]): Promise<Record<number, Found>> {
+  const out: Record<number, Found> = {};
+  if (!ids.length) return out;
+  const items = await steamCall('IStoreBrowseService/GetItems', {
+    ids: ids.slice(0, 50).map((appid) => ({ appid })), context: STEAM_CONTEXT, data_request: STEAM_REQUEST,
+  });
+  for (const i of items) { const f = fromSteam(i); if (f?.steamAppId) out[f.steamAppId] = f; }
+  return out;
+}
+
+/**
+ * Refreshes release dates of wishlisted games found by search, at most once a day:
+ * from Wikidata for Wikipedia games, from Steam for games found only on Steam.
+ */
 export async function refreshReleaseDates() {
   if (!navigator.onLine) return;
   const day = today();
-  const due = (await list<Game>(COL)).filter((g) => g.list === 'wishlist' && g.wikiId && g.checkedAt !== day);
-  if (!due.length) return;
-  const facts = await wikidataFacts(due.map((g) => g.wikiId!));
-  for (const g of due) {
-    const f = facts[g.wikiId!];
-    if (!f) continue;
-    await put(COL, {
-      ...g, released: f.released, platformsOut: f.platformsOut.length ? f.platformsOut : g.platformsOut,
-      steamAppId: g.steamAppId ?? f.steamAppId, checkedAt: day,
-    });
+  const due = (await list<Game>(COL)).filter((g) => g.list === 'wishlist' && g.checkedAt !== day);
+  const wiki = due.filter((g) => g.wikiId);
+  if (wiki.length) {
+    const facts = await wikidataFacts(wiki.map((g) => g.wikiId!));
+    for (const g of wiki) {
+      const f = facts[g.wikiId!];
+      if (!f) continue;
+      await put(COL, {
+        ...g, released: f.released, platformsOut: f.platformsOut.length ? f.platformsOut : g.platformsOut,
+        steamAppId: g.steamAppId ?? f.steamAppId, checkedAt: day,
+      });
+    }
+  }
+  const steamOnly = due.filter((g) => !g.wikiId && g.steamAppId && g.foundOn === 'steam');
+  if (steamOnly.length) {
+    const facts = await steamFacts(steamOnly.map((g) => g.steamAppId!));
+    for (const g of steamOnly) {
+      const f = facts[g.steamAppId!];
+      if (!f) continue;
+      await put(COL, {
+        ...g, released: f.released, platformsOut: f.platformsOut.length ? f.platformsOut : g.platformsOut,
+        cover: g.cover ?? f.cover, checkedAt: day,
+      });
+    }
   }
 }
 

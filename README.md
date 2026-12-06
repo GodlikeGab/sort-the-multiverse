@@ -253,9 +253,12 @@ Notes:
   from 1 to 5) and Completed (with favourites). Each game records the platforms you own it on
   (Steam, PS5, Switch 2). Tap a game to move it between lists or change anything.
 - **Adding games**: type a game's name and results appear as you type, with the cover, release
-  date and platforms, from Wikipedia and Wikidata. No account or key is needed. *Add game* opens
+  date and platforms, from Wikipedia and Wikidata and from Steam's store search, closest names
+  first. A game appears as soon as either has a page (The Witcher IV from Wikipedia before its
+  Steam page exists, Maneater 2 from Steam before it has a Wikipedia article; Steam-only results
+  are marked *from Steam*). No account or key is needed. *Add game* opens
   with the tab you were on already chosen (Playing, Backlog, Wishlist or Completed). Games
-  Wikipedia does not know can be added by hand.
+  neither knows can be added by hand.
 - **Calendar**: a month grid (swipe months with ‹ ›, *Today* jumps back) showing each entry's
   cover on its day, coloured by kind; tap a day to list just that day, tap again for the whole
   month. Entries: release dates of wishlisted games, plus DLC and updates
