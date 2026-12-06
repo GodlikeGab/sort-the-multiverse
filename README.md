@@ -405,7 +405,9 @@ team-details address doesn't either, so team details are read from the schedule.
   and shown in green above the microphone with the day it understood; *Undo* takes it back, a tap
   opens it to fix. Several events can be said at once ("dentist Thursday at 3 and dinner Saturday
   at 7"). The keyboard button beside the big microphone opens a text box (type, or use the
-  keyboard's own microphone key, then *Add*); it also opens when the app's microphone is refused.
+  keyboard's own microphone key, then *Add*). Where the app's own microphone does not work (the
+  installed iPhone app may not allow it), the app says so once and from then on the big button opens
+  the keyboard on that box, ready for its 🎤 key; *try the app's microphone again* switches back.
 - **What it understands**: today, tonight, tomorrow, weekdays (the next one coming), dates
   ("December 12", "the 15th"), times with or without am/pm (1 to 7 without am/pm mean afternoon or
   evening), noon, ranges of hours or days. No time means all day. The title is the rest of the

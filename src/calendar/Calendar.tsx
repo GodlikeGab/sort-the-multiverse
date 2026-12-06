@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { Modal } from '../components/CardModal';
 import { put, remove, uid, useCollection } from '../hub/db';
 import { byTime, CAL, fmtDay, fmtTime, fmtWhen, isoDay, lastDay, todayIso, type CalEvent } from './data';
@@ -6,7 +6,8 @@ import { byTime, CAL, fmtDay, fmtTime, fmtWhen, isoDay, lastDay, todayIso, type 
 // ---------- saying an event ----------
 
 type Rec = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void;
-  onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: ((e: any) => void) | null };
+  onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: ((e: any) => void) | null;
+  onstart: (() => void) | null; onaudiostart: (() => void) | null };
 const Recognition: (new () => Rec) | undefined = typeof window === 'undefined' ? undefined
   : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const MIC_OFF = 'stm.cal.micOff';
@@ -63,34 +64,64 @@ function useSay(day?: string) {
     return true;
   };
 
+  /** The app's own microphone does not work here: remember it and use the keyboard's dictation from now on. */
+  const giveUp = (why: string) => {
+    try { localStorage.setItem(MIC_OFF, '1'); } catch { /* ignore */ }
+    setMicOff(true); setListening(false);
+    setMsg(why);
+  };
+  const retryMic = () => { try { localStorage.removeItem(MIC_OFF); } catch { /* ignore */ } setMicOff(false); setMsg(null); };
+
   const canListen = !!Recognition && !micOff;
-  /** Starts listening; returns false when there is no microphone to use (show a text box instead). */
+  /**
+   * Starts listening; returns false when there is no microphone to use (show the text box instead).
+   * The installed iPhone app can have speech recognition that never starts or ends at once without
+   * hearing anything; then the app switches to the keyboard's dictation for good (retry is offered).
+   */
   const listen = (): boolean => {
     if (listening) { rec.current?.stop(); return true; }
     if (!Recognition || micOff) return false;
     const r = new Recognition();
     r.lang = 'en-CA'; r.interimResults = true; r.continuous = false;
     heard.current = '';
+    let started = false;
+    let failed = false;
+    const fail = () => {
+      if (failed || heard.current.trim()) return;
+      failed = true;
+      try { r.abort(); } catch { /* ignore */ }
+      giveUp('The app’s microphone does not work on this phone. Tap the microphone again: the keyboard opens, then tap the 🎤 key on it and speak.');
+    };
+    // Working means hearing audio; "start" alone is not enough. 6 s leaves time for a permission prompt.
+    const dog = window.setTimeout(() => { if (!started) fail(); }, 6000);
+    const at = Date.now();
+    r.onstart = null;
+    r.onaudiostart = () => { started = true; };
     r.onresult = (e: any) => {
+      started = true;
       heard.current = Array.from(e.results as ArrayLike<any>).map((x: any) => x[0]?.transcript ?? '').join(' ');
       setText(heard.current);
     };
     r.onerror = (e: any) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
-        try { localStorage.setItem(MIC_OFF, '1'); } catch { /* ignore */ }
-        setMicOff(true);
-        setMsg('The microphone is not available here. Tap the microphone again to type, or use the microphone key on your keyboard.');
-      } else if (e.error !== 'no-speech' && e.error !== 'aborted') setMsg('I did not catch that. Try again.');
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture' || e.error === 'network') fail();
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') setMsg('I did not catch that. Try again.');
     };
-    r.onend = () => { setListening(false); rec.current = null; if (heard.current.trim()) void save(heard.current); };
+    r.onend = () => {
+      window.clearTimeout(dog);
+      setListening(false); rec.current = null;
+      if (heard.current.trim()) { void save(heard.current); return; }
+      // Ended almost at once without hearing anything: the microphone never really started.
+      if (!failed && Date.now() - at < 1500) fail();
+      else if (!failed) setMsg('I did not hear anything. Tap and try again.');
+    };
     rec.current = r;
     setMsg(null); setAdded([]); setText('');
-    try { r.start(); setListening(true); } catch { setListening(false); return false; }
+    try { r.start(); setListening(true); } catch { window.clearTimeout(dog); fail(); return false; }
     return true;
   };
   const undo = async () => { for (const e of added) await remove(CAL, e.id); setAdded([]); };
   const clear = () => { setAdded([]); setMsg(null); };
-  return { text, setText, listening, added, msg, save, listen, undo, clear, canListen };
+  return { text, setText, listening, added, msg, save, listen, undo, clear, canListen, micOff, retryMic, hasRecognition: !!Recognition };
 }
 
 /** What was just added (green, tap to edit, Undo) or what went wrong. */
@@ -114,12 +145,21 @@ function SayResult({ say, onEdit }: { say: ReturnType<typeof useSay>; onEdit: (e
   );
 }
 
-/** A text box for typing (or the keyboard's dictation), when speaking straight to the app is not possible or not wanted. */
-function TypeIt({ say, day, onDone }: { say: ReturnType<typeof useSay>; day?: string; onDone?: () => void }) {
+/**
+ * The text box: type, or speak with the keyboard's own 🎤 key, then Add (or the
+ * keyboard's Done). It is always on the page when the app's microphone is off,
+ * so the microphone button can focus it within the tap and the keyboard opens.
+ */
+function TypeIt({ say, day, inputRef, onDone, focus }: {
+  say: ReturnType<typeof useSay>; day?: string; inputRef?: Ref<HTMLInputElement>; onDone?: () => void; focus?: boolean;
+}) {
   return (
-    <form className="say-form" onSubmit={async (e) => { e.preventDefault(); if (await say.save(say.text)) onDone?.(); }}>
-      <input className="input" value={say.text} onChange={(e) => say.setText(e.target.value)} enterKeyHint="done" autoFocus
-        placeholder={day ? 'Dentist at 3' : 'Haircut next Thursday at 10 am'} />
+    <form className="say-form" onSubmit={async (e) => {
+      e.preventDefault();
+      if (await say.save(say.text)) { onDone?.(); (document.activeElement as HTMLElement | null)?.blur(); }
+    }}>
+      <input ref={inputRef} className="input" value={say.text} onChange={(e) => say.setText(e.target.value)} enterKeyHint="done" autoFocus={focus}
+        placeholder={say.canListen ? (day ? 'Dentist at 3' : 'Haircut next Thursday at 10 am') : 'Tap 🎤 on the keyboard and speak'} />
       <button className="btn primary sm" type="submit" disabled={!say.text.trim()}>Add</button>
     </form>
   );
@@ -128,22 +168,34 @@ function TypeIt({ say, day, onDone }: { say: ReturnType<typeof useSay>; day?: st
 /**
  * The big microphone at the bottom of the Calendar: tap, say it, done. What was
  * heard shows above it while you speak, then what was added (or what went wrong).
- * The small keyboard button beside it opens a text box instead.
+ * Where the app's own microphone does not work (the installed iPhone app), the
+ * button opens the keyboard on the text box instead, for its 🎤 key.
  */
 function SayDock({ onEdit }: { onEdit: (e: CalEvent) => void }) {
   const say = useSay();
+  const input = useRef<HTMLInputElement>(null);
   const [typing, setTyping] = useState(false);
-  const tap = () => { if (!say.listen()) setTyping(true); else setTyping(false); };
+  const box = (typing || !say.canListen) && !say.listening;
+  const tap = () => {
+    if (say.canListen) { setTyping(false); say.listen(); return; }
+    // Within the tap, so the phone opens the keyboard.
+    say.clear();
+    input.current?.focus();
+  };
   return (
     <div className="say-dock">
       <div className="say-dock-in">
         {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
         {!say.listening && <SayResult say={say} onEdit={onEdit} />}
-        {typing && !say.listening && <TypeIt say={say} onDone={() => setTyping(false)} />}
+        {box && <TypeIt say={say} inputRef={input} focus={typing && say.canListen} onDone={() => setTyping(false)} />}
         <div className="say-dock-row">
-          <button type="button" className={`btn ghost dock-side ${typing ? 'on' : ''}`} aria-label="Type instead" onClick={() => { setTyping(!typing); say.clear(); }}>
-            <KeyboardIcon />
-          </button>
+          {say.canListen
+            ? (
+              <button type="button" className={`btn ghost dock-side ${typing ? 'on' : ''}`} aria-label="Type instead" onClick={() => { setTyping(!typing); say.clear(); }}>
+                <KeyboardIcon />
+              </button>
+            )
+            : <span className="dock-side" />}
           <button type="button" className={`mic-btn big ${say.listening ? 'on' : ''}`} onClick={tap}
             aria-label={say.listening ? 'Stop listening' : 'Say an event'}>
             <MicIcon size={34} />
@@ -151,7 +203,10 @@ function SayDock({ onEdit }: { onEdit: (e: CalEvent) => void }) {
           <span className="dock-side" />
         </div>
         {!say.listening && !say.added.length && !say.msg && !typing && (
-          <p className="say-hint muted small">{say.canListen ? 'Tap and say what is coming up and when' : 'Tap to type, or use your keyboard’s microphone key'}</p>
+          <p className="say-hint muted small">
+            {say.canListen ? 'Tap and say what is coming up and when' : 'Tap, then the 🎤 key on your keyboard, and say what is coming up'}
+            {say.micOff && say.hasRecognition && <> · <button type="button" className="linklike" onClick={say.retryMic}>try the app’s microphone again</button></>}
+          </p>
         )}
       </div>
     </div>
@@ -244,6 +299,8 @@ function EventRow({ e, onOpen, day }: { e: CalEvent; onOpen: (e: CalEvent) => vo
 function DaySheet({ day, events, onOpen, onClose }: { day: string; events: CalEvent[]; onOpen: (e: CalEvent) => void; onClose: () => void }) {
   const say = useSay(day);
   const [typing, setTyping] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const box = (typing || !say.canListen) && !say.listening;
   return (
     <Modal onClose={onClose} narrow>
       <div className="stack">
@@ -253,14 +310,14 @@ function DaySheet({ day, events, onOpen, onClose }: { day: string; events: CalEv
           : <p className="muted small" style={{ margin: 0 }}>Nothing on this day.</p>}
         {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
         {!say.listening && <SayResult say={say} onEdit={onOpen} />}
-        {typing && !say.listening && <TypeIt say={say} day={day} onDone={() => setTyping(false)} />}
+        {box && <TypeIt say={say} day={day} inputRef={input} focus={typing && say.canListen} onDone={() => setTyping(false)} />}
         <div className="row" style={{ alignItems: 'center', gap: 12 }}>
-          <button type="button" className={`mic-btn ${say.listening ? 'on' : ''}`} onClick={() => { if (!say.listen()) setTyping(true); }}
+          <button type="button" className={`mic-btn ${say.listening ? 'on' : ''}`} onClick={() => { if (say.canListen) say.listen(); else { say.clear(); input.current?.focus(); } }}
             aria-label={say.listening ? 'Stop listening' : 'Add to this day'}>
             <MicIcon />
           </button>
-          <span className="muted small" style={{ flex: 1 }}>Add to this day: “dentist at 3”</span>
-          {!typing && <button type="button" className="btn ghost sm" aria-label="Type instead" onClick={() => setTyping(true)}><KeyboardIcon /></button>}
+          <span className="muted small" style={{ flex: 1 }}>{say.canListen ? 'Add to this day: “dentist at 3”' : 'Tap, then 🎤 on the keyboard: “dentist at 3”'}</span>
+          {!typing && say.canListen && <button type="button" className="btn ghost sm" aria-label="Type instead" onClick={() => setTyping(true)}><KeyboardIcon /></button>}
         </div>
       </div>
     </Modal>
