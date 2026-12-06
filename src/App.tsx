@@ -47,21 +47,18 @@ const SECTION_TABS: Record<string, [string, string][]> = {
   health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/meals', 'Meals'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
   calendar: [['/calendar', 'Calendar']],
+  data: [['/data', 'Data']],
 };
-
-/** The section last visited, so Data shows that section's bar and its tabs lead back. */
-let lastSection = '';
 
 export default function App() {
   const here = useLocation().pathname.split('/')[1] ?? '';
-  if (here !== 'data') lastSection = SECTIONS.some((s) => s.id === here) ? here : '';
-  const section = here === 'data' ? lastSection || 'data' : here;
+  const section = here;
   const tabs = SECTION_TABS[section];
   const isSection = SECTIONS.some((s) => s.id === section);
   return (
     <div className="app">
-      {/* One bar per section: its logo (back to the hub), its tabs, and Data. The hub
-          home has its own banner instead (see HubHome). */}
+      {/* One bar per section: its logo (back to the hub) and its tabs. Data is reached from the
+          hub home's banner only (owner choice); the hub home has its own banner (see HubHome). */}
       {section && (
         <nav className="section-bar" aria-label="Section">
           <Link to="/" className="home-link" aria-label={`${app.name} home`}>
@@ -69,9 +66,8 @@ export default function App() {
           </Link>
           <div className="section-tabs">
             {(tabs ?? []).map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}
-            <NavLink to="/data" className="data-link">Data</NavLink>
           </div>
-          {/* The guide for the section you are in (from Data: the last section's, or the hub's). */}
+          {/* The guide for the section you are in (from Data: the hub's). */}
           <NavLink to={isSection ? `/${section}/help` : '/help'} className="help-link" aria-label="Guide">?</NavLink>
         </nav>
       )}

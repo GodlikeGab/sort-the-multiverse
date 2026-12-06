@@ -8,7 +8,7 @@ export function HelpCommon() {
       <ul>
         <li><strong>Section logo</strong> (top left) goes back to the home screen with the five sections.</li>
         <li><strong>Tabs</strong> along the top bar switch between the section's pages. <strong>?</strong> opens the guide for the section you are in.</li>
-        <li><strong>Data</strong> (last tab) holds backups for the whole app, whichever section you open it from.</li>
+        <li><strong>Data</strong> (on the home screen, top right) holds backups for the whole app.</li>
         <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> → App version shows which version you have and has <em>Get the newest version</em> (your data is not touched).</li>
         <li><strong>Internet</strong> is needed for fresh data (cards, news, scores, game search, exercise pictures), not to open the app or to log anything.</li>
       </ul>
