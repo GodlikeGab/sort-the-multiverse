@@ -18,9 +18,9 @@ shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears);
 to go back to the hub), the section's tabs, Data, and **?** for that section's guide. The hub's
 home screen has a banner with the app's name, today's date, Data and ? instead; each tile shows a live detail (Magic round
 progress and today's goal, covers of games being played, today's or the next workout, the latest
-result, your next calendar event), and *Coming up* below lists your own events of the next 7 days (up to three) in time order with each team's next game (with your TV channel), the next
-Magic set, and the next thing arriving in Games: a wishlist release, or a DLC or update of a game
-you own, whichever comes first. Every guide ends with the same
+result, your next calendar event), and *Coming up* below lists, all in date and time order, every one of your own events of the next 7 days, each team's
+next game (with your TV channel), the next Magic set, and the next thing arriving in Games: a
+wishlist release, or a DLC or update of a game you own, whichever comes first. Every guide ends with the same
 *Getting around* and *Your data and backups* parts.
 
 ## Sort the Multiverse (the Magic section)

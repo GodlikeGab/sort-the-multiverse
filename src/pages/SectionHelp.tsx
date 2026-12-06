@@ -231,7 +231,7 @@ export function HubHelp() {
       <h2>Home screen</h2>
       <ul>
         <li><strong>Each tile</strong> shows a status and a detail: your first Magic project with its round progress and today's goal; the covers of what you are playing; your training phase and today's (or the next) workout; the latest Sharks, Bears or Raptors result; your next calendar event.</li>
-        <li><strong>Coming up</strong> (below the tiles) starts with your own calendar events of the next 7 days (up to three), then lists each team's next game, with 📺 and the channel when it is on one you get, the next Magic set, and the next thing arriving in Games (a wishlist release, or a DLC or update of a game you own). Tap a line to open it.</li>
+        <li><strong>Coming up</strong> (below the tiles) lists, in date and time order, all your own calendar events of the next 7 days, each team's next game (with 📺 and the channel when it is on one you get), the next Magic set, and the next thing arriving in Games (a wishlist release, or a DLC or update of a game you own). Tap a line to open it.</li>
         <li><strong>Backup line</strong> above the tiles says when the last backup was made, in red if one failed.</li>
       </ul>
       <HelpCommon />

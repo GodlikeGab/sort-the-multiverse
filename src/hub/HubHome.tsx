@@ -152,7 +152,7 @@ export default function HubHome() {
   ].sort((a, b) => a.date.localeCompare(b.date))[0];
   const fmtDate = (d: string) => fmtSoon(`${d}T12:00:00`, true);
   const setRow = set && (
-    <Link to="/magic/news" className="coming-row">
+    <Link key="set" to="/magic/news" className="coming-row">
       {set.icon ? <img className="set-icon" src={set.icon} alt="" loading="lazy" /> : <span className="coming-blank" />}
       <span className="coming-text">
         <strong>{set.name}</strong>
@@ -189,9 +189,10 @@ export default function HubHome() {
     );
   }
 
-  // Your own events in the next 7 days (at most 3) join the Coming up list, in time order with the games.
+  // All your own events in the next 7 days join the Coming up list, everything in date and time order.
   const weekOut = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return isoDay(d); })();
-  const soon = calEvents ? upcoming(calEvents).filter((e) => e.date <= weekOut).slice(0, 3) : [];
+  const soon = calEvents ? upcoming(calEvents).filter((e) => e.date <= weekOut) : [];
+  const dayAt = (d: string) => new Date(`${d}T00:00`).getTime();
 
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -259,8 +260,9 @@ export default function HubHome() {
                   ),
                 };
               }),
+              ...(set && setRow ? [{ at: dayAt(set.date), row: setRow }] : []),
+              ...(gameNext && gameRow ? [{ at: dayAt(gameNext.date), row: gameRow }] : []),
             ].sort((x, y) => x.at - y.at).map((x) => x.row)}
-            {set && gameNext && gameNext.date < set.date ? <>{gameRow}{setRow}</> : <>{setRow}{gameRow}</>}
           </div>
         </section>
       )}
