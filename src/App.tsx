@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { api } from './api';
 import app from '../app.config.json';
@@ -46,8 +46,7 @@ const SECTION_TABS: Record<string, [string, string][]> = {
   games: [['/games', 'Library'], ['/games/calendar', 'Calendar'], ['/games/news', 'News'], ['/games/setup', 'Setup']],
   health: [['/health', 'Train'], ['/health/run', 'Run'], ['/health/meals', 'Meals'], ['/health/routine', 'Routine'], ['/health/progress', 'Progress']],
   sports: [['/sports', 'Teams'], ['/sports/news', 'News'], ['/sports/fantasy', 'Fantasy']],
-  calendar: [['/calendar', 'Calendar']],
-  data: [['/data', 'Data']],
+  // Calendar and Data are single pages: no tabs, just the logo and ? (owner request).
 };
 
 export default function App() {
@@ -64,7 +63,7 @@ export default function App() {
           <Link to="/" className="home-link" aria-label={`${app.name} home`}>
             {isSection ? <SectionLogo id={section as Section['id']} size={30} /> : <HubLogo size={30} />}
           </Link>
-          <div className="section-tabs" style={{ '--n': Math.max(3, tabs?.length ?? 0) } as CSSProperties}>
+          <div className="section-tabs">
             {(tabs ?? []).map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}
           </div>
           {/* The guide for the section you are in (from Data: the hub's). */}

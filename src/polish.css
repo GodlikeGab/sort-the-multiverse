@@ -308,21 +308,23 @@ a.panel:active, .project:active, a.hub-tile:active { transform: scale(0.985); }
 .news-item.hero .news-title { font-size: 1.15rem; line-height: 1.3; letter-spacing: -0.015em; }
 
 /* ---------- second pass (owner request, December 2026): even bars, one heading style ---------- */
-/* Section tabs: equal columns, at least three, so every tab in every section is the same length
-   (a one-tab section such as Calendar or Data gets a tab the size of the others). */
+/* Section tabs: every tab has the same padding and the free space is shared equally before,
+   between and after them (third pass: equal columns left uneven gaps between short and long words,
+   and a tight gap before the ?). */
+.section-bar { gap: 0; }
+/* --tp is a tab's side padding; the row is padded by the same amount (less the logo's own margin)
+   so the space next to the logo and the ? matches the space between two tabs. */
 .section-bar .section-tabs {
-  display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; overflow: visible;
+  --tp: clamp(7px, 3vw, 14px);
+  display: flex; justify-content: space-evenly; gap: 0; overflow: visible; padding-inline: max(0px, calc(var(--tp) - 7px)) var(--tp);
 }
+.section-bar .section-tabs:has(> a:nth-child(4)) { --tp: clamp(6px, 2.4vw, 13px); }
+.section-bar .section-tabs:has(> a:nth-child(5)) { --tp: clamp(4px, 1.4vw, 12px); }
 .section-bar .section-tabs a:not(.home-link) {
-  min-width: 0; justify-content: center; padding: 8px 4px; min-height: 36px; font-size: 0.88rem;
+  flex: none; min-width: 0; justify-content: center; min-height: 36px; font-size: 0.9rem; padding: 8px var(--tp);
 }
-.section-bar .section-tabs:has(> a:nth-child(4)) a { font-size: 0.84rem; }
-.section-bar .section-tabs:has(> a:nth-child(5)) a { font-size: 0.8rem; letter-spacing: -0.01em; }
-@media (max-width: 400px) {
-  .section-bar .section-tabs { gap: 2px; }
-  .section-bar .section-tabs a { padding: 8px 2px; }
-  .section-bar .section-tabs:has(> a:nth-child(5)) a { font-size: 0.76rem; }
-}
+.section-bar .section-tabs:has(> a:nth-child(4)) a { font-size: 0.86rem; }
+.section-bar .section-tabs:has(> a:nth-child(5)) a { font-size: 0.8rem; }
 /* Every tab page opens the same way: the bar, a large title, then the page. */
 .page-head { margin-bottom: 14px; min-height: 44px; }
 .page-head h1 { margin: 0; line-height: 1.1; }
