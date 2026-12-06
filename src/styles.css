@@ -1062,30 +1062,38 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 @media (min-width: 760px) { .hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .hub-grid > .hub-tile:last-child:nth-child(odd) { grid-column: auto; } }
 .coming-blank.cal-mark { display: flex; align-items: center; justify-content: center; background: none; border: 0; }
 
-/* calendar: one page of months and a big microphone at the bottom */
-.cal-page { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
-.cal-page .earlier { display: block; margin: 0 auto 10px; }
-.month { margin-bottom: 22px; scroll-margin-top: 80px; }
-.month h2 { font-size: 1.15rem; margin: 0 0 8px; }
-.month h2.now { color: var(--accent); }
+/* calendar: one month per screen (scroll snapping) and the microphone panel under it */
+.app:has(.cal-page) { height: var(--app-h, 100dvh); overflow: hidden; }
+.cal-page { flex: 1; min-height: 0; width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; }
+.cal-months { flex: 1; min-height: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+.month-slot { height: 100%; transition: transform .25s ease; }
+.month-slot.next { animation: month-next .3s ease-out; }
+.month-slot.prev { animation: month-prev .3s ease-out; }
+@keyframes month-next { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes month-prev { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .month-slot.next, .month-slot.prev { animation: none; } }
+.month { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding: 10px 10px 10px; }
+.month-head { display: flex; align-items: center; justify-content: space-between; min-height: 38px; margin-bottom: 2px; }
+.month-head h2 { margin: 0; font-size: 1.45rem; }
+.month-head h2.now { color: var(--accent); }
+.month .cal-grid { flex: 1; min-height: 0; }
+.month .ev-grid .cal-cell { min-height: 0; aspect-ratio: auto; }
 .ev-grid .cal-cell.blank { border: 0; background: none; cursor: default; }
 .ev-grid .cal-cell.past { opacity: 0.55; }
 .ev-chip.allday { background: color-mix(in srgb, var(--accent) 22%, #000); color: var(--text); }
-.say-dock {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 18px);
+.cal-dock {
+  flex: none; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom) + var(--gap-fix, 0px));
+  background: #0a0a0a; border-top: 1px solid color-mix(in srgb, var(--accent) 40%, #000); border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 34px -14px rgba(0, 229, 255, 0.45);
 }
-.say-dock-in { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-.say-dock-in > .say-added, .say-dock-in > .say-msg, .say-dock-in > .say-live, .say-dock-in > .say-form {
-  background: #050505; border: 1px solid var(--line); border-radius: 14px; padding: 10px;
-}
-.say-dock-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.dock-side { width: 48px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.cal-dock > .say-added, .cal-dock > .say-msg, .cal-dock > .say-live { background: #000; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.say-form.collapsed { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.say-dock-row { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.dock-side { width: 48px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 1.3rem; }
 .dock-side.on { color: var(--accent); }
-.mic-btn.big { width: 78px; height: 78px; box-shadow: 0 0 34px -6px var(--accent); }
+.mic-btn.big { width: 70px; height: 70px; box-shadow: 0 0 30px -6px var(--accent); }
 .say-live { margin: 0; font-size: 1.05rem; text-align: center; color: var(--text); }
-.say-dock .say-hint { text-align: center; }
 .ev-grid .cal-cell { min-height: 74px; }
 .ev-grid .ev-chip {
   white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;

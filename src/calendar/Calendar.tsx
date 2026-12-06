@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref, type TouchEvent as RTouchEvent, type WheelEvent as RWheelEvent } from 'react';
 import { Modal } from '../components/CardModal';
 import { put, remove, uid, useCollection } from '../hub/db';
 import { byTime, CAL, fmtDay, fmtTime, fmtWhen, isoDay, lastDay, todayIso, type CalEvent } from './data';
@@ -145,37 +145,36 @@ function SayResult({ say, onEdit }: { say: ReturnType<typeof useSay>; onEdit: (e
   );
 }
 
-/**
- * The text box: type, or speak with the keyboard's own 🎤 key, then Add (or the
- * keyboard's Done). It is always on the page when the app's microphone is off,
- * so the microphone button can focus it within the tap and the keyboard opens.
- */
-function TypeIt({ say, day, inputRef, onDone, focus }: {
-  say: ReturnType<typeof useSay>; day?: string; inputRef?: Ref<HTMLInputElement>; onDone?: () => void; focus?: boolean;
+/** The text box: type, or speak with the keyboard's own 🎤 key, then Add (or the keyboard's Done). */
+function TypeIt({ say, day, inputRef, onDone, focus, collapsible }: {
+  say: ReturnType<typeof useSay>; day?: string; inputRef?: Ref<HTMLInputElement>; onDone?: () => void; focus?: boolean; collapsible?: boolean;
 }) {
+  // When collapsible, the box stays out of sight (but focusable, so the microphone button can open
+  // the keyboard on it within the tap) until it has focus or text.
+  const [open, setOpen] = useState(false);
+  const hidden = collapsible && !open && !say.text;
   return (
-    <form className="say-form" onSubmit={async (e) => {
+    <form className={`say-form ${hidden ? 'collapsed' : ''}`} onSubmit={async (e) => {
       e.preventDefault();
       if (await say.save(say.text)) { onDone?.(); (document.activeElement as HTMLElement | null)?.blur(); }
     }}>
       <input ref={inputRef} className="input" value={say.text} onChange={(e) => say.setText(e.target.value)} enterKeyHint="done" autoFocus={focus}
-        placeholder={say.canListen ? (day ? 'Dentist at 3' : 'Haircut next Thursday at 10 am') : 'Tap 🎤 on the keyboard and speak'} />
-      <button className="btn primary sm" type="submit" disabled={!say.text.trim()}>Add</button>
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} aria-label={day ? 'Add to this day' : 'Add an event'} />
+      <button className="btn primary sm" type="submit" disabled={!say.text.trim()} tabIndex={hidden ? -1 : 0}>Add</button>
     </form>
   );
 }
 
 /**
- * The big microphone at the bottom of the Calendar: tap, say it, done. What was
- * heard shows above it while you speak, then what was added (or what went wrong).
- * Where the app's own microphone does not work (the installed iPhone app), the
- * button opens the keyboard on the text box instead, for its 🎤 key.
+ * The microphone panel under the month: tap, say it, done. What was heard shows
+ * while you speak, then what was added (or what went wrong). Where the app's own
+ * microphone does not work (the installed iPhone app), the button opens the
+ * keyboard on a text box instead, for its 🎤 key.
  */
 function SayDock({ onEdit }: { onEdit: (e: CalEvent) => void }) {
   const say = useSay();
   const input = useRef<HTMLInputElement>(null);
   const [typing, setTyping] = useState(false);
-  const box = (typing || !say.canListen) && !say.listening;
   const tap = () => {
     if (say.canListen) { setTyping(false); say.listen(); return; }
     // Within the tap, so the phone opens the keyboard.
@@ -183,31 +182,27 @@ function SayDock({ onEdit }: { onEdit: (e: CalEvent) => void }) {
     input.current?.focus();
   };
   return (
-    <div className="say-dock">
-      <div className="say-dock-in">
-        {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
-        {!say.listening && <SayResult say={say} onEdit={onEdit} />}
-        {box && <TypeIt say={say} inputRef={input} focus={typing && say.canListen} onDone={() => setTyping(false)} />}
-        <div className="say-dock-row">
-          {say.canListen
-            ? (
-              <button type="button" className={`btn ghost dock-side ${typing ? 'on' : ''}`} aria-label="Type instead" onClick={() => { setTyping(!typing); say.clear(); }}>
-                <KeyboardIcon />
-              </button>
-            )
-            : <span className="dock-side" />}
-          <button type="button" className={`mic-btn big ${say.listening ? 'on' : ''}`} onClick={tap}
-            aria-label={say.listening ? 'Stop listening' : 'Say an event'}>
-            <MicIcon size={34} />
-          </button>
-          <span className="dock-side" />
-        </div>
-        {!say.listening && !say.added.length && !say.msg && !typing && (
-          <p className="say-hint muted small">
-            {say.canListen ? 'Tap and say what is coming up and when' : 'Tap, then the 🎤 key on your keyboard, and say what is coming up'}
-            {say.micOff && say.hasRecognition && <> · <button type="button" className="linklike" onClick={say.retryMic}>try the app’s microphone again</button></>}
-          </p>
-        )}
+    <div className="cal-dock">
+      {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
+      {!say.listening && <SayResult say={say} onEdit={onEdit} />}
+      {!say.listening && (!say.canListen || typing) && (
+        <TypeIt say={say} inputRef={input} focus={typing && say.canListen} collapsible={!say.canListen} onDone={() => setTyping(false)} />
+      )}
+      <div className="say-dock-row">
+        {say.canListen
+          ? (
+            <button type="button" className={`btn ghost dock-side ${typing ? 'on' : ''}`} aria-label="Type instead" onClick={() => { setTyping(!typing); say.clear(); }}>
+              <KeyboardIcon />
+            </button>
+          )
+          : <span className="dock-side" />}
+        <button type="button" className={`mic-btn big ${say.listening ? 'on' : ''}`} onClick={tap}
+          aria-label={say.listening ? 'Stop listening' : 'Add an event'}>
+          <MicIcon size={30} />
+        </button>
+        {say.micOff && say.hasRecognition
+          ? <button type="button" className="btn ghost dock-side" aria-label="Try the app's microphone again" title="Try the app's microphone again" onClick={say.retryMic}>↻</button>
+          : <span className="dock-side" />}
       </div>
     </div>
   );
@@ -310,13 +305,12 @@ function DaySheet({ day, events, onOpen, onClose }: { day: string; events: CalEv
           : <p className="muted small" style={{ margin: 0 }}>Nothing on this day.</p>}
         {say.listening && <p className="say-live">{say.text || 'Listening…'}</p>}
         {!say.listening && <SayResult say={say} onEdit={onOpen} />}
-        {box && <TypeIt say={say} day={day} inputRef={input} focus={typing && say.canListen} onDone={() => setTyping(false)} />}
+        {box && <TypeIt say={say} day={day} inputRef={input} focus={typing && say.canListen} collapsible={!say.canListen} onDone={() => setTyping(false)} />}
         <div className="row" style={{ alignItems: 'center', gap: 12 }}>
           <button type="button" className={`mic-btn ${say.listening ? 'on' : ''}`} onClick={() => { if (say.canListen) say.listen(); else { say.clear(); input.current?.focus(); } }}
             aria-label={say.listening ? 'Stop listening' : 'Add to this day'}>
             <MicIcon />
           </button>
-          <span className="muted small" style={{ flex: 1 }}>{say.canListen ? 'Add to this day: “dentist at 3”' : 'Tap, then 🎤 on the keyboard: “dentist at 3”'}</span>
           {!typing && say.canListen && <button type="button" className="btn ghost sm" aria-label="Type instead" onClick={() => setTyping(true)}><KeyboardIcon /></button>}
         </div>
       </div>
@@ -329,7 +323,10 @@ function DaySheet({ day, events, onOpen, onClose }: { day: string; events: CalEv
 const monthKey = (y: number, m: number) => isoDay(new Date(y, m, 1)).slice(0, 7);
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(2026, 1, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
 
-function Month({ month, events, today, onDay }: { month: string; events: CalEvent[]; today: string; onDay: (d: string) => void }) {
+/** One month, filling the space above the microphone panel. */
+function Month({ month, events, today, onDay, onToday }: {
+  month: string; events: CalEvent[]; today: string; onDay: (d: string) => void; onToday?: () => void;
+}) {
   const [y, m] = month.split('-').map(Number);
   const first = new Date(y, m - 1, 1);
   const start = new Date(y, m - 1, 1 - first.getDay());
@@ -338,13 +335,15 @@ function Month({ month, events, today, onDay }: { month: string; events: CalEven
   const on = (d: string) => events.filter((e) => e.date <= d && lastDay(e) >= d).sort(byTime);
   const title = first.toLocaleDateString(undefined, { month: 'long', year: y === new Date().getFullYear() ? undefined : 'numeric' });
   return (
-    <section className="month" id={`m-${month}`}>
-      <h2 className={month === today.slice(0, 7) ? 'now' : ''}>{title}</h2>
-      <div className="cal-grid ev-grid" role="grid" aria-label={title}>
+    <section className="month" data-month={month}>
+      <div className="month-head">
+        <h2 className={month === today.slice(0, 7) ? 'now' : ''}>{title}</h2>
+        {onToday && <button className="btn ghost sm" onClick={onToday}>Today</button>}
+      </div>
+      <div className="cal-grid ev-grid" role="grid" aria-label={title} style={{ gridTemplateRows: `auto repeat(${weeks}, minmax(0, 1fr))` }}>
         {WEEKDAYS.map((w, i) => <span key={i} className="cal-wd">{w}</span>)}
         {days.map((d) => {
-          const mine = d.startsWith(month);
-          if (!mine) return <span key={d} className="cal-cell blank" aria-hidden="true" />;
+          if (!d.startsWith(month)) return <span key={d} className="cal-cell blank" aria-hidden="true" />;
           const list = on(d);
           const cls = ['cal-cell', d === today ? 'today' : '', d < today ? 'past' : ''].join(' ');
           return (
@@ -361,31 +360,61 @@ function Month({ month, events, today, onDay }: { month: string; events: CalEven
   );
 }
 
+/** The month `n` months after `mk` (YYYY-MM). */
+const addMonths = (mk: string, n: number) => { const [y, m] = mk.split('-').map(Number); return monthKey(y, m - 1 + n); };
+
 /**
- * The Calendar: one page of months to scroll through (this month first; earlier
- * months on request), each day showing its events, and a big microphone at the
- * bottom. Tap a day to see it and add to it; tap an event to change it.
+ * The Calendar: one month filling the screen, flipped to the next one with a
+ * swipe up or a scroll down (back with a swipe down or a scroll up), and the
+ * microphone panel below it. Tap a day to see it and add to it; tap an event to
+ * change it.
  */
 export function CalendarPage() {
   const events = useCollection<CalEvent>(CAL);
   const today = todayIso();
-  const [before, setBefore] = useState(0);
-  const [after, setAfter] = useState(12);
   const [day, setDay] = useState<string | null>(null);
   const [open, setOpen] = useState<CalEvent | null>(null);
+  const [shown, setShown] = useState(today.slice(0, 7));
+  const [dir, setDir] = useState<'next' | 'prev' | ''>('');
+  const [drag, setDrag] = useState(0);
+  const touch = useRef<{ y: number; x: number; t: number } | null>(null);
+  const wheel = useRef({ sum: 0, until: 0 });
+  const flip = (n: number) => { if (!n) return; setDir(n > 0 ? 'next' : 'prev'); setShown((s) => addMonths(s, n)); };
+  const goToday = () => { const t = today.slice(0, 7); if (t !== shown) { setDir(t > shown ? 'next' : 'prev'); setShown(t); } };
+  const onWheel = (e: RWheelEvent) => {
+    const w = wheel.current;
+    const now = Date.now();
+    if (now < w.until) return; // one flip per scroll gesture
+    w.sum += e.deltaY;
+    if (Math.abs(w.sum) >= 40) { flip(w.sum > 0 ? 1 : -1); w.sum = 0; w.until = now + 450; }
+  };
+  const onTouchStart = (e: RTouchEvent) => { const p = e.touches[0]; touch.current = { y: p.clientY, x: p.clientX, t: Date.now() }; };
+  const onTouchMove = (e: RTouchEvent) => {
+    const s = touch.current;
+    if (!s) return;
+    const dy = e.touches[0].clientY - s.y;
+    if (Math.abs(dy) > Math.abs(e.touches[0].clientX - s.x)) setDrag(dy * 0.35);
+  };
+  const onTouchEnd = (e: RTouchEvent) => {
+    const s = touch.current;
+    touch.current = null;
+    setDrag(0);
+    if (!s) return;
+    const p = e.changedTouches[0];
+    const dy = p.clientY - s.y;
+    const fast = Math.abs(dy) > 25 && Date.now() - s.t < 300;
+    if ((Math.abs(dy) > 60 || fast) && Math.abs(dy) > Math.abs(p.clientX - s.x)) flip(dy < 0 ? 1 : -1);
+  };
   if (!events) return <main className="page"><div className="spinner" /></main>;
-  const now = new Date();
-  const months = Array.from({ length: before + after }, (_, i) => monthKey(now.getFullYear(), now.getMonth() - before + i));
-  // The months always reach the last event.
-  const lastEv = events.reduce((a, e) => (lastDay(e) > a ? lastDay(e) : a), '');
-  const need = lastEv && lastEv.slice(0, 7) > months[months.length - 1];
   return (
-    <main className="page cal-page" style={{ maxWidth: 760 }}>
-      <button className="btn ghost sm earlier" onClick={() => setBefore(before + 3)}>Earlier months</button>
-      {months.map((mk) => <Month key={mk} month={mk} events={events} today={today} onDay={setDay} />)}
-      <button className="btn ghost sm" onClick={() => setAfter(after + 12)}>{need ? 'More months (events further on)' : 'More months'}</button>
-      {/* Out of sight while a day or an event is open (kept mounted, so what was just added stays). */}
-      <div hidden={!!(day || open)}><SayDock onEdit={setOpen} /></div>
+    <main className="cal-page">
+      <div className="cal-months" onWheel={onWheel} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { touch.current = null; setDrag(0); }}>
+        <div key={shown} className={`month-slot ${dir}`} style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}>
+          <Month month={shown} events={events} today={today} onDay={setDay}
+            onToday={shown !== today.slice(0, 7) ? goToday : undefined} />
+        </div>
+      </div>
+      <SayDock onEdit={setOpen} />
       {day && !open && (
         <DaySheet day={day} events={events.filter((e) => e.date <= day && lastDay(e) >= day).sort(byTime)} onOpen={setOpen} onClose={() => setDay(null)} />
       )}

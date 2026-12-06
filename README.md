@@ -397,17 +397,19 @@ team-details address doesn't either, so team details are read from the schedule.
 
 ## Calendar
 
-- **One page**: the months to scroll through (this month first, a year ahead, *More months* and
-  *Earlier months* for the rest), each day showing its events, and a big microphone at the bottom.
+- **One month at a time**: the month fills the screen, each day showing its events, with the
+  microphone in its own panel below. Swipe up or scroll down for the next month, swipe down or
+  scroll up for the one before (one gesture, one month); *Today* comes back to this month.
 - **Say it once**: tap the microphone and say what is coming up the way you would tell someone
   ("I have a haircut next Thursday at 10 am", "dinner with Marie Saturday at 7:30", "work meeting
   tomorrow from 2 to 4", "ski trip from January 9 to 11"). It is saved as soon as you stop talking
-  and shown in green above the microphone with the day it understood; *Undo* takes it back, a tap
+  and shown in green in the microphone panel with the day it understood; *Undo* takes it back, a tap
   opens it to fix. Several events can be said at once ("dentist Thursday at 3 and dinner Saturday
   at 7"). The keyboard button beside the big microphone opens a text box (type, or use the
   keyboard's own microphone key, then *Add*). Where the app's own microphone does not work (the
   installed iPhone app may not allow it), the app says so once and from then on the big button opens
-  the keyboard on that box, ready for its 🎤 key; *try the app's microphone again* switches back.
+  the keyboard on that box, ready for its 🎤 key; the ↻ button beside the microphone switches back.
+  No hint texts: the box and the panel stay bare.
 - **What it understands**: today, tonight, tomorrow, weekdays (the next one coming), dates
   ("December 12", "the 15th"), times with or without am/pm (1 to 7 without am/pm mean afternoon or
   evening), noon, ranges of hours or days. No time means all day. The title is the rest of the
