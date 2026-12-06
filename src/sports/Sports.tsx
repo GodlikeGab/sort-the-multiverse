@@ -122,6 +122,7 @@ export function SportsHome() {
   return (
     <MyChannels.Provider value={mine}>
       <main className="page" style={{ maxWidth: 760 }}>
+        <div className="page-head"><h1>Teams</h1></div>
         <div className="stack">{TEAMS.map((t) => <TeamCard key={t.key} team={t} />)}</div>
         <ChannelPicker />
       </main>

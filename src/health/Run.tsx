@@ -208,6 +208,7 @@ export function HealthRun() {
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
+      {!a && <div className="page-head"><h1>Run</h1></div>}
       {!a && (
         <section className="phase-card">
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -259,7 +260,7 @@ export function HealthRun() {
       <RunProgress runs={all} target={target} st={st} />
 
       <div className="row" style={{ justifyContent: 'space-between', margin: '22px 0 8px' }}>
-        <h2 style={{ margin: 0 }}>History</h2>
+        <h2 className="sec-head">History</h2>
         <button className="btn sm" onClick={() => setAdding(true)}>＋ Add a run</button>
       </div>
       {sorted.length === 0 && <p className="muted small">Finished runs show up here. Treadmill run? Add it by hand.</p>}
@@ -297,7 +298,7 @@ export function RunProgress({ runs, target, st, heading = 'Progress' }: { runs: 
   const pts = chartPoints(runs, chart, target);
   return (
     <>
-      <h2 style={{ margin: '20px 0 8px' }}>{heading}</h2>
+      <h2 className="sec-head">{heading}</h2>
       {runs.length === 0 && <p className="muted small" style={{ margin: 0 }}>Your best distance in {target} minutes, weekly miles and charts appear after your first run.</p>}
       {runs.length > 0 && <div className="stat-tiles">
         <div className="stat-tile"><span className="big">{st.best ? miles(st.best.m).toFixed(2) : '–'}</span><span className="cap">best mi in {target} min</span></div>

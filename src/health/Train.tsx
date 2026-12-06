@@ -93,6 +93,7 @@ export function HealthTrain() {
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>Training</h1></div>
       <PhaseCard />
 
       {open.map((w) => (
@@ -104,7 +105,7 @@ export function HealthTrain() {
       ))}
 
       <div className="row" style={{ justifyContent: 'space-between', margin: '18px 0 10px' }}>
-        <h2 style={{ margin: 0 }}>My workouts</h2>
+        <h2 className="sec-head">My workouts</h2>
         <Link className="btn sm" to="/health/plan/new">＋ New workout</Link>
       </div>
       <div className="stack" style={{ gap: 10 }}>
@@ -128,7 +129,7 @@ export function HealthTrain() {
         {plans.length === 0 && <div className="empty"><p>No workouts yet.</p><Link className="btn" to="/health/plan/new">Create one</Link></div>}
       </div>
 
-      <h2 style={{ margin: '24px 0 8px' }}>History</h2>
+      <h2 className="sec-head">History</h2>
       {past.length === 0 && <p className="muted small">Finished workouts show up here.</p>}
       <div className="rounds">
         {(showAll ? past : past.slice(0, 10)).map((w) => {
@@ -608,7 +609,7 @@ export function HealthProgress() {
       <RunProgress runs={runs ?? []} target={runSettings.targetMin} st={runSt} heading="Running" />
       <p className="small" style={{ margin: '8px 0 0' }}><Link to="/health/run">Run history and run goal ›</Link></p>
 
-      <h2 style={{ margin: '24px 0 8px' }}>Lifting</h2>
+      <h2 className="sec-head">Lifting</h2>
       <p className="small muted" style={{ marginTop: 0 }}>
         One number per session: the best estimated one-rep max (weight × (1 + reps ÷ 30)), so sets logged any way compare. Max-reps lifts chart the reps.
       </p>

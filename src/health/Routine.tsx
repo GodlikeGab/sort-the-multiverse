@@ -44,6 +44,7 @@ export function HealthRoutine() {
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
+      <div className="page-head"><h1>Routine</h1></div>
       {!editing && (
         <div className="routine-card">
           {next ? <>

@@ -325,7 +325,7 @@ export function HealthMeals() {
         </>
       )}
 
-      <h2 style={{ margin: '24px 0 8px' }}>Favourites</h2>
+      <h2 className="sec-head">Favourites</h2>
       {favourites.length === 0 && <p className="muted small">Tap ♡ on an idea you liked to keep it here.</p>}
       <div className="stack" style={{ gap: 10 }}>
         {favourites.map((meal) => <MealCard key={meal.id} meal={meal} liked onLike={() => toggleLike(meal.id)} {...pickProps(meal.id)} />)}

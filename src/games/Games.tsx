@@ -151,7 +151,7 @@ export function GamesLibrary() {
         <span className="spacer" />
         <Link className="btn primary" to={`/games/add?list=${tab}`}>＋ Add game</Link>
       </div>
-      <div className="tabs">
+      <div className="tabs lists">
         {LISTS.map((l) => (
           <button key={l.v} className={`tab ${tab === l.v ? 'on' : ''}`} onClick={() => pick(l.v)}>
             {l.label} <span className="count">{count(l.v)}</span>
