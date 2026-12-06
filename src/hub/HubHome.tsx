@@ -189,10 +189,15 @@ export default function HubHome() {
     );
   }
 
-  // All your own events in the next 7 days join the Coming up list, everything in date and time order.
-  const weekOut = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return isoDay(d); })();
+  // Coming up covers this week only, Monday to Sunday (owner choice): your events, the games, the
+  // Magic set and the Games item that fall before the end of Sunday, in date and time order.
+  const weekOut = (() => { const d = new Date(); d.setDate(d.getDate() + (7 - d.getDay()) % 7); return isoDay(d); })();
+  const weekEnd = new Date(`${weekOut}T23:59:59`).getTime();
   const soon = calEvents ? upcoming(calEvents).filter((e) => e.date <= weekOut) : [];
   const dayAt = (d: string) => new Date(`${d}T00:00`).getTime();
+  const weekMatches = matches.filter(({ g }) => Date.parse(g.date) <= weekEnd);
+  const weekSet = set && set.date <= weekOut ? set : null;
+  const weekGame = gameNext && gameNext.date <= weekOut ? gameNext : null;
 
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -227,7 +232,7 @@ export default function HubHome() {
         })}
       </div>
 
-      {(matches.length > 0 || set || gameNext || soon.length > 0) && (
+      {(weekMatches.length > 0 || weekSet || weekGame || soon.length > 0) && (
         <section className="coming-up">
           <h2>Coming up</h2>
           <div className="coming-list">
@@ -244,7 +249,7 @@ export default function HubHome() {
                   </Link>
                 ),
               })),
-              ...matches.map(({ team, g }) => {
+              ...weekMatches.map(({ team, g }) => {
                 const watch = g.channels.filter((c) => youGet(c, mine));
                 return {
                   at: Date.parse(g.date),
@@ -260,8 +265,8 @@ export default function HubHome() {
                   ),
                 };
               }),
-              ...(set && setRow ? [{ at: dayAt(set.date), row: setRow }] : []),
-              ...(gameNext && gameRow ? [{ at: dayAt(gameNext.date), row: gameRow }] : []),
+              ...(weekSet && setRow ? [{ at: dayAt(weekSet.date), row: setRow }] : []),
+              ...(weekGame && gameRow ? [{ at: dayAt(weekGame.date), row: gameRow }] : []),
             ].sort((x, y) => x.at - y.at).map((x) => x.row)}
           </div>
         </section>
