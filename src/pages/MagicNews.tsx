@@ -22,7 +22,7 @@ function SetRow({ s }: { s: MtgSet }) {
   const n = daysUntil(s.date);
   const extras = [...new Set(s.extras.map((x) => (/commander/i.test(x) ? 'Commander decks' : x)))];
   return (
-    <a className="set-row" href={s.url} target="_blank" rel="noreferrer">
+    <a className="news-set-row" href={s.url} target="_blank" rel="noreferrer">
       {s.icon ? <img className="set-icon" src={s.icon} alt="" loading="lazy" /> : <span className="set-icon" />}
       <span className="set-text">
         <strong>{s.name}</strong>

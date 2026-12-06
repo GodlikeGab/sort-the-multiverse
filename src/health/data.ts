@@ -18,6 +18,7 @@ export interface Exercise {
   target?: number; // max-reps exercises: the fixed weight (bench 225)
   allTimeMax?: number; // all-time 1RM, for reference
   baseWeight?: number; // a machine's starting weight
+  bar?: number; // the bar last chosen in the plate picker (0 = none, plate-loaded machine)
   libraryId?: string; // free-exercise-db entry
   image?: string | null;
   /** Second picture of the movement (free-exercise-db has a start and an end position). */

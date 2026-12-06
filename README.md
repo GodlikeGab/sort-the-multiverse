@@ -304,7 +304,10 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   from a photo, in the browser ([Tesseract.js](https://tesseract.projectnaptha.com/); the first
   time it downloads its reader, about 15 MB).
 - **Logging**: *Start* fills in the target sets at the suggested weight; log weight × reps per
-  set. The workout is saved as you go, so it survives closing the app.
+  set. The workout is saved as you go, so it survives closing the app. The plate button beside
+  each set's weight opens a bar to load instead of typing: tap the plates for each side (45, 35,
+  25, 10, 5, 2.5 lb, colour-coded), pick the bar (45, 35, 25, 15 or none for plate-loaded
+  machines; remembered per exercise), and *Use* puts bar + both sides in the set.
 - **Exercise sheet** (tap an exercise anywhere): an alternating two-picture demonstration and
   how-to steps (any exercise can take a picture from the library), your notes, and its stats:
   progression % of the estimated one-rep max from the first to the latest session, the change

@@ -91,6 +91,7 @@ export function HealthHelp() {
         <li><strong>My workouts.</strong> Tap one to edit it, or <em>New workout</em>: a name, an optional day, and exercises with target sets × reps and an optional starting weight (blank = suggested from your last session).</li>
         <li><strong>Add exercise</strong> searches your exercises and a free library of about 870 exercises with pictures and steps. <em>Create my own</em> makes a new one, and <em>read a machine label</em> fills the name and base weight from a photo.</li>
         <li><strong>Start</strong> a workout to log weight × reps per set, pre-filled with the suggested weight. It is saved as you go, so closing the app mid-workout is fine.</li>
+        <li><strong>Plates instead of typing:</strong> the round plate button beside a set's weight opens the bar. Tap the plates you put on each side (45, 35, 25, 10, 5, 2.5 lb) and pick the bar (45, 35, 25, 15 or none for plate-loaded machines); the total is the bar plus both sides. Tap a plate on the bar to take it off. <em>Use</em> puts the total in the set. The bar you pick is remembered for that exercise.</li>
         <li><strong>History</strong>: every finished workout with sets, pounds lifted and duration; tap one to see or edit it.</li>
         <li><strong>Start over</strong> (bottom of Train) deletes every workout and the exercises never logged; logged ones stay so history is kept, and a snapshot is saved first.</li>
       </ul>

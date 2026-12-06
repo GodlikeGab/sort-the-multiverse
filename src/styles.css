@@ -667,7 +667,7 @@ details > summary::-webkit-details-marker { display: none; }
 .suggest-line { font-size: 0.9rem; color: var(--text-dim); }
 .suggest-line.up { color: var(--keep); font-weight: 650; }
 .sets { display: flex; flex-direction: column; gap: 8px; }
-.set-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.set-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .set-row .input { min-height: 44px; text-align: center; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .set-n { color: var(--text-faint); font-weight: 700; text-align: center; }
 .set-hint { color: var(--keep); font-weight: 700; min-width: 16px; text-align: center; }
@@ -957,8 +957,8 @@ a.cal-row { color: inherit; }
 
 /* Magic news */
 .set-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.set-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); }
-.set-row + .set-row { border-top: 1px solid var(--line); }
+.news-set-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); }
+.news-set-row + .news-set-row { border-top: 1px solid var(--line); }
 .set-icon { width: 30px; height: 30px; flex: none; object-fit: contain; filter: invert(1); opacity: 0.9; }
 span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .set-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }

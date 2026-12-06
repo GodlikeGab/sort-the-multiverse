@@ -7,6 +7,7 @@ import { LineChart } from '../hub/LineChart';
 import { preserveCurrent } from '../autosave';
 import { NewExercise } from './Exercises';
 import { RunProgress } from './Run';
+import { defaultBar, PlateIcon, PlatePicker } from './Plates';
 import { RUN_DEFAULTS, runStats, type RunSettings } from './runs';
 import {
   done, ensureSeeded, RULES, history, libImage, library, localDate, sessionMetric,
@@ -472,6 +473,7 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
   onChange: (e: Entry) => void; onOpen: () => void;
 }) {
   const n = nextFor(ex, item, workouts, entry.machine);
+  const [plates, setPlates] = useState<number | null>(null); // the set whose plates are being picked
   const setSet = (i: number, patch: Partial<Entry['sets'][number]>) =>
     onChange({ ...entry, sets: entry.sets.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   return (
@@ -499,7 +501,8 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
             <span className="set-n">{i + 1}</span>
             <input className="input" inputMode="decimal" aria-label={`Set ${i + 1} weight`} placeholder="lb" disabled={finished}
               value={set.weight ?? ''} onChange={(e) => setSet(i, { weight: num(e.target.value) })} />
-            <span className="muted">lb ×</span>
+            <button type="button" className="plate-open" aria-label={`Pick plates for set ${i + 1}`} disabled={finished} onClick={() => setPlates(i)}><PlateIcon /></button>
+            <span className="muted">×</span>
             <input className="input" inputMode="numeric" aria-label={`Set ${i + 1} reps`} placeholder={ex.kind === 'maxreps' ? 'max' : String(item.reps)} disabled={finished}
               value={set.reps ?? ''} onChange={(e) => setSet(i, { reps: num(e.target.value) })} />
             <span className="set-hint">{set.reps != null && item.reps > 0 && set.reps >= item.reps ? '✓' : ''}</span>
@@ -516,6 +519,13 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
             <button type="button" className="btn ghost sm" onClick={() => onChange({ ...entry, sets: entry.sets.slice(0, -1) })}>Remove last set</button>
           )}
         </div>
+      )}
+      {plates != null && entry.sets[plates] && (
+        <PlatePicker ex={ex} weight={entry.sets[plates].weight} onClose={() => setPlates(null)} onUse={(weight, bar) => {
+          setSet(plates, { weight });
+          if (bar !== defaultBar(ex)) void put('exercises', { ...ex, bar });
+          setPlates(null);
+        }} />
       )}
     </div>
   );

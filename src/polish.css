@@ -340,3 +340,37 @@ a.panel:active, .project:active, a.hub-tile:active { transform: scale(0.985); }
 .tabs.lists .tab { flex-direction: column; justify-content: center; gap: 1px; padding: 8px 2px; border-radius: 14px; font-size: 0.8rem; min-width: 0; }
 .tabs.lists .tab .count { order: -1; background: none; padding: 0; font-size: 1.1rem; font-weight: 750; color: inherit; line-height: 1.2; }
 .tabs.lists .tab.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, #000); background: color-mix(in srgb, var(--accent) 10%, #000); }
+
+/* ---------- plate picker (Health, logging a set) ---------- */
+.plate-open {
+  width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: #0a0a0a; color: var(--accent); border: 1px solid #262626; cursor: pointer; padding: 0;
+}
+.plate-open:active { transform: scale(0.92); }
+.plate-open:disabled { opacity: 0.35; }
+.bar-view {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 128px; gap: 0;
+  border-radius: 16px; background: radial-gradient(ellipse at center, #0b1417, #000 70%); border: 1px solid #1a1a1a; overflow: hidden;
+}
+/* The bar itself: a thin silver line across the whole view. */
+.bar-view::before { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(#cfcfcf, #6b6b6b); }
+.bar-side { position: relative; display: flex; align-items: center; height: 100%; padding: 12px 0; gap: 2px; flex: 1; min-width: 0; }
+.bar-side.left { justify-content: flex-end; }
+.bar-side.right { justify-content: flex-start; }
+.bar-plate { flex: none; border: 0; border-radius: 3px; padding: 0; cursor: pointer; box-shadow: 0 0 10px color-mix(in srgb, currentColor 0%, transparent), inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.bar-middle { position: relative; flex: none; width: 74px; height: 18px; display: flex; align-items: center; justify-content: center; }
+.bar-middle span { position: relative; font-size: 0.66rem; font-weight: 700; color: #000; background: #d9d9d9; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.bar-middle.none span { background: #1a1a1a; color: var(--text-dim); }
+.plate-total { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-top: 2px; }
+.plate-total strong { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+.plate-total span { color: var(--text-dim); font-weight: 700; }
+.plate-sum { text-align: center; margin: 0; min-height: 1.3em; }
+.plate-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.plate-btn {
+  aspect-ratio: 1; border-radius: 50%; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, #000 0 22%, color-mix(in srgb, var(--plate) 22%, #000) 23% 62%, color-mix(in srgb, var(--plate) 35%, #000) 63%);
+  border: 2px solid var(--plate); box-shadow: 0 0 12px color-mix(in srgb, var(--plate) 35%, transparent);
+  transition: transform 0.12s var(--ease-out, ease-out);
+}
+.plate-btn span { font-weight: 800; font-size: 0.86rem; color: #fff; text-shadow: 0 1px 2px #000; background: rgba(0, 0, 0, 0.55); border-radius: 6px; padding: 0 4px; }
+.plate-btn:active { transform: scale(0.9); }
