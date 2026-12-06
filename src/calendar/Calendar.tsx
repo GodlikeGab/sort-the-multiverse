@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref, type TouchEvent as RTouchEvent, type WheelEvent as RWheelEvent } from 'react';
+import { useEffect, useRef, useState, type RefObject, type TouchEvent as RTouchEvent, type WheelEvent as RWheelEvent } from 'react';
 import { Modal } from '../components/CardModal';
 import { put, remove, uid, useCollection } from '../hub/db';
 import { byTime, CAL, fmtDay, fmtTime, fmtWhen, isoDay, lastDay, todayIso, type CalEvent } from './data';
@@ -11,6 +11,16 @@ type Rec = { lang: string; interimResults: boolean; continuous: boolean; start()
 const Recognition: (new () => Rec) | undefined = typeof window === 'undefined' ? undefined
   : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const MIC_OFF = 'stm.cal.micOff';
+/**
+ * The app installed on an iPhone or iPad home screen: speech recognition is there but never hears
+ * anything (seen on the owner's phone, December 2026), so the microphone buttons open the keyboard
+ * for its own dictation key instead, with no way back to the app's microphone.
+ */
+const IOS_APP = typeof window !== 'undefined' && (
+  (navigator as any).standalone === true
+  || ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    && window.matchMedia?.('(display-mode: standalone)').matches));
+const SPEECH = IOS_APP ? undefined : Recognition;
 
 function MicIcon({ size = 26 }: { size?: number }) {
   return (
@@ -72,7 +82,7 @@ function useSay(day?: string) {
   };
   const retryMic = () => { try { localStorage.removeItem(MIC_OFF); } catch { /* ignore */ } setMicOff(false); setMsg(null); };
 
-  const canListen = !!Recognition && !micOff;
+  const canListen = !!SPEECH && !micOff;
   /**
    * Starts listening; returns false when there is no microphone to use (show the text box instead).
    * The installed iPhone app can have speech recognition that never starts or ends at once without
@@ -80,8 +90,8 @@ function useSay(day?: string) {
    */
   const listen = (): boolean => {
     if (listening) { rec.current?.stop(); return true; }
-    if (!Recognition || micOff) return false;
-    const r = new Recognition();
+    if (!SPEECH || micOff) return false;
+    const r = new SPEECH();
     r.lang = 'en-CA'; r.interimResults = true; r.continuous = false;
     heard.current = '';
     let started = false;
@@ -121,7 +131,7 @@ function useSay(day?: string) {
   };
   const undo = async () => { for (const e of added) await remove(CAL, e.id); setAdded([]); };
   const clear = () => { setAdded([]); setMsg(null); };
-  return { text, setText, listening, added, msg, save, listen, undo, clear, canListen, micOff, retryMic, hasRecognition: !!Recognition };
+  return { text, setText, listening, added, msg, save, listen, undo, clear, canListen, micOff, retryMic, hasRecognition: !!SPEECH };
 }
 
 /** What was just added (green, tap to edit, Undo) or what went wrong. */
@@ -147,20 +157,36 @@ function SayResult({ say, onEdit }: { say: ReturnType<typeof useSay>; onEdit: (e
 
 /** The text box: type, or speak with the keyboard's own 🎤 key, then Add (or the keyboard's Done). */
 function TypeIt({ say, day, inputRef, onDone, focus, collapsible }: {
-  say: ReturnType<typeof useSay>; day?: string; inputRef?: Ref<HTMLInputElement>; onDone?: () => void; focus?: boolean; collapsible?: boolean;
+  say: ReturnType<typeof useSay>; day?: string; inputRef?: RefObject<HTMLInputElement | null>; onDone?: () => void; focus?: boolean; collapsible?: boolean;
 }) {
   // When collapsible, the box stays out of sight (but focusable, so the microphone button can open
-  // the keyboard on it within the tap) until it has focus or text.
+  // the keyboard on it within the tap) until it is used; it folds away again only when left empty.
+  const own = useRef<HTMLInputElement>(null);
+  const el = () => inputRef?.current ?? own.current;
   const [open, setOpen] = useState(false);
   const hidden = collapsible && !open && !say.text;
+  // The keyboard's dictation can fill the box without telling the page, so what is saved is read
+  // from the box itself, and Add is never greyed out.
+  const submit = async () => {
+    const box = el();
+    const t = (box?.value ?? say.text).trim();
+    if (!t) { box?.focus(); return; }
+    if (await say.save(t)) {
+      if (box) box.value = '';
+      say.setText('');
+      setOpen(false);
+      onDone?.();
+      box?.blur();
+    }
+  };
   return (
-    <form className={`say-form ${hidden ? 'collapsed' : ''}`} onSubmit={async (e) => {
-      e.preventDefault();
-      if (await say.save(say.text)) { onDone?.(); (document.activeElement as HTMLElement | null)?.blur(); }
-    }}>
-      <input ref={inputRef} className="input" value={say.text} onChange={(e) => say.setText(e.target.value)} enterKeyHint="done" autoFocus={focus}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} aria-label={day ? 'Add to this day' : 'Add an event'} />
-      <button className="btn primary sm" type="submit" disabled={!say.text.trim()} tabIndex={hidden ? -1 : 0}>Add</button>
+    <form className={`say-form ${hidden ? 'collapsed' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <input ref={inputRef ?? own} className="input" value={say.text} onChange={(e) => say.setText(e.target.value)} enterKeyHint="done" autoFocus={focus}
+        onFocus={() => setOpen(true)}
+        onBlur={() => window.setTimeout(() => { const b = el(); if (b && document.activeElement !== b && !b.value.trim()) setOpen(false); }, 400)}
+        aria-label={day ? 'Add to this day' : 'Add an event'} />
+      {/* Pressing Add keeps the keyboard's focus on the box, so the button does not move away mid-tap. */}
+      <button className="btn primary sm" type="submit" tabIndex={hidden ? -1 : 0} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>Add</button>
     </form>
   );
 }

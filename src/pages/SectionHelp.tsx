@@ -192,7 +192,7 @@ export function CalendarHelp() {
       <h2>Adding</h2>
       <ul>
         <li><strong>Tap the big microphone</strong> at the bottom and say it the way you would tell someone: “I have a haircut next Thursday at 10 am”, “dinner with Marie Saturday at 7:30”, “work meeting tomorrow from 2 to 4”, “ski trip from January 9 to 11”. It is saved as soon as you stop talking.</li>
-        <li><strong>If the app's microphone doesn't work</strong> on your phone (the installed iPhone app may not allow it), the app notices, says so, and from then on the big button opens the keyboard on a text box: tap the 🎤 key on the keyboard, speak, then <em>Add</em> or the keyboard's Done. The ↻ button beside the microphone tries the app's microphone again.</li>
+        <li><strong>On the iPhone home-screen app</strong> the app can't use the microphone itself, so the big button opens the keyboard on a text box: tap the 🎤 key on the keyboard, speak, then <em>Add</em> or the keyboard's Done. Elsewhere, if the app's microphone turns out not to work, it switches to the same box by itself; the ↻ button beside the microphone tries it again.</li>
         <li><strong>Rather type?</strong> The keyboard button beside the microphone opens the same box.</li>
         <li><strong>Several at once:</strong> “dentist Thursday at 3 and dinner Saturday at 7” adds two events.</li>
         <li><strong>What it understands:</strong> today, tonight, tomorrow, weekdays (“Thursday” is the next one coming; “next Thursday” too), dates (“December 12”, “the 15th”), times with or without am/pm (1 to 7 without am/pm mean afternoon or evening), “noon”, ranges (“from 2 to 4”, “January 9 to 11”). Without a time, the event is all day.</li>
