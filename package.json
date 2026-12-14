@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:magic": "APP=magic vite",
     "dev:games": "APP=games vite",
     "dev:sports": "APP=sports vite",
     "dev:health": "APP=health vite",

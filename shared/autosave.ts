@@ -321,19 +321,3 @@ export async function restoreLocal(id: string, onProgress?: (done: number, total
   return restoreSnapshot(JSON.parse(await unpack(rec.data)) as Snapshot, onProgress);
 }
 
-/**
- * Moving into a separate app: reads the old all-in-one app's GitHub backup (its own gist file)
- * and restores this app's part of it, then connects this app's own backup with the same token.
- */
-export async function restoreFromHubGist(token: string) {
-  token = token.trim();
-  if (!token) throw new Error('Paste the access token first.');
-  const gists: any[] = await gh(token, '/gists?per_page=100');
-  const hub = gists.find((g) => g.files?.['sort-the-multiverse-backup.txt']);
-  if (!hub) throw new Error('No backup of the all-in-one app was found in this GitHub account.');
-  const { packed } = await downloadFromFile({ token, gistId: hub.id }, 'sort-the-multiverse-backup.txt');
-  await preserveCurrent();
-  const r = await restoreSnapshot(JSON.parse(await unpack(packed)) as Snapshot);
-  await connectCloud(token).catch(() => { /* the data is in; backups can be connected later on Data */ });
-  return r;
-}

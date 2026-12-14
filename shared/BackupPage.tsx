@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { APP_ID } from './app';
-import { MoveOut } from './Move';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
   backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, preserveCurrent,
@@ -59,7 +57,6 @@ export default function BackupPage() {
   return (
     <main className="page" style={{ maxWidth: 760 }}>
       <div className="page-head"><h1>Your data</h1></div>
-      {APP_ID === 'hub' && <MoveOut />}
 
       <div className="panel stack">
         <h2>How your progress is kept safe</h2>

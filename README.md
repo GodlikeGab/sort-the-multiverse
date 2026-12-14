@@ -18,19 +18,11 @@ Logos (also the home-screen icons): Sort the Multiverse two cards; Games a sword
 controller; Sports a hockey puck (Sharks) behind a football (Bears); Health a running shoe
 behind a dumbbell; Organization a speech bubble behind a calendar page.
 
-**Moving from the all-in-one app (December 2026).** Until every app has its data, the main
-address still opens the old all-in-one hub, with everything in it. On an iPhone each home-screen
-app keeps its own storage, so a new app starts empty and shows *Bring your data over* on its
-first page:
-
-1. In the old app: home screen → **Data** → *Move to the separate apps* → **Copy** next to the app.
-2. Open the app's address in Safari → Share → **Add to Home Screen**, then open it from the home screen.
-3. Tap **Paste** (allow the paste). The data appears; the panel goes away.
-
-*Backup file* (the app's *File* in step 1, or any full backup) and *From GitHub backup* (the old
-app's gist, with a token) work too, and each app only takes its own part. In a desktop browser
-the apps share storage and bring their data over by themselves. Nothing is removed from the old
-app. Once every app has its data, the main address becomes Sort the Multiverse only.
+**The all-in-one app is gone (December 2026).** Every app got its data from the old hub, and
+the main address now opens Sort the Multiverse only. If Sort the Multiverse was already on the
+home screen it keeps its old icon and name, and all its data. A newly added app starts empty;
+load its data from a backup file or its GitHub backup on its Data page. Each app connects its
+own GitHub backup (optional) on its own Data page.
 
 ## Sort the Multiverse (the Magic section)
 
@@ -208,8 +200,7 @@ The **News** tab (next to Projects and Shuffle) has three parts:
 - **Upcoming sets.** Every paper set announced on Scryfall, soonest first, with its type, the
   Commander decks released alongside, the release date, how many cards are revealed so far and
   a countdown; sets released in the last 45 days follow under *Just released*. Tap a set to see
-  its cards on Scryfall. The next expansion also appears under *Coming up* on the hub's home
-  screen.
+  its cards on Scryfall.
 
 ## Your data and backups
 
@@ -465,7 +456,6 @@ apps/health/        Health (Train.tsx, plan.ts = progression, Run.tsx, Meals.tsx
 apps/organization/  Organization (calendar/)
   each app:         routes.tsx (tabs, pages), main.tsx, index.html, Help.tsx (guide), CLAUDE.md (notes)
 shared/             what every app uses: storage engine (store.ts, db.ts), backups (autosave.ts),
-                    moving data in (transfer.ts, Move.tsx), app frame, Data page, logos, styles, sw.js
-legacy/             the old all-in-one hub, kept at the main address until the move is done
+                    app frame, Data page, logos, styles, sw.js
 icons/<app>/        home-screen icons and favicon of each app
 ```

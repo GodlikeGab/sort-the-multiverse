@@ -5,21 +5,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * One configuration for every app. APP picks which one (default: the old all-in-one hub):
- *   APP=health npx vite         dev server for Health
+ * One configuration for every app. APP picks which one (default: Sort the Multiverse):
+ *   APP=health npx vite         dev server for Health (npm run dev:health)
  *   npm run build               builds every app into dist/ (scripts/build.mjs)
  *
- *   hub           legacy/        → dist/                (the site root, until Magic takes it over)
- *   magic         apps/magic/    → dist/ once it replaces the hub (dist-magic/ until then)
+ *   magic         apps/magic/   → dist/          (the site root)
  *   games, sports, health, organization   apps/<id>/ → dist/<id>/
  */
-type Id = 'hub' | 'magic' | 'games' | 'sports' | 'health' | 'organization';
-const APP = (process.env.APP ?? 'hub') as Id;
-const ROOT_APP: Id = (process.env.ROOT_APP ?? 'hub') as Id; // which app the site root serves
+type Id = 'magic' | 'games' | 'sports' | 'health' | 'organization';
+const APP = (process.env.APP ?? 'magic') as Id;
+const ROOT_APP: Id = (process.env.ROOT_APP ?? 'magic') as Id; // which app the site root serves
 const SUBAPPS = ['games', 'sports', 'health', 'organization'];
 
 const NAMES: Record<Id, { name: string; short: string; description: string }> = {
-  hub: { name: 'Hub', short: 'Hub', description: 'Magic, games, health and sports in one place' },
   magic: { name: 'Sort the Multiverse', short: 'Multiverse', description: 'Swipe through every card to build a Commander deck' },
   games: { name: 'Games', short: 'Games', description: 'Playing, backlog, wishlist and news' },
   sports: { name: 'Sports', short: 'Sports', description: 'Sharks, Bears and Raptors' },
@@ -35,7 +33,7 @@ function version() {
 }
 
 const here = import.meta.dirname;
-const srcDir = APP === 'hub' ? 'legacy' : `apps/${APP}`;
+const srcDir = `apps/${APP}`;
 const isRoot = APP === ROOT_APP;
 const outDir = isRoot ? 'dist' : SUBAPPS.includes(APP) ? `dist/${APP}` : `dist-${APP}`;
 // The icons: icons/<id>/ (favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png).
@@ -48,7 +46,7 @@ const iconDir = path.join(here, 'icons', APP);
 function appIdentity(): Plugin {
   const n = NAMES[APP];
   const manifest = () => JSON.stringify({
-    id: `./?app=${APP === 'hub' ? 'hub' : APP}`,
+    id: `./?app=${APP}`,
     name: n.name, short_name: n.short, description: n.description,
     start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
     background_color: '#000000', theme_color: '#000000',

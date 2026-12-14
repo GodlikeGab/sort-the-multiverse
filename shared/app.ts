@@ -1,24 +1,18 @@
 /**
  * Which app this build is. Every app is built from the same code with its own id
- * (vite.config.ts sets __APP_ID__), and each one keeps its data apart:
- *
- *   hub     the old all-in-one app at the site root, kept until every section works in its own app
- *   magic   Sort the Multiverse, which takes over the site root after the move
- *   games, sports, health, organization   one folder each under the site root
- *
- * The hub and Magic use the original storage names, so the data already on the phone
- * (the root address) stays where it is. The other apps get their own database,
- * their own localStorage keys and their own GitHub backup file.
+ * (vite.config.ts sets __APP_ID__), and each one keeps its data apart. Magic (Sort the
+ * Multiverse, at the site root) keeps the original storage names, so the data that was
+ * on the phone before the split stayed where it was; the other apps have their own.
  */
-export type AppId = 'hub' | 'magic' | 'games' | 'sports' | 'health' | 'organization';
+export type AppId = 'magic' | 'games' | 'sports' | 'health' | 'organization';
 declare const __APP_ID__: AppId;
 export const APP_ID: AppId = __APP_ID__;
 
-/** The hub and Magic share the original storage (database "sort-the-multiverse", keys "stm.*"). */
-export const LEGACY = APP_ID === 'hub' || APP_ID === 'magic';
+/** Magic uses the original storage (database "sort-the-multiverse", keys "stm.*", the original gist file). */
+export const LEGACY = APP_ID === 'magic';
 
 export interface AppInfo {
-  id: Exclude<AppId, 'hub'>;
+  id: AppId;
   name: string;
   /** The name under the home-screen icon (iPhone shows about 12 characters). */
   short: string;
@@ -37,20 +31,17 @@ export const APPS: AppInfo[] = [
   { id: 'organization', name: 'Organization', short: 'Organization', description: 'Calendar and tasks', dir: 'organization', collections: ['calevents'] },
 ];
 export const appInfo = (id: AppInfo['id']) => APPS.find((a) => a.id === id)!;
-export const THIS_APP: AppInfo | null = APP_ID === 'hub' ? null : appInfo(APP_ID);
+export const THIS_APP: AppInfo = appInfo(APP_ID);
 
-/** Whether a collection of the "items" store belongs to this app (the hub keeps everything). */
-export const ownsCollection = (col: string) => LEGACY || !!THIS_APP?.collections.includes(col);
+/**
+ * Whether a collection of the "items" store belongs to this app. Only these are backed up and
+ * restored. (Magic's database still holds the other sections' records from before the split;
+ * they are left alone and no longer backed up there.)
+ */
+export const ownsCollection = (col: string) => THIS_APP.collections.includes(col);
 
 export const DB_NAME = LEGACY ? 'sort-the-multiverse' : `stm-${APP_ID}`;
 /** localStorage key for this app's own settings (backup state, GitHub token). */
 export const lsKey = (k: string) => (LEGACY ? `stm.${k}` : `stm.${APP_ID}.${k}`);
 export const GIST_FILE = LEGACY ? 'sort-the-multiverse-backup.txt' : `stm-${APP_ID}-backup.txt`;
-export const GIST_LABEL = LEGACY ? 'Sort the Multiverse backup' : `${THIS_APP!.name} backup`;
-
-/** Link to another app from this one (all apps sit under the same site root). */
-export function appUrl(id: AppInfo['id']): string {
-  const up = LEGACY ? './' : '../';
-  const dir = appInfo(id).dir;
-  return dir ? `${up}${dir}/` : up;
-}
+export const GIST_LABEL = LEGACY ? 'Sort the Multiverse backup' : `${THIS_APP.name} backup`;

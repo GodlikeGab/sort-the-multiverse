@@ -199,7 +199,7 @@ export async function buildSnapshot(deviceId: string): Promise<Snapshot> {
     }),
     log: log.map((l) => [l.pid, l.round, l.cardId, l.prev ? D_CODE[l.prev] : '', D_CODE[l.d], l.badAdded ? 1 : 0, l.batch ?? 0]),
     bad: bad.map((b) => [b.cardId, b.addedAt]),
-    items: items.filter((i) => !isCache(i.col)),
+    items: items.filter((i) => !isCache(i.col) && ownsCollection(i.col)),
   };
 }
 
@@ -207,8 +207,8 @@ export async function buildSnapshot(deviceId: string): Promise<Snapshot> {
 export async function restoreSnapshot(snap: Snapshot, onProgress: (done: number, total: number) => void = () => {}) {
   if (snap?.app !== 'sort-the-multiverse' || snap.version !== 2 || !Array.isArray(snap.rc)) fail('That is not a valid backup.');
   const db = await getDb();
-  // Each app restores only its own part: Magic's projects in the hub and Magic, and the
-  // "items" collections this app owns (a full hub backup can be brought into any app).
+  // Each app restores only its own part: Magic's projects in Magic, and the "items"
+  // collections this app owns (a backup of the old all-in-one app can be loaded into any app).
   if (!LEGACY) snap = { ...snap, projects: [], rc: [], log: [], bad: [], items: snap.items?.filter((i) => ownsCollection(i.col)) };
   const tx = db.transaction(['projects', 'rc', 'log', 'bad'], 'readwrite');
   if (LEGACY) for (const s of ['projects', 'rc', 'log', 'bad'] as const) void tx.objectStore(s).clear();
@@ -309,7 +309,7 @@ export async function exportBackup() {
     const rows = await db.getAll(s);
     data[s] = s === 'items' ? (rows as HubItem[]).filter((i) => !isCache(i.col) && ownsCollection(i.col)) : rows;
   }
-  const name = LEGACY ? 'sort-the-multiverse' : `${THIS_APP!.id}-backup`;
+  const name = LEGACY ? 'sort-the-multiverse' : `${THIS_APP.id}-backup`;
   download(`${name}-${now().slice(0, 10)}.json`, JSON.stringify(data));
   try { localStorage.setItem(lsKey('lastBackup'), now()); } catch { /* ignore */ }
 }
@@ -329,7 +329,7 @@ export async function importBackup(file: File | string) {
     // A file made before the hub has no "items": leave the hub sections as they are.
     if (!Array.isArray(data[s])) continue;
     if (s === 'items') continue; // below, so only this app's collections are replaced
-    if (!LEGACY) continue; // Magic's part belongs to the hub and Magic only
+    if (!LEGACY) continue; // Magic's part belongs to Magic only
     void tx.objectStore(s).clear();
     if (s === 'bad') continue; // retired
     for (const rec of data[s]) {
