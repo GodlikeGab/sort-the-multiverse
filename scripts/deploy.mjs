@@ -1,9 +1,15 @@
-// Builds the app and publishes the result to the `gh-pages` branch, which
-// GitHub Pages serves. Run with: npm run deploy
+// Builds Sort the Multiverse and publishes it to the `gh-pages` branch, which GitHub Pages
+// serves at https://godlikegab.github.io/sort-the-multiverse/. Run with: npm run deploy
+//
+// The same branch also holds the other four apps, each in its own folder (games/, sports/,
+// health/, organization/), published from their own repositories. Those folders are kept as
+// they are; everything else on the branch is replaced. Never force-pushed.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
+const OTHER_APPS = ['games', 'sports', 'health', 'organization'];
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
 const run = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit' });
@@ -13,15 +19,34 @@ const remote = out('git remote get-url origin');
 const name = out('git config user.name');
 const email = out('git config user.email');
 const version = out('git rev-parse --short HEAD');
+const dryRun = process.argv.includes('--dry-run'); // builds the branch's new content without pushing
 
 run('npm run build');
-fs.writeFileSync(path.join(dist, '.nojekyll'), ''); // serve the files exactly as built
-fs.rmSync(path.join(dist, '.git'), { recursive: true, force: true });
 
-// A throwaway repository holding only the built files, pushed over gh-pages.
-run('git init -q -b gh-pages', dist);
-run('git add -A', dist);
-run(`git -c user.name="${name}" -c user.email="${email}" commit -q -m "Publish ${version}"`, dist);
-run(`git push -q -f "${remote}" gh-pages`, dist);
-fs.rmSync(path.join(dist, '.git'), { recursive: true, force: true });
-console.log(`Published ${version}. The site updates within a minute or two.`);
+for (let attempt = 1; ; attempt++) {
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), 'stm-site-'));
+  try {
+    run(`git clone -q --depth 1 --branch gh-pages "${remote}" "${site}"`);
+    for (const f of fs.readdirSync(site)) {
+      if (f === '.git' || OTHER_APPS.includes(f)) continue;
+      fs.rmSync(path.join(site, f), { recursive: true, force: true });
+    }
+    for (const f of fs.readdirSync(dist)) {
+      if (OTHER_APPS.includes(f)) continue; // never overwrite another app's folder
+      fs.cpSync(path.join(dist, f), path.join(site, f), { recursive: true });
+    }
+    fs.writeFileSync(path.join(site, '.nojekyll'), ''); // serve the files exactly as built
+    run('git add -A', site);
+    if (dryRun) { run('git status --short', site); console.log(`Dry run: nothing pushed (${site}).`); break; }
+    if (!out('git status --porcelain', site)) { console.log('Nothing changed; already published.'); break; }
+    run(`git -c user.name="${name}" -c user.email="${email}" commit -q -m "Publish ${version}"`, site);
+    run('git push -q origin gh-pages', site);
+    console.log(`Published ${version}. The site updates within a minute or two.`);
+    break;
+  } catch (e) {
+    if (attempt >= 3) throw e; // another app published at the same moment: start again from the new branch
+    console.log('The site changed meanwhile; trying again.');
+  } finally {
+    if (!dryRun) fs.rmSync(site, { recursive: true, force: true });
+  }
+}

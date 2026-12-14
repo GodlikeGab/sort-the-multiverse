@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * One configuration for every app. APP picks which one (default: Sort the Multiverse):
+ * Builds Sort the Multiverse (APP=magic). The other four apps moved to their own repositories in
+ * December 2026; SUBAPPS remains so the root service worker leaves their folders alone. Formerly:
  *   APP=health npx vite         dev server for Health (npm run dev:health)
  *   npm run build               builds every app into dist/ (scripts/build.mjs)
  *

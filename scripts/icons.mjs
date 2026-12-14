@@ -18,7 +18,7 @@ const entry = path.join(tmp, 'entry.tsx');
 fs.writeFileSync(entry, `
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SectionLogo } from ${JSON.stringify(path.join(root, 'shared/logos.tsx'))};
-const ids = { magic: 'magic', games: 'games', sports: 'sports', health: 'health', organization: 'calendar' } as const;
+const ids = { magic: 'magic' } as const; // the other apps keep their icons in their own repositories
 export const marks = Object.fromEntries(Object.entries(ids).map(([app, id]) => [app, renderToStaticMarkup(<SectionLogo id={id} size={64} />)]));
 `);
 const out = path.join(tmp, 'entry.cjs');

@@ -1,28 +1,8 @@
-# Five apps — starting with Sort the Multiverse
+# Sort the Multiverse
 
-Five phone-first home-screen apps from one repository, each with its own address, icon and data:
+A Magic: The Gathering deck-building swiper for your phone, at **https://godlikegab.github.io/sort-the-multiverse/**.
 
-| App | Address | What it does |
-| --- | --- | --- |
-| **Sort the Multiverse** | https://godlikegab.github.io/sort-the-multiverse/ | the Commander deck-building swiper (below) |
-| **Games** | https://godlikegab.github.io/sort-the-multiverse/games/ | library, wishlist with hype, release calendar, news for followed games, setup list |
-| **Sports** | https://godlikegab.github.io/sort-the-multiverse/sports/ | Sharks, Bears and Raptors schedules, scores, where to watch and news |
-| **Health** | https://godlikegab.github.io/sort-the-multiverse/health/ | workouts with automatic progression, runs, meal ideas, daily routine |
-| **Organization** | https://godlikegab.github.io/sort-the-multiverse/organization/ | say what is coming up and when, and it is saved (a task list comes later) |
-
-There is no server: everything is saved on the phone, fresh data is fetched when an app opens,
-and each app backs itself up (its Data page: snapshots on the phone, optionally a secret GitHub
-gist, and backup files). Each app has one bar at the top: its logo (back to its first page), its
-tabs and **?** for its guide; *Data and backups* is at the top of every guide's last part.
-Logos (also the home-screen icons): Sort the Multiverse two cards; Games a sword behind a
-controller; Sports a hockey puck (Sharks) behind a football (Bears); Health a running shoe
-behind a dumbbell; Organization a speech bubble behind a calendar page.
-
-**The all-in-one app is gone (December 2026).** Every app got its data from the old hub, and
-the main address now opens Sort the Multiverse only. If Sort the Multiverse was already on the
-home screen it keeps its old icon and name, and all its data. A newly added app starts empty;
-load its data from a backup file or its GitHub backup on its Data page. Each app connects its
-own GitHub backup (optional) on its own Data page.
+**The other apps have their own repositories (December 2026).** Games, Sports, Health and Organization used to be built from this repository. Each is now its own project: `GodlikeGab/games`, `GodlikeGab/sports`, `GodlikeGab/health`, `GodlikeGab/organization`. They are still published at the same addresses under this site (`…/sort-the-multiverse/games/` and so on), so the apps on the phone and their data did not change. Each one publishes only its own folder, and publishing this repository leaves their folders alone.
 
 ## Sort the Multiverse (the Magic section)
 
@@ -248,191 +228,6 @@ Notes:
   apart, per the [API guidelines](https://scryfall.com/docs/api). Browsers set the
   `User-Agent` themselves; a web page is not allowed to change it.
 
-## Games
-
-- **Lists**: Playing, Backlog (never played, unfinished, replay), Wishlist (with a hype level
-  from 1 to 5) and Completed (with favourites). Each game records the platforms you own it on
-  (Steam, PS5, Switch 2). Tap a game to move it between lists or change anything.
-- **Adding games**: type a game's name and results appear as you type, with the cover, release
-  date and platforms, from Wikipedia and Wikidata and from Steam's store search, closest names
-  first. A game appears as soon as either has a page (The Witcher IV from Wikipedia before its
-  Steam page exists, Maneater 2 from Steam before it has a Wikipedia article; Steam-only results
-  are marked *from Steam*). No account or key is needed. *Add game* opens
-  with the tab you were on already chosen (Playing, Backlog, Wishlist or Completed). Games
-  neither knows can be added by hand.
-- **Calendar**: a month grid (swipe months with ‹ ›, *Today* jumps back) showing each entry's
-  cover on its day, coloured by kind; tap a day to list just that day, tap again for the whole
-  month. Entries: release dates of wishlisted games, plus DLC and updates
-  for games you own (Playing, Backlog, Completed) that are on Steam, from the game's Steam event
-  list: major and regular updates, DLC releases, and announcements that name a day ("free for
-  all players December 11", tagged *Update*). Small patches are left out. Past months show
-  about four months back; tap a DLC or update entry to open it on Steam. Undated wishlist games are listed as not
-  dated yet.
-  Release dates of wishlisted games found by search refresh once a day when the app opens; a
-  game announced only for a year stays undated until it has an exact day.
-- **News**: turn on *Follow* for any game, and choose *Everything* or *Major news only*. The
-  feed shows official Steam announcements (for games with a Steam app id, filled in
-  automatically from Wikidata), pinned at the top under *From the developers*, and press coverage
-  from Bing News below, from the last 45 days. Press headlines must be about the game: one that
-  only mentions it in passing ("delayed to avoid Silksong", "rated higher than Silksong",
-  "a Silksong-like") is left out. It
-  refreshes when the app opens, at most every six hours per game.
-- **Setup**: a to-do list for your gaming setup, tagged Do, Buy or Someday.
-- **Stats**: completions per year, shown on the Completed tab once dates exist.
-
-News trade-offs: Steam and Bing do not let web pages read them directly, and this app has no
-server, so news goes through [Jina Reader](https://jina.ai/reader), a free public service that
-fetches a page and passes it on. It sees the game titles and Steam ids being looked up, and its
-free tier allows about 20 requests a minute, so the app spaces requests out (each followed
-game takes about 7 seconds the first time). "Major news only" drops Steam patch notes and
-headlines about patches, hotfixes, guides, deals and merchandise.
-
-Not built yet, as planned: linking Steam and PlayStation accounts (the data has room for it).
-
-## Health
-
-- **Training phase** card at the top of Train: pick Hypertrophy, Strength, Endurance, Power or
-  Deload and its start date; it shows the week you are in (also on the home tile).
-- **My workouts**: a list to pick from, not tied to weekdays. *Full body* (bench press 5 × 5 at
-  225, preacher curls, cable overhead triceps extensions, lat pulldowns, machine lateral raises,
-  dumbbell Bulgarian split squats) and *Mid-week* (Romanian deadlifts 5 × 5 at 315, chest-supported
-  row, machine chest flies, cable reverse flies, calf raises, cable crunches) come first; the
-  usual week (Mon full body, Tue interval run, Wed mid-week, Thu 30-min run, Fri full body) is
-  shown under the list as a reminder only. Tap a workout to edit it, or *New workout* to make
-  your own: a name and exercises with target sets × reps (a range such as 8–10 for hypertrophy)
-  and an optional starting weight (blank = suggested from your last session), in any
-  order. *Add exercise* searches your exercises and the open
-  [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (about 870 exercises with
-  pictures and steps), or makes your own; *read a machine label* fills the name and base weight
-  from a photo, in the browser ([Tesseract.js](https://tesseract.projectnaptha.com/); the first
-  time it downloads its reader, about 15 MB).
-- **Logging**: *Start* fills in the target sets at the suggested weight (change it any time);
-  log weight × reps per set. Each exercise shows its note (machine settings): tap it to edit it
-  right there. The workout is saved as you go, so it survives closing the app. The plate button beside
-  each set's weight opens a bar to load instead of typing: tap the plates for each side (45, 35,
-  25, 10, 5, 2.5 lb, colour-coded), pick the bar (45, 35, 25, 15 or none for plate-loaded
-  machines; remembered per exercise), and *Use* puts bar + both sides in the set.
-- **Exercise sheet** (tap an exercise anywhere): an alternating two-picture demonstration and
-  how-to steps (any exercise can take a picture from the library), your notes, and its stats:
-  progression % of the estimated one-rep max from the first to the latest session, the change
-  in top-set weight, best set, a chart and the last five sessions. Machine tags (e.g. "Smith
-  machine", tracked apart), progression type and weight step are set here too.
-- **Progression**, from the last session on the same machine, never to failure.
-  *Strength* (5 × 5): when every set reaches 5 and a 6th rep comes on the last set (5-5-5-5-6),
-  stop there; next time is +5 lb (the weight step). *Hypertrophy* (3 × 8–10): when all three
-  sets reach 10, next time goes up the exercise's weight step (the smallest jump on that
-  machine, set on its sheet); stuck at 8-8-8, a small drop is offered as a button, never
-  applied by itself. An exercise without a starting weight starts from the first weight you
-  log. Pyramid and max-reps lifts (older data) are logged and charted only.
-- **History**: every finished workout with its date, sets, pounds lifted and duration; tap one
-  to see or edit it.
-- **Start over** (bottom of Train) deletes every workout and exercise to build your own from
-  scratch; exercises with logged sessions stay so history is kept, and a copy goes to Data's
-  snapshots first. An exercise with no sessions can be deleted from its sheet.
-- **Progress** tab: *Running* (the same run progress as the Run tab: best distance in the goal
-  time, its change, weekly and total kilometres, chart) and *Lifting*, a line chart per charted
-  exercise of the best estimated one-rep max per session (Epley: weight × (1 + reps ÷ 30));
-  max-reps lifts chart the reps.
-- **Run**: a **run goal** card (20, 30, 45 or 60 minutes; 30 by default) with your best distance
-  in that time. One Start/Stop button with time, distance (km) and pace per km; while running, a
-  bar fills toward the goal time with "on pace for … km" against your best, and the phone beeps
-  at the goal time (keep going or stop). **Progress**: best distance in the goal time, its change
-  from the first to the latest run, kilometres this week and last week, totals, and a chart of
-  distance in the goal time, distance, pace or 5K-equivalent time (Riegel's formula).
-  **History**: tap a run for time, pace, distance in the goal time, 5K equivalent, kilometre splits
-  and notes, or to delete it; *Add a run* types one in by hand (treadmill). GPS runs keep their
-  distance at every full minute, so the goal-time distance and splits are exact; older and
-  hand-added runs close to the goal time are scaled to it (shown with ≈).
-  Limitation: phones pause web apps, and their GPS, when the screen locks or another app is
-  in front. The app keeps the screen awake while running, the time always comes from the
-  clock, a pause is bridged in a straight line (shorter than a winding route), and the run is
-  saved every few seconds so reopening the app resumes it. iPhones do not vibrate for web
-  apps, so the goal-time signal is a beep (and the bar turns green).
-- **Meals**: one meal idea per cuisine each week for a portioned diet plan (52 cuisines, so 52
-  ideas to choose from without refreshing), each combined fresh from an ingredient list within its cuisine: a protein and a carb to weigh to the plan's amounts
-  (the carb comes with the dish format: tacos, risotto, pide, poke bowl…), a sauce or seasoning,
-  a fat source and three or four vegetables, such as "Chermoula lamb with pearl couscous" with
-  almonds and carrots, zucchini, fennel. About 31,800 dishes and over 270 million combinations,
-  all made from what a regular Quebec grocery store carries (hard-to-find ingredients such as achiote,
-  tom yum paste, curry leaves, berbere, injera, yuca or sumac are swapped for easy ones);
-  no amounts or nutrition numbers. *Get this week's ideas* deals one idea from every cuisine
-  (Mexican to Sri Lankan, German, British and Irish, Eastern European, Nordic, Taiwanese,
-  Argentinian, Colombian and Venezuelan, West African among them), never a dish shown in the last
-  year; ideas are shown compact (*More* opens the details). On
-  each idea: *Swap* (another dish of the same cuisine), ♡ to keep it under Favourites, *Not for us* to never see
-  that dish again (undo at the bottom), and *Recipe*, which opens the recipe in the app: 6 portions
-  by default (each meal eaten three times by two people; *Portions* switches between 2, 4, 6 and 8
-  and scales the sauce amounts), with an ingredient list (protein, carbs, fat, vegetables, sauce) and numbered steps for the marinade
-  or seasoning, the carb, the sauce, the vegetables, the protein (method, time and safe
-  temperature), putting it together and the fat, storage when there are leftovers, and an estimated total time.
-  **Pick 3 for the week**: a *Pick* button on each idea and favourite; picks are listed at the top
-  and stay through any number of *New ideas* (a whole new set; every idea dealt this week stays
-  under *Earlier ideas this week*). *+ Our own meal* counts a meal of your own among the three, or finds one of the
-  app's dishes by name (with its recipe). With three they lock in, and the tab shows just those three, each with its own
-  *Portions* (2, 4, 6 or 8, default 6; also changeable on its recipe page, which opens at that
-  meal's portions), and a **grocery list** for them at those portions: protein and carbs from a per-portion weight (150 g raw protein and
-  75 g dry carbs unless changed under *Weighed amounts*; potatoes, bread and tortillas scale from
-  it), typical amounts per portion for the vegetables, and every sauce ingredient added up across
-  the three recipes, rounded up to what you buy (limes, bunches of herbs, cloves of garlic, cans
-  of coconut milk), grouped Meat and fish / Produce / Carbs / Dairy and eggs / Pantry / Spices.
-  Tap an item to tick it off in the store (your own meals aren't in it). *Change picks* unlocks the
-  week. Meal weeks start on
-  Saturday, the planning and shopping day.
-- **Routine**: one step at a time through the day; tap Done for the next. *Edit routine*
-  changes the steps. An optional food log keeps what you ate, by day, without targets.
-
-## Sports
-
-- **Teams**: San Jose Sharks, Chicago Bears, Toronto Raptors, each with the record, a live
-  score while a game is on (refreshed every minute while the app is open), the last result
-  and the next game.
-- **Team page**: the season schedule by month, results, and team news (videos left out).
-- **Where to watch (Canada)**: *Your TV channels* at the bottom of Teams lists Canadian channels,
-  preset to your package in Sherbrooke (Sportsnet East, Ontario, West, Pacific and One, TSN 1 to 5,
-  RDS and RDS 2, TVA Sports 1 and 2, Prime Video); tap to change. An upcoming game on one of them shows 📺 and the channel under
-  it; other games show no channel at all. Listings: the NHL's own schedule for the Sharks
-  (national and regional Canadian channels), nba.com for the Raptors (TSN or Sportsnet, without
-  saying which Sportsnet channel). No source lists Canadian NFL broadcasts, so Bears prime-time games
-  (kickoff 7 PM Eastern or later) show "RDS / RDS 2 (prime time, usually)", where they usually
-  air, and other Bears games show none. Both sources refuse direct browser access and go through the same relay as game news,
-  read at most every 12 hours.
-- **League news**: NHL, NFL and NBA, breaking and major news only (ESPN's headline news plus
-  stories about trades, injuries, signings and the like). Stories show ESPN's picture beside the
-  headline.
-- **Fantasy**: a placeholder for the 2027 Sleeper draft prep, to plan before next season.
-
-Data comes from ESPN's public JSON endpoints, which allow browser access, so nothing extra
-is needed. They are unofficial and undocumented, so a change on ESPN's side could break a
-view until it is updated. (The NHL's own API does not allow browser access, and ESPN's
-team-details address doesn't either, so team details are read from the schedule.)
-
-## Calendar
-
-- **One month at a time**: the month fills the screen, each day showing its events, with the
-  microphone in its own panel below. Swipe up or scroll down for the next month, swipe down or
-  scroll up for the one before (one gesture, one month); *Today* comes back to this month.
-- **Say it once**: tap the microphone and say what is coming up the way you would tell someone
-  ("I have a haircut next Thursday at 10 am", "dinner with Marie Saturday at 7:30", "work meeting
-  tomorrow from 2 to 4", "ski trip from January 9 to 11"). It is saved as soon as you stop talking
-  and shown in green in the microphone panel with the day it understood; *Undo* takes it back, a tap
-  opens it to fix. Several events can be said at once ("dentist Thursday at 3 and dinner Saturday
-  at 7"). The keyboard button beside the big microphone opens a text box (type, or use the
-  keyboard's own microphone key, then *Add*). In the app installed on an iPhone, the big button always
-  opens the keyboard on that box, ready for its 🎤 key (the app's own microphone never hears anything
-  there). Elsewhere, if the app's microphone turns out not to work, it says so once and switches to
-  the box; the ↻ button beside the microphone switches back.
-  No hint texts: the box and the panel stay bare.
-- **What it understands**: today, tonight, tomorrow, weekdays (the next one coming), dates
-  ("December 12", "the 15th"), times with or without am/pm (1 to 7 without am/pm mean afternoon or
-  evening), noon, ranges of hours or days. No time means all day. The title is the rest of the
-  sentence without the date words and filler ("I have a", "add", "to my calendar"). Everything is
-  read on the phone; nothing is sent anywhere.
-- **Tap a day** to see its events with times; its own microphone adds to that day when the
-  sentence names none ("dentist at 3").
-- **Tap an event** to change the title, day, time, end time or last day, add a note, or delete it.
-- **No reminders**: an app installed from the web cannot show a notification at a set time without
-  a server, so the calendar is for looking at.
-
 ## Development (Windows)
 
 Needs [Node.js](https://nodejs.org) 20 or newer.
@@ -442,20 +237,14 @@ npm install
 npm run dev
 ```
 
-Opens the old all-in-one app on `http://localhost:5173` with hot reload; `npm run dev:health`
-(or `dev:magic`, `dev:games`, `dev:sports`, `dev:organization`) runs one app. `npm run build`
-typechecks and writes the publishable site to `dist` (the root app, then each app in its folder);
-`npm run preview` serves it on port 4173; `npm run deploy` publishes it. `node scripts/icons.mjs`
-redraws the home-screen icons from the logos.
+Opens Sort the Multiverse on `http://localhost:5173` with hot reload. `npm run build`
+typechecks and writes it to `dist`; `npm run preview` serves it on port 4173; `npm run deploy`
+publishes it (the other apps' folders on the site are left alone).
 
 ```
 apps/magic/         Sort the Multiverse: store.ts (projects, rounds, undo), scryfall.ts, query.ts, pages/, components/
-apps/games/         Games
-apps/sports/        Sports
-apps/health/        Health (Train.tsx, plan.ts = progression, Run.tsx, Meals.tsx, …)
-apps/organization/  Organization (calendar/)
-  each app:         routes.tsx (tabs, pages), main.tsx, index.html, Help.tsx (guide), CLAUDE.md (notes)
-shared/             what every app uses: storage engine (store.ts, db.ts), backups (autosave.ts),
-                    app frame, Data page, logos, styles, sw.js
-icons/<app>/        home-screen icons and favicon of each app
+  also:             routes.tsx (tabs, pages), main.tsx, index.html, CLAUDE.md (notes)
+shared/             storage engine (store.ts, db.ts), backups (autosave.ts), app frame, Data page,
+                    logos, styles, sw.js
+icons/magic/        home-screen icons and favicon
 ```

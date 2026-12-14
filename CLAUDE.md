@@ -1,12 +1,14 @@
 ## How to work on this repo (owner instruction, December 2026)
 
-Make every change the owner asks for directly on `main`: no new branches, no asking which branch to use. When a change is done and tested, commit it, push `main` and publish it (`npm run deploy`) right away, without asking first.
+This repository is **Sort the Multiverse** (the Magic app) only. Make every change the owner asks for directly on `main`: no new branches, no asking which branch to use. When a change is done and tested, commit it, push `main` and publish it (`npm run deploy`) right away, without asking first.
 
-**Which app a session is about.** The repository holds five apps (below). The owner picks a branch before starting a chat to say which app the chat is about: `app/magic`, `app/games`, `app/sports`, `app/health` or `app/organization` (`main` = the whole repo or several apps). These branches are only labels and always equal `main`. Find the chosen one with `git reflog | grep "checkout: moving" | head -n 50 | tail -n 2` (the first checkout after the clone names it) or the current branch, then read `apps/<id>/CLAUDE.md` before anything else. Work and commit on `main` as above, push `main`, deploy, then move every `app/*` branch up to `main`: `for b in magic games sports health organization; do git push origin main:app/$b; done` (fast-forward only; if one was changed on its own, leave it and tell the owner).
+**Each app is its own repository (owner request, December 2026).** The owner wanted every app to be a separate project they pick when starting a chat, so the other four moved out: `GodlikeGab/games`, `GodlikeGab/sports`, `GodlikeGab/health` and `GodlikeGab/organization` (private), each with its own `CLAUDE.md` and a copy of this file as `docs/combined-repo-notes.md`. They were copied from commit 9dd4e45; their history before that stays here. `shared/` was copied into each, so a change to shared code here no longer reaches them (and theirs not this one): when the owner asks for something "in every app", each repository needs it. The `app/*` branches (labels that picked an app when all five lived here) are no longer used.
+
+**Publishing.** Every app is still served from this repository's `gh-pages` branch at the same address as before, so the installed apps and their data on the phone are unchanged: Sort the Multiverse at the root, the others in `games/`, `sports/`, `health/`, `organization/`, each published from its own repository into its own folder. `scripts/deploy.mjs` here replaces everything on the branch except those four folders, and never force-pushes (`node scripts/deploy.mjs --dry-run` shows the change without pushing). The service worker at the root still skips those folders (`SUBAPPS` in `vite.config.ts`); keep that. Never move an app's address, manifest id, database or backup names: the installed app and its data are tied to them.
 
 ## Five apps (December 2026)
 
-The owner asked to split the all-in-one hub into five separate home-screen apps, in one repository (not separate branches), each with its own address, icon, manifest and data:
+(Superseded for the other four apps: each now has its own repository, see the top. Kept for the record and for Magic.) The owner asked to split the all-in-one hub into five separate home-screen apps, in one repository (not separate branches), each with its own address, icon, manifest and data:
 
 | App | Folder | Address (under https://godlikegab.github.io/sort-the-multiverse/) | Database | Hash routes |
 | --- | --- | --- | --- | --- |
