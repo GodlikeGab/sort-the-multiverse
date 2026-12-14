@@ -13,9 +13,10 @@ import {
   done, ensureSeeded, RULES, history, libImage, library, localDate, sessionMetric,
   type Entry, type Exercise, type Run, type HealthSettings, type LibEntry, type PhaseKind, type PlanItem, type Template, type Workout,
 } from './data';
-import { currentPhase, duration, nextFor, phaseLine, phaseOf, phaseWeek, PHASES, planItems, ruleText, setsFor, statsFor, targetText } from './plan';
+import { currentPhase, duration, nextFor, phaseLine, phaseOf, phaseWeek, PHASES, planItems, repsText, ruleText, setsFor, statsFor, targetText, topReps } from './plan';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** The owner's usual week: a reminder only, nothing is tied to a day. */
+const USUAL_WEEK = 'Usual week: Mon full body · Tue interval run · Wed mid-week · Thu 30-min run · Fri full body · weekend off';
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 function num(v: string): number | null {
@@ -75,7 +76,6 @@ export function HealthTrain() {
   const workouts = useCollection<Workout>('workouts');
   if (!ready || !templates || !exercises || !workouts) return <main className="page"><div className="spinner" /></main>;
 
-  const todayKey = WEEKDAYS[new Date().getDay()];
   const plans = [...templates].sort((a, b) => a.order - b.order);
   const open = workouts.filter((w) => !w.finishedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const past = workouts.filter((w) => w.finishedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -112,23 +112,23 @@ export function HealthTrain() {
       <div className="stack" style={{ gap: 10 }}>
         {plans.map((t) => {
           const items = planItems(t, byId);
-          const isToday = t.day === todayKey;
+          const lastDone = past.find((w) => w.templateId === t.id);
           return (
-            <div key={t.id} className={`panel plan-card ${isToday ? 'today' : ''}`}>
+            <div key={t.id} className="panel plan-card">
               <Link to={`/health/plan/${t.id}`} className="plan-main">
-                <span className="label">{t.day ? `${t.day}${isToday ? ' · today' : ''}` : 'Any day'}</span>
                 <strong>{t.name}</strong>
                 <span className="plan-pics">
                   {items.slice(0, 6).map((i) => <ExerciseImage key={i.exerciseId} ex={byId.get(i.exerciseId)!} size="thumb" />)}
                 </span>
-                <span className="small muted">{items.length} exercise{items.length === 1 ? '' : 's'} · tap to edit</span>
+                <span className="small muted">{items.length} exercise{items.length === 1 ? '' : 's'}{lastDone ? ` · last ${fmtDay(lastDone.startedAt)}` : ''} · tap to edit</span>
               </Link>
-              <button className={`btn ${isToday ? 'primary' : ''}`} disabled={!items.length} onClick={() => void start(t)}>Start</button>
+              <button className="btn primary" disabled={!items.length} onClick={() => void start(t)}>Start</button>
             </div>
           );
         })}
         {plans.length === 0 && <div className="empty"><p>No workouts yet.</p><Link className="btn" to="/health/plan/new">Create one</Link></div>}
       </div>
+      <p className="small muted" style={{ margin: '10px 0 0' }}>{USUAL_WEEK}</p>
 
       <h2 className="sec-head">History</h2>
       {past.length === 0 && <p className="muted small">Finished workouts show up here.</p>}
@@ -249,7 +249,7 @@ function ExerciseSheet({ ex, workouts, onClose, onDeleted }: { ex: Exercise; wor
         <div className="field">
           <span className="label">Progression</span>
           <div className="row">
-            {(['hypertrophy', 'strength', 'pyramid', 'maxreps'] as const).map((k) => (
+            {(['strength', 'hypertrophy', 'pyramid', 'maxreps'] as const).filter((k) => k === 'strength' || k === 'hypertrophy' || ex.kind === k).map((k) => (
               <button key={k} type="button" className={`chip ${ex.kind === k ? 'on' : ''}`} onClick={() => void put('exercises', { ...ex, kind: k })}>{RULES[k].label}</button>
             ))}
           </div>
@@ -257,9 +257,9 @@ function ExerciseSheet({ ex, workouts, onClose, onDeleted }: { ex: Exercise; wor
         </div>
         {ex.kind !== 'maxreps' && ex.kind !== 'pyramid' && (
           <div className="field">
-            <span className="label">Weight step</span>
+            <span className="label">Weight step (the smallest jump on this machine)</span>
             <div className="row">
-              {[1, 2.5, 5, 10].map((v) => <button key={v} type="button" className={`chip ${ex.increment === v ? 'on' : ''}`} onClick={() => void put('exercises', { ...ex, increment: v })}>+{v} lb</button>)}
+              {[1, 2.5, 5, 10, 15].map((v) => <button key={v} type="button" className={`chip ${ex.increment === v ? 'on' : ''}`} onClick={() => void put('exercises', { ...ex, increment: v })}>+{v} lb</button>)}
             </div>
           </div>
         )}
@@ -363,7 +363,6 @@ export function PlanEditor() {
   const [plan, setPlan] = useState<Template | null>(null);
   const [picking, setPicking] = useState(false);
   const [sheet, setSheet] = useState<Exercise | null>(null);
-  const [settings] = useDoc<HealthSettings>('healthsettings', { id: 'main', phase: '' });
   const isNew = id === 'new';
 
   useEffect(() => {
@@ -378,7 +377,6 @@ export function PlanEditor() {
   if (!plan) return <main className="page"><p>Workout not found.</p><Link to="/health">Back</Link></main>;
   const byId = new Map(exercises.map((e) => [e.id, e]));
   const items = plan.items ?? [];
-  const phase = phaseOf(currentPhase(settings).kind);
 
   const update = (patch: Partial<Template>) => {
     const next = { ...plan, ...patch };
@@ -402,12 +400,6 @@ export function PlanEditor() {
       <h1 style={{ marginBottom: 12 }}>{isNew ? 'New workout' : 'Edit workout'}</h1>
       <div className="stack">
         <input className="input" value={plan.name} placeholder="Name, e.g. Push day" aria-label="Workout name" onChange={(e) => update({ name: e.target.value })} />
-        <div className="field">
-          <span className="label">Day (optional)</span>
-          <div className="day-chips">
-            {WEEKDAYS.map((d) => <button key={d} type="button" className={`chip ${plan.day === d ? 'on' : ''}`} onClick={() => update({ day: plan.day === d ? '' : d })}>{d}</button>)}
-          </div>
-        </div>
 
         <div className="stack" style={{ gap: 10 }}>
           {items.map((item, i) => {
@@ -429,7 +421,10 @@ export function PlanEditor() {
                   <div className="plan-target">
                     <label><input className="input" inputMode="numeric" value={item.sets || ''} onChange={(e) => setItem(i, { sets: Math.min(10, num(e.target.value) ?? 0) })} /><span>sets</span></label>
                     <span className="muted">×</span>
-                    <label><input className="input" inputMode="numeric" value={item.reps || ''} onChange={(e) => setItem(i, { reps: Math.min(100, num(e.target.value) ?? 0) })} /><span>reps</span></label>
+                    <label><input className="input" inputMode="numeric" value={item.reps || ''} onChange={(e) => setItem(i, { reps: Math.min(100, num(e.target.value) ?? 0) })} /><span>{ex.kind === 'hypertrophy' ? 'reps from' : 'reps'}</span></label>
+                    {ex.kind === 'hypertrophy' && (
+                      <label><input className="input" inputMode="numeric" value={item.repsMax ?? ''} onChange={(e) => setItem(i, { repsMax: num(e.target.value) ?? undefined })} /><span>to</span></label>
+                    )}
                     <span className="muted">@</span>
                     <label><input className="input" inputMode="decimal" value={item.weight ?? ''} placeholder="auto" onChange={(e) => setItem(i, { weight: num(e.target.value) })} /><span>lb</span></label>
                   </div>
@@ -443,7 +438,7 @@ export function PlanEditor() {
         </div>
         <button className="btn" onClick={() => setPicking(true)}>＋ Add exercise</button>
         <p className="muted small" style={{ margin: 0 }}>
-          Leave the weight on auto and the app suggests it from your last session. New exercises get the sets and reps of your training phase ({phase.label}: {phase.sets} × {phase.reps}).
+          Leave the weight on auto and the app suggests it from your last session; the first weight you log becomes the starting point. New exercises start at 3 × 8–10 (hypertrophy); a strength lift is 5 × 5 (set the type on the exercise).
         </p>
         <div className="row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
           {!isNew || templates.some((t) => t.id === plan.id)
@@ -457,7 +452,7 @@ export function PlanEditor() {
       {picking && (
         <ExercisePicker mine={[...exercises].sort((a, b) => a.name.localeCompare(b.name))} onClose={() => setPicking(false)} onPick={(ex) => {
           setPicking(false);
-          update({ items: [...items, { exerciseId: ex.id, sets: phase.sets, reps: phase.reps }] });
+          update({ items: [...items, ex.kind === 'strength' ? { exerciseId: ex.id, sets: 5, reps: 5 } : { exerciseId: ex.id, sets: 3, reps: 8, repsMax: 10 }] });
         }} />
       )}
       {sheet && <ExerciseSheet ex={exercises.find((e) => e.id === sheet.id) ?? sheet} workouts={workouts} onClose={() => setSheet(null)} onDeleted={(id) => update({ items: items.filter((i) => i.exerciseId !== id) })} />}
@@ -474,6 +469,9 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
 }) {
   const n = nextFor(ex, item, workouts, entry.machine);
   const [plates, setPlates] = useState<number | null>(null); // the set whose plates are being picked
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState(ex.note ?? '');
+  const saveNote = () => { setNoteOpen(false); if ((ex.note ?? '') !== note.trim()) void put('exercises', { ...ex, note: note.trim() || undefined }); };
   const setSet = (i: number, patch: Partial<Entry['sets'][number]>) =>
     onChange({ ...entry, sets: entry.sets.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   return (
@@ -485,7 +483,14 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
           <span className="small muted">Target {targetText(item, ex)} · tap for notes and stats</span>
         </span>
       </button>
-      {ex.note && <p className="small" style={{ margin: 0 }}>📝 {ex.note}</p>}
+      {noteOpen ? (
+        <textarea className="input" rows={2} autoFocus value={note} placeholder="Machine, seat, pad, cable height…" aria-label={`Notes for ${ex.name}`}
+          onChange={(e) => setNote(e.target.value)} onBlur={saveNote} />
+      ) : (
+        <button type="button" className="note-line" onClick={() => { setNote(ex.note ?? ''); setNoteOpen(true); }}>
+          {ex.note ? <>📝 {ex.note}</> : <span className="muted">＋ Note (machine settings)</span>}
+        </button>
+      )}
       {ex.machines.length > 0 && (
         <div className="row">
           <button type="button" className={`chip ${!entry.machine ? 'on' : ''}`} disabled={finished} onClick={() => onChange({ ...entry, machine: null })}>Standard</button>
@@ -495,6 +500,13 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
         </div>
       )}
       {!finished && <div className={`suggest-line ${n.goUp ? 'up' : ''}`}>{n.goUp ? '↑ ' : ''}{n.text}</div>}
+      {!finished && (ex.kind === 'strength' || ex.kind === 'hypertrophy') && <p className="small muted" style={{ margin: 0 }}>{ruleText(ex, item)}</p>}
+      {!finished && n.drop != null && (
+        <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }}
+          onClick={() => onChange({ ...entry, sets: entry.sets.map((x) => (x.reps == null ? { ...x, weight: n.drop! } : x)) })}>
+          Stuck at {item.reps}? Optional: drop to {n.drop} lb
+        </button>
+      )}
       <div className="sets">
         {entry.sets.map((set, i) => (
           <div key={i} className="set-row">
@@ -503,9 +515,10 @@ function EntryCard({ entry, ex, item, workouts, finished, onChange, onOpen }: {
               value={set.weight ?? ''} onChange={(e) => setSet(i, { weight: num(e.target.value) })} />
             <button type="button" className="plate-open" aria-label={`Pick plates for set ${i + 1}`} disabled={finished} onClick={() => setPlates(i)}><PlateIcon /></button>
             <span className="muted">×</span>
-            <input className="input" inputMode="numeric" aria-label={`Set ${i + 1} reps`} placeholder={ex.kind === 'maxreps' ? 'max' : String(item.reps)} disabled={finished}
+            <input className="input" inputMode="numeric" aria-label={`Set ${i + 1} reps`} disabled={finished}
+              placeholder={ex.kind === 'maxreps' ? 'max' : ex.kind === 'strength' && i === entry.sets.length - 1 ? `${item.reps}–${item.reps + 1}` : repsText(item)}
               value={set.reps ?? ''} onChange={(e) => setSet(i, { reps: num(e.target.value) })} />
-            <span className="set-hint">{set.reps != null && item.reps > 0 && set.reps >= item.reps ? '✓' : ''}</span>
+            <span className="set-hint">{set.reps != null && item.reps > 0 && set.reps >= topReps(ex, item, i, entry.sets.length) ? '✓' : ''}</span>
           </div>
         ))}
       </div>
@@ -552,7 +565,7 @@ export function WorkoutPage() {
   const others = workouts.filter((x) => x.id !== w.id);
   const t = templates.find((x) => x.id === w.templateId);
   const targets = new Map((t ? planItems(t, byId) : []).map((i) => [i.exerciseId, i]));
-  const itemFor = (exId: string, e: Entry): PlanItem => targets.get(exId) ?? { exerciseId: exId, sets: e.sets.length, reps: 10 };
+  const itemFor = (exId: string, e: Entry): PlanItem => targets.get(exId) ?? { exerciseId: exId, sets: e.sets.length, reps: byId.get(exId)?.kind === 'strength' ? 5 : 8, repsMax: byId.get(exId)?.kind === 'strength' ? undefined : 10 };
 
   // Saved shortly after every change, so closing the app keeps the workout.
   const change = (next: Workout) => {

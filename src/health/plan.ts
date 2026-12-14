@@ -50,8 +50,8 @@ export function phaseLine(kind: PhaseKind, start: string | null): string {
 function defaultItem(ex: Exercise | undefined, id: string): PlanItem {
   if (ex?.kind === 'maxreps') return { exerciseId: id, sets: 1, reps: 0, weight: ex.target ?? null };
   if (ex?.kind === 'pyramid') return { exerciseId: id, sets: 5, reps: 5 };
-  if (ex?.kind === 'strength') return { exerciseId: id, sets: 3, reps: RULES.strength.reps ?? 5 };
-  return { exerciseId: id, sets: 3, reps: RULES.hypertrophy.reps ?? 10 };
+  if (ex?.kind === 'strength') return { exerciseId: id, sets: 5, reps: RULES.strength.reps ?? 5 };
+  return { exerciseId: id, sets: 3, reps: 8, repsMax: 10 };
 }
 
 /** The plan's exercises with their targets, in order. */
@@ -60,19 +60,38 @@ export function planItems(t: Template, byId: Map<string, Exercise>): PlanItem[] 
   return t.exerciseIds.filter((id) => byId.has(id)).map((id) => defaultItem(byId.get(id), id));
 }
 
+/** "8–10", or "5" without a range. */
+export const repsText = (i: PlanItem) => (i.repsMax && i.repsMax > i.reps ? `${i.reps}–${i.repsMax}` : String(i.reps));
+
 export const targetText = (i: PlanItem, ex?: Exercise) =>
   ex?.kind === 'maxreps' ? `1 set, max reps${i.weight ? ` @ ${i.weight} lb` : ''}`
-    : `${i.sets} × ${i.reps}${i.weight ? ` @ ${i.weight} lb` : ''}`;
+    : `${i.sets} × ${repsText(i)}${i.weight ? ` @ ${i.weight} lb` : ''}`;
 
-export interface Next { weight: number | null; goUp: boolean; text: string }
+/** The reps that count as a full set: the top of the range (10 of 8–10); on a 5 × 5 strength lift, the 6th rep on the last set. */
+export function topReps(ex: Exercise, item: PlanItem, setIndex: number, setCount: number): number {
+  if (ex.kind === 'strength') return setIndex === setCount - 1 ? item.reps + 1 : item.reps;
+  return item.repsMax ?? item.reps;
+}
+
+export interface Next {
+  weight: number | null;
+  goUp: boolean;
+  text: string;
+  /** Hypertrophy lifts stuck at the bottom of the range: a lighter weight to offer (never applied by itself). */
+  drop?: number | null;
+}
+
+const round = (w: number) => Math.round(w * 10) / 10;
 
 /**
- * What to lift next time. Max-reps and pyramid lifts keep their own rules; for
- * everything else: when every set of the last session reached the target reps,
- * go up by the exercise's weight step; otherwise stay and beat the reps.
+ * What to lift next time, from the last session on the same machine since the
+ * exercise's `startAt`. You can always type something else.
+ * - Strength (5 × 5): every set at 5 and a 6th rep on the last set → up 5 lb (the weight step).
+ * - Hypertrophy (3 × 8–10): every set at 10 → up one weight step; every set at 8 or under → a drop is offered.
+ * Max-reps and pyramid lifts keep their own rules.
  */
 export function nextFor(ex: Exercise, item: PlanItem, workouts: Workout[], machine: string | null): Next {
-  const last = history(workouts, ex.id, machine).pop();
+  const last = history(workouts, ex.id, machine).filter((h) => !ex.startAt || h.at >= ex.startAt).pop();
   if (ex.kind === 'maxreps') {
     const w = item.weight ?? ex.target ?? null;
     const best = last ? Math.max(...last.entry.sets.filter(done).map((s) => s.reps)) : null;
@@ -80,30 +99,42 @@ export function nextFor(ex: Exercise, item: PlanItem, workouts: Workout[], machi
   }
   if (!last) {
     const w = item.weight ?? ex.baseWeight ?? null;
-    return { weight: w, goUp: false, text: w ? `Start at ${w} lb.` : 'First time: pick a starting weight.' };
+    return { weight: w, goUp: false, text: w ? `Start at ${w} lb.` : 'First time: the weight you log becomes the starting point.' };
   }
   const sets = last.entry.sets.filter(done);
-  const reps = sets.map((s) => s.reps).join(', ');
+  const reps = sets.map((s) => s.reps).join('-');
   if (ex.kind === 'pyramid') return { weight: null, goUp: false, text: `Last time: ${sets.map((s) => `${s.weight}×${s.reps}`).join(', ')}` };
-  // The last set goes to failure; reaching the target plus the rule's margin
-  // (10 → 12 for hypertrophy, 5 → 8 for strength) means go up next time.
-  const rule = RULES[ex.kind === 'strength' ? 'strength' : 'hypertrophy'];
-  const goal = item.reps + ((rule.threshold ?? 0) - (rule.reps ?? 0));
-  const lastSet = sets[sets.length - 1];
-  if (lastSet.reps >= goal) {
-    const next = Math.round((lastSet.weight + ex.increment) * 10) / 10;
-    return { weight: next, goUp: true, text: `Last: ${lastSet.weight} lb × ${reps}. ${goal}+ on the last set: go up to ${next} lb.` };
+  const w = sets[sets.length - 1].weight;
+  const enough = sets.length >= Math.max(1, item.sets);
+  if (ex.kind === 'strength') {
+    const allFive = sets.every((s) => s.reps >= item.reps);
+    const sixth = sets[sets.length - 1].reps >= item.reps + 1;
+    if (enough && allFive && sixth) {
+      const next = round(w + ex.increment);
+      return { weight: next, goUp: true, text: `Last: ${w} lb × ${reps}. The 6th rep was there: ${next} lb.` };
+    }
+    return { weight: w, goUp: false, text: `Last: ${w} lb × ${reps}. Stay at ${w} lb.` };
   }
-  return { weight: lastSet.weight, goUp: false, text: `Last: ${lastSet.weight} lb × ${reps}. Stay at ${lastSet.weight} lb (${goal}+ on the last set to go up).` };
+  const top = item.repsMax ?? item.reps;
+  if (enough && sets.every((s) => s.reps >= top)) {
+    const next = round(w + ex.increment);
+    return { weight: next, goUp: true, text: `Last: ${w} lb × ${reps}. All sets at ${top}: up to ${next} lb.` };
+  }
+  const stuck = item.repsMax && item.repsMax > item.reps && sets.every((s) => s.reps <= item.reps) && w - ex.increment > 0;
+  return {
+    weight: w, goUp: false,
+    text: `Last: ${w} lb × ${reps}. Stay at ${w} lb until every set reaches ${top}.`,
+    drop: stuck ? round(w - ex.increment) : null,
+  };
 }
 
 /** How progression works for this exercise, in one line. */
 export function ruleText(ex: Exercise, item: PlanItem): string {
   if (ex.kind === 'maxreps') return 'One set for max reps at a fixed weight.';
   if (ex.kind === 'pyramid') return 'Pyramid: logged and charted, no automatic weight.';
-  const rule = RULES[ex.kind === 'strength' ? 'strength' : 'hypertrophy'];
-  const goal = item.reps + ((rule.threshold ?? 0) - (rule.reps ?? 0));
-  return `Last set to failure; ${goal}+ reps on it and the weight goes up ${ex.increment} lb.`;
+  if (ex.kind === 'strength') return `No failure. If a 6th rep is there on the last set, do it and stop: next time is +${ex.increment} lb.`;
+  const top = item.repsMax ?? item.reps;
+  return `When every set reaches ${top}, the weight goes up ${ex.increment} lb next time.`;
 }
 
 /** The sets a new workout starts with: the target number of sets at the suggested weight. */

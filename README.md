@@ -17,7 +17,7 @@ section has its own logo: Magic two cards; Games a sword behind a controller; He
 shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears); Calendar a speech bubble behind a calendar page. Each section has one bar at the top: the logo (tap it
 to go back to the hub), the section's tabs and **?** for that section's guide (Data is only on the home screen). The hub's
 home screen has a banner with the app's name, today's date, Data and ? instead; each tile shows a live detail (Magic round
-progress and today's goal, covers of games being played, today's or the next workout, the latest
+progress and today's goal, covers of games being played, the last workout, the latest
 result, your next calendar event), and *Coming up* below covers this week only (Monday to Sunday) and lists, in date and time order, your own events, each
 team's next game (with your TV channel), the next Magic set, and the next thing arriving in Games
 (a wishlist release, or a DLC or update of a game you own), each only if it falls before the end of
@@ -293,18 +293,23 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
 ## Health
 
 - **Training phase** card at the top of Train: pick Hypertrophy, Strength, Endurance, Power or
-  Deload and its start date; it shows the week you are in (also on the home tile). New
-  exercises in a workout get the phase's sets × reps (3 × 10, 3 × 5, 3 × 15, 5 × 3, 2 × 8).
-- **My workouts**: your 4-day split is loaded on first use. Tap a workout to edit it, or
-  *New workout* to make your own: a name, an optional day, and exercises with target sets ×
-  reps and an optional starting weight (blank = suggested from your last session), in any
+  Deload and its start date; it shows the week you are in (also on the home tile).
+- **My workouts**: a list to pick from, not tied to weekdays. *Full body* (bench press 5 × 5 at
+  225, preacher curls, cable overhead triceps extensions, lat pulldowns, machine lateral raises,
+  dumbbell Bulgarian split squats) and *Mid-week* (Romanian deadlifts 5 × 5 at 315, chest-supported
+  row, machine chest flies, cable reverse flies, calf raises, cable crunches) come first; the
+  usual week (Mon full body, Tue interval run, Wed mid-week, Thu 30-min run, Fri full body) is
+  shown under the list as a reminder only. Tap a workout to edit it, or *New workout* to make
+  your own: a name and exercises with target sets × reps (a range such as 8–10 for hypertrophy)
+  and an optional starting weight (blank = suggested from your last session), in any
   order. *Add exercise* searches your exercises and the open
   [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (about 870 exercises with
   pictures and steps), or makes your own; *read a machine label* fills the name and base weight
   from a photo, in the browser ([Tesseract.js](https://tesseract.projectnaptha.com/); the first
   time it downloads its reader, about 15 MB).
-- **Logging**: *Start* fills in the target sets at the suggested weight; log weight × reps per
-  set. The workout is saved as you go, so it survives closing the app. The plate button beside
+- **Logging**: *Start* fills in the target sets at the suggested weight (change it any time);
+  log weight × reps per set. Each exercise shows its note (machine settings): tap it to edit it
+  right there. The workout is saved as you go, so it survives closing the app. The plate button beside
   each set's weight opens a bar to load instead of typing: tap the plates for each side (45, 35,
   25, 10, 5, 2.5 lb, colour-coded), pick the bar (45, 35, 25, 15 or none for plate-loaded
   machines; remembered per exercise), and *Use* puts bar + both sides in the set.
@@ -313,10 +318,13 @@ Not built yet, as planned: linking Steam and PlayStation accounts (the data has 
   progression % of the estimated one-rep max from the first to the latest session, the change
   in top-set weight, best set, a chart and the last five sessions. Machine tags (e.g. "Smith
   machine", tracked apart), progression type and weight step are set here too.
-- **Progression**, from the last session on the same machine: the last set goes to failure;
-  hypertrophy lifts go up when it reaches the target + 2 reps (12 for a target of 10),
-  strength lifts at target + 3 (8 for 5). The next weight adds the exercise's weight step.
-  Pyramid and max-reps lifts are logged and charted only.
+- **Progression**, from the last session on the same machine, never to failure.
+  *Strength* (5 × 5): when every set reaches 5 and a 6th rep comes on the last set (5-5-5-5-6),
+  stop there; next time is +5 lb (the weight step). *Hypertrophy* (3 × 8–10): when all three
+  sets reach 10, next time goes up the exercise's weight step (the smallest jump on that
+  machine, set on its sheet); stuck at 8-8-8, a small drop is offered as a button, never
+  applied by itself. An exercise without a starting weight starts from the first weight you
+  log. Pyramid and max-reps lifts (older data) are logged and charted only.
 - **History**: every finished workout with its date, sets, pounds lifted and duration; tap one
   to see or edit it.
 - **Start over** (bottom of Train) deletes every workout and exercise to build your own from

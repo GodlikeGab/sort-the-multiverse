@@ -87,10 +87,10 @@ export function HealthHelp() {
 
       <h2>Train</h2>
       <ul>
-        <li><strong>Training phase</strong> (top card): Hypertrophy, Strength, Endurance, Power or Deload, with its start date; it shows the week you are in. New exercises take the phase's sets × reps (3 × 10, 3 × 5, 3 × 15, 5 × 3, 2 × 8).</li>
-        <li><strong>My workouts.</strong> Tap one to edit it, or <em>New workout</em>: a name, an optional day, and exercises with target sets × reps and an optional starting weight (blank = suggested from your last session).</li>
+        <li><strong>Training phase</strong> (top card): Hypertrophy, Strength, Endurance, Power or Deload, with its start date; it shows the week you are in.</li>
+        <li><strong>My workouts</strong> is a list to pick from, not tied to days: <em>Full body</em> and <em>Mid-week</em> first. Your usual week is shown under it as a reminder only. Tap one to edit it, or <em>New workout</em>: a name and exercises with target sets × reps (a range like 8–10) and an optional starting weight (blank = suggested from your last session).</li>
         <li><strong>Add exercise</strong> searches your exercises and a free library of about 870 exercises with pictures and steps. <em>Create my own</em> makes a new one, and <em>read a machine label</em> fills the name and base weight from a photo.</li>
-        <li><strong>Start</strong> a workout to log weight × reps per set, pre-filled with the suggested weight. It is saved as you go, so closing the app mid-workout is fine.</li>
+        <li><strong>Start</strong> a workout to log weight × reps per set, pre-filled with the suggested weight (change it any time). Each exercise shows its note (machine settings); tap it to edit it right there. It is saved as you go, so closing the app mid-workout is fine.</li>
         <li><strong>Plates instead of typing:</strong> the round plate button beside a set's weight opens the bar. Tap the plates you put on each side (45, 35, 25, 10, 5, 2.5 lb) and pick the bar (45, 35, 25, 15 or none for plate-loaded machines); the total is the bar plus both sides. Tap a plate on the bar to take it off. <em>Use</em> puts the total in the set. The bar you pick is remembered for that exercise.</li>
         <li><strong>History</strong>: every finished workout with sets, pounds lifted and duration; tap one to see or edit it.</li>
         <li><strong>Start over</strong> (bottom of Train) deletes every workout and the exercises never logged; logged ones stay so history is kept, and a snapshot is saved first.</li>
@@ -100,7 +100,9 @@ export function HealthHelp() {
       <ul>
         <li><strong>Tap any exercise</strong> for its sheet: a two-picture demonstration, how-to steps, your notes and stats (progress % of estimated one-rep max, top-set weight change, best set, chart, last five sessions).</li>
         <li><strong>Settings on the sheet:</strong> machine tags (e.g. "Smith machine", tracked apart), progression type, weight step, a picture from the library, and <em>Delete exercise</em> if it was never logged.</li>
-        <li><strong>The rule.</strong> The last set goes to failure. Hypertrophy lifts go up a weight step when it reaches the target + 2 reps (12 for a target of 10); strength lifts at target + 3 (8 for 5). Pyramid and max-reps lifts are logged and charted only.</li>
+        <li><strong>Strength (5 × 5)</strong>, never to failure: if a 6th rep is there on the last set (5-5-5-5-6), stop there; next time is +5 lb.</li>
+        <li><strong>Hypertrophy (3 × 8–10)</strong>: when all three sets reach 10, next time goes up the weight step (the smallest jump on that machine; set it on the exercise's sheet). Stuck at 8-8-8: a button offers a small drop, only if you want it.</li>
+        <li><strong>Starting weights.</strong> Without one, the first weight you log becomes the starting point; edit a finished workout to correct it. Pyramid and max-reps lifts (older data) are logged and charted only.</li>
         <li><strong>Per machine.</strong> Suggestions and charts compare sessions on the same machine tag.</li>
       </ul>
 

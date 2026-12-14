@@ -26,10 +26,12 @@ export interface Exercise {
   description?: string;
   /** All the library's instructions, step by step. */
   instructions?: string[];
+  /** Suggestions read only sessions logged from this time on (set when the workout plan was rebuilt, December 2026); charts still show everything. */
+  startAt?: string;
 }
 
 /** One exercise in a workout plan: the target sets × reps, and a weight to start from (optional). */
-export interface PlanItem { exerciseId: string; sets: number; reps: number; weight?: number | null }
+export interface PlanItem { exerciseId: string; sets: number; reps: number; weight?: number | null; /** Top of a rep range (8–10: reps 8, repsMax 10). */ repsMax?: number }
 export interface Template { id: string; name: string; day: string; order: number; exerciseIds: string[]; items?: PlanItem[] }
 export interface SetLog { weight: number | null; reps: number | null }
 export interface Entry { exerciseId: string; machine: string | null; sets: SetLog[] }
@@ -38,73 +40,107 @@ export interface Run { id: string; startedAt: string; durationS: number; distanc
 export interface Step { id: string; text: string; order: number }
 export interface FoodEntry { id: string; date: string; time: string; text: string }
 export type PhaseKind = 'hypertrophy' | 'strength' | 'endurance' | 'power' | 'deload';
-export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number; /** true for the few hours (December 2026) weights were stored in kg; `migrateLb` turns them back to lb and sets false. */ kg?: boolean }
+export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number; /** 2 once the Full body / Mid-week plan (December 2026) was added. */ planV?: number; /** true for the few hours (December 2026) weights were stored in kg; `migrateLb` turns them back to lb and sets false. */ kg?: boolean }
 
-export const RULES: Record<Kind, { label: string; plan: string; threshold?: number; reps?: number }> = {
-  hypertrophy: { label: 'Hypertrophy', plan: '2 sets of 10, then a last set to failure. 12+ on the last set: go up next time.', threshold: 12, reps: 10 },
-  strength: { label: 'Strength', plan: '2 sets of 5, then a last set to form failure. 8+ on the last set: go up next time.', threshold: 8, reps: 5 },
+export const RULES: Record<Kind, { label: string; plan: string; reps?: number }> = {
+  hypertrophy: { label: 'Hypertrophy', plan: '3 sets of 8–10. All three sets at 10: go up one weight step next time. Stuck at 8: a small drop is offered, never forced.', reps: 8 },
+  strength: { label: 'Strength', plan: '5 × 5, never to failure. A 6th rep on the last set (5-5-5-5-6): stop there, and next time is +5 lb.', reps: 5 },
   pyramid: { label: 'Pyramid', plan: 'Logged and charted, no automatic progression.' },
   maxreps: { label: 'Max reps', plan: 'One set for as many reps as possible at the fixed weight. Logged and charted.' },
 };
 
 export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// ---------- the owner's 4-day split, loaded on first open ----------
+// ---------- the owner's workouts ----------
 
-const SEED: { day: string; name: string; exercises: (Partial<Exercise> & { name: string; kind: Kind })[] }[] = [
-  { day: 'Mon', name: 'Day 1: Back, shoulders, triceps', exercises: [
-    { name: 'Chest-supported T-bar row', kind: 'strength', increment: 5 },
-    { name: 'Overhead press', kind: 'hypertrophy', machines: ['Smith machine'], defaultMachine: 'Smith machine', note: 'Smith machine preferred; tag the machine if it is a different one.' },
-    { name: 'Plate-loaded tricep dips', kind: 'hypertrophy', increment: 5 },
-    { name: 'Lat pulldown', kind: 'hypertrophy' },
-  ] },
-  { day: 'Tue', name: 'Day 2: Squats', exercises: [
-    { name: 'Back squat pyramid', kind: 'pyramid', allTimeMax: 495, increment: 5,
-      note: 'Warm-up ramp (sets of 5, then 3), one heavy single (~85–90%), then 3 back-off sets of 5 (~75%). Coming back after a few months off: build up gradually.' },
-    { name: 'Cable crunches', kind: 'hypertrophy' },
-  ] },
-  { day: 'Wed', name: 'Day 3: Chest, biceps, forearms', exercises: [
-    { name: 'Barbell bench press (225 for max reps)', kind: 'maxreps', target: 225, allTimeMax: 325, increment: 5 },
-    { name: 'Machine preacher curls', kind: 'hypertrophy' },
-    { name: 'Reverse curls, fixed bar', kind: 'hypertrophy' },
-    { name: 'Machine chest flies', kind: 'hypertrophy' },
-  ] },
-  { day: 'Thu', name: 'Day 4: Full body', exercises: [
-    { name: 'Romanian deadlift', kind: 'strength', baseWeight: 315, increment: 5, note: 'Slow reps, deep stretch.' },
-    { name: 'Chest-supported lateral raise machine', kind: 'hypertrophy' },
-    { name: 'Plate-loaded chest-supported underhand row', kind: 'hypertrophy', increment: 5 },
-    { name: 'Plate-loaded isolateral chest press', kind: 'hypertrophy', increment: 5 },
-    { name: 'Incline curls', kind: 'hypertrophy' },
-  ] },
-];
-
-/** Loads the split the first time the Health section opens (one shared run, so two screens opening at once cannot seed it twice). */
+/** Loads the routine the first time the Health section opens, then makes sure the current plan is there (one shared run, so two screens opening at once cannot seed it twice). */
 let seeding: Promise<void> | null = null;
 export function ensureSeeded(): Promise<void> {
-  seeding ??= seed().then(migrateLb).catch((e) => { seeding = null; throw e; });
+  seeding ??= seed().then(migrateLb).then(addPlanV2).catch((e) => { seeding = null; throw e; });
   return seeding;
 }
 
 async function seed() {
   const s = await get<HealthSettings>('healthsettings', 'main');
   if (s?.seeded) return;
-  const exercises: Exercise[] = [];
-  const templates: Template[] = [];
-  SEED.forEach((day, order) => {
-    const ids: string[] = [];
-    for (const e of day.exercises) {
-      const ex: Exercise = { id: uid(), increment: 2.5, machines: [], chart: true, ...e };
-      exercises.push(ex);
-      ids.push(ex.id);
-    }
-    templates.push({ id: uid(), name: day.name, day: day.day, order, exerciseIds: ids });
-  });
-  await putMany('exercises', exercises);
-  await putMany('templates', templates);
   await putMany('routine', [
     'Wake up early', 'Small snack or protein before the gym', 'Drink water', 'Lunch', 'Drink water', 'Dinner', 'Early bedtime',
   ].map((text, i) => ({ id: uid(), text, order: i })));
-  await put('healthsettings', { ...(s ?? {}), id: 'main', phase: s?.phase ?? 'Hypertrophy / endurance since Dec 2026', seeded: true });
+  // planV 0: a fresh start gets the plan below, with nothing older to replace.
+  await put('healthsettings', { ...(s ?? {}), id: 'main', phase: s?.phase ?? 'Hypertrophy', seeded: true, planV: s?.planV ?? 0 });
+}
+
+interface PlanSpec { name: string; aka: string[]; kind: 'strength' | 'hypertrophy'; increment: number; weight?: number; note?: string }
+const S = (name: string, aka: string[], weight: number, note?: string): PlanSpec => ({ name, aka, kind: 'strength', increment: 5, weight, note });
+const H = (name: string, aka: string[], increment: number, weight?: number, note?: string): PlanSpec => ({ name, aka, kind: 'hypertrophy', increment, weight, note });
+
+/** The owner's plan (December 2026): Full body on Monday and Friday, Mid-week on Wednesday, runs on Tuesday and Thursday. */
+export const PLAN_V2: { name: string; items: PlanSpec[] }[] = [
+  { name: 'Full body', items: [
+    S('Barbell bench press', ['barbell bench press', 'bench press'], 225),
+    H('Machine preacher curls', ['machine preacher curl', 'preacher curl'], 5, 60, 'Seat 3, chest pad 3.'),
+    H('Overhead triceps extensions (cable)', ['overhead triceps extension', 'overhead tricep extension', 'cable overhead triceps extension'], 10, 170, 'Cable height 10. Slow reps. Weight = what the stack says.'),
+    H('Lat pulldowns (overhand)', ['lat pulldown', 'overhand lat pulldown'], 10, 150, 'Seat 5, thigh pad 5.'),
+    H('Machine lateral raises', ['machine lateral raise', 'chest-supported lateral raise machine', 'lateral raise machine'], 5, 55),
+    H('Dumbbell Bulgarian split squats', ['dumbbell bulgarian split squat', 'bulgarian split squat'], 5, 50, 'Weight = one dumbbell. Back foot on a bench: seat in the highest position, backrest in the 4th slot.'),
+  ] },
+  { name: 'Mid-week', items: [
+    S('Romanian deadlifts', ['romanian deadlift', 'rdl'], 315),
+    H('Chest-supported isolateral row machine', ['plate-loaded chest-supported underhand row', 'chest-supported row'], 5, undefined, 'Plate-loaded, underhand grip.'),
+    H('Machine chest flies', ['machine chest fly', 'pec deck'], 10, undefined, 'The machine with handles, not the cables.'),
+    H('Cable reverse flies', ['cable reverse fly', 'reverse cable fly'], 5),
+    H('Calf raises', ['calf raise'], 10),
+    H('Cable crunches', ['cable crunch'], 10),
+  ] },
+];
+
+/** "Barbell bench press (225 for max reps)" and "barbell bench presses" both read "barbell bench pres". */
+const nameKey = (n: string) => n.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(Boolean).map((w) => w.replace(/(es|s)$/, '')).join(' ');
+
+/**
+ * Adds the Full body and Mid-week workouts once (healthsettings `planV` 2). An exercise of the
+ * same name is reused, so its history and charts stay; it takes the new name, type and weight
+ * step, its notes gain the machine settings, and suggestions start over from the given weight
+ * (`startAt`). A workout already called Full body or Mid-week is updated in place. Other workouts
+ * stay, after these two. Weekday labels are cleared everywhere: a workout is picked from the list.
+ */
+async function addPlanV2() {
+  const s = await get<HealthSettings>('healthsettings', 'main');
+  if (!s || (s.planV ?? 1) >= 2) return;
+  if (s.planV == null) { // existing data: keep a copy that Data → snapshots can bring back
+    try { await (await import('../autosave')).preserveCurrent(); } catch { /* the plan still goes in */ }
+  }
+  const [exercises, templates] = await Promise.all([list<Exercise>('exercises'), list<Template>('templates')]);
+  const now = new Date().toISOString();
+  const used = new Set<string>();
+  const changed: Exercise[] = [];
+  const made: Template[] = [];
+  for (const [ti, plan] of PLAN_V2.entries()) {
+    const items: PlanItem[] = [];
+    for (const spec of plan.items) {
+      const keys = new Set([spec.name, ...spec.aka].map(nameKey));
+      const old = exercises.find((e) => !used.has(e.id) && keys.has(nameKey(e.name)));
+      const note = old?.note && spec.note && !old.note.includes(spec.note) ? `${spec.note}\n${old.note}` : (old?.note ?? spec.note);
+      const ex: Exercise = {
+        ...(old ?? { id: uid(), machines: [], chart: true }),
+        name: spec.name, kind: spec.kind, increment: spec.increment, note, startAt: now,
+      } as Exercise;
+      if (old?.kind === 'maxreps') { delete ex.target; }
+      used.add(ex.id);
+      changed.push(ex);
+      items.push(spec.kind === 'strength'
+        ? { exerciseId: ex.id, sets: 5, reps: 5, weight: spec.weight ?? null }
+        : { exerciseId: ex.id, sets: 3, reps: 8, repsMax: 10, weight: spec.weight ?? null });
+    }
+    const same = templates.find((t) => nameKey(t.name) === nameKey(plan.name));
+    made.push({ ...(same ?? { id: uid() }), name: plan.name, day: '', order: ti, items, exerciseIds: items.map((i) => i.exerciseId) });
+  }
+  const mine = new Set(made.map((t) => t.id));
+  const others = templates.filter((t) => !mine.has(t.id)).sort((a, b) => a.order - b.order)
+    .map((t, i) => ({ ...t, day: '', order: made.length + i }));
+  await putMany('exercises', changed);
+  await putMany('templates', [...made, ...others]);
+  await put('healthsettings', { ...s, planV: 2 });
 }
 
 // ---------- back to pounds ----------
@@ -157,29 +193,6 @@ export function history(workouts: Workout[], exerciseId: string, machine: string
       .map((e) => ({ at: w.startedAt, entry: e })));
 }
 
-export interface Suggestion { weight: number | null; goUp: boolean; text: string }
-
-/** What to lift next time, from the last session on the same machine. */
-export function suggest(ex: Exercise, workouts: Workout[], machine: string | null): Suggestion {
-  const rule = RULES[ex.kind];
-  const last = history(workouts, ex.id, machine).pop();
-  if (ex.kind === 'maxreps') {
-    const best = last ? Math.max(...last.entry.sets.filter(done).map((s) => s.reps)) : null;
-    return { weight: ex.target ?? null, goUp: false, text: best ? `Last time: ${ex.target ?? ''} × ${best}. Beat it.` : `${ex.target ?? ''} lb for as many reps as possible.` };
-  }
-  if (!last) return { weight: ex.baseWeight ?? null, goUp: false, text: ex.baseWeight ? `Start at ${ex.baseWeight} lb.` : 'First time: pick a starting weight.' };
-  const sets = last.entry.sets.filter(done);
-  const lastSet = sets[sets.length - 1];
-  const top = Math.max(...sets.map((s) => s.weight));
-  const summary = sets.map((s) => s.reps).join(', ');
-  if (!rule.threshold) return { weight: top, goUp: false, text: `Last time: ${sets.map((s) => `${s.weight}×${s.reps}`).join(', ')}` };
-  if (lastSet.reps >= rule.threshold) {
-    const next = Math.round((lastSet.weight + ex.increment) * 10) / 10;
-    return { weight: next, goUp: true, text: `Last: ${lastSet.weight} lb × ${summary}. Go up to ${next} lb.` };
-  }
-  return { weight: lastSet.weight, goUp: false, text: `Last: ${lastSet.weight} lb × ${summary}. Stay at ${lastSet.weight} lb (${rule.threshold}+ on the last set to go up).` };
-}
-
 /** One number per session for the progress chart: best estimated 1RM, or reps for max-reps lifts. */
 export function sessionMetric(ex: Exercise, e: Entry): number | null {
   const sets = e.sets.filter(done);
@@ -189,13 +202,6 @@ export function sessionMetric(ex: Exercise, e: Entry): number | null {
     return at.length ? Math.max(...at.map((s) => s.reps)) : null;
   }
   return Math.max(...sets.map((s) => e1rm(s.weight, s.reps)));
-}
-
-/** Starting sets for a new workout: the suggested weight, reps left to fill in. */
-export function startingSets(ex: Exercise, s: Suggestion): SetLog[] {
-  if (ex.kind === 'maxreps') return [{ weight: ex.target ?? s.weight, reps: null }];
-  if (ex.kind === 'pyramid') return [{ weight: null, reps: null }];
-  return [0, 1, 2].map(() => ({ weight: s.weight, reps: null }));
 }
 
 // ---------- runs ----------

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, type Project } from '../api';
 import { CAL, fmtDay, fmtWhen, isoDay, todayIso as calToday, upcoming, type CalEvent } from '../calendar/data';
 import { cachedEvents, type Game, type GameEvent } from '../games/data';
-import type { HealthSettings, Template } from '../health/data';
+import type { HealthSettings, Workout } from '../health/data';
 import { currentPhase, phaseOf, phaseWeek } from '../health/plan';
 import { nextSet, type MtgSet } from '../magic/news';
 import { BackupLine } from '../pages/Home';
@@ -13,7 +13,6 @@ import app from '../../app.config.json';
 import { HubLogo, SectionLogo } from './logos';
 import { SECTIONS, type Section } from './sections';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** Each team's next game (or the one on now), soonest first, with its Canadian channels;
     and the most recent result of any of them. */
@@ -54,7 +53,7 @@ export default function HubHome() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const games = useCollection<Game>('games');
   const health = useCollection<HealthSettings>('healthsettings');
-  const templates = useCollection<Template>('templates');
+  const workouts = useCollection<Workout>('workouts');
   const calEvents = useCollection<CalEvent>(CAL);
   const { next: matches, last } = useMatches();
   const [set, setSet] = useState<MtgSet | null>(null);
@@ -71,18 +70,8 @@ export default function HubHome() {
   const hs = health?.find((h) => h.id === 'main');
   const phase = hs ? currentPhase(hs) : null;
   const week = phase ? phaseWeek(phase.start) : null;
-  const todayKey = WEEKDAYS[new Date().getDay()];
-  const todayPlan = (templates ?? []).filter((t) => t.day === todayKey).sort((a, b) => a.order - b.order)[0];
-  // Without a workout today: the next day that has one.
-  const nextPlan = todayPlan ? null : (() => {
-    const d = new Date().getDay();
-    for (let i = 1; i <= 7; i++) {
-      const key = WEEKDAYS[(d + i) % 7];
-      const t = (templates ?? []).filter((x) => x.day === key).sort((a, b) => a.order - b.order)[0];
-      if (t) return { day: key, t };
-    }
-    return null;
-  })();
+  // The last finished workout (workouts are picked from a list, not tied to days).
+  const lastWorkout = (workouts ?? []).filter((w) => w.finishedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 
   const line: Record<Section['id'], string> = {
     magic: (() => {
@@ -137,8 +126,7 @@ export default function HubHome() {
       </span>
     );
   }
-  if (todayPlan) detail.health = <span className="tile-detail"><span className="tile-note">Today: {todayPlan.name}</span></span>;
-  else if (nextPlan) detail.health = <span className="tile-detail"><span className="tile-note dim">Next: {nextPlan.day} · {nextPlan.t.name}</span></span>;
+  if (lastWorkout) detail.health = <span className="tile-detail"><span className="tile-note dim">Last: {lastWorkout.name} · {new Date(lastWorkout.startedAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span></span>;
 
   // Coming up: each team's next game, the next Magic set, and the next thing arriving in Games
   // (a wishlist release, or a DLC or update of a game you own).
