@@ -2,7 +2,7 @@
  * Health section: exercises, templates (the 4-day split), workouts, runs,
  * the daily routine and the food log. Weights are in lb.
  */
-import { get, list, put, putMany, uid } from '../hub/db';
+import { get, list, put, putMany, remove, uid } from '../hub/db';
 
 export type Kind = 'hypertrophy' | 'strength' | 'pyramid' | 'maxreps';
 
@@ -40,7 +40,7 @@ export interface Run { id: string; startedAt: string; durationS: number; distanc
 export interface Step { id: string; text: string; order: number }
 export interface FoodEntry { id: string; date: string; time: string; text: string }
 export type PhaseKind = 'hypertrophy' | 'strength' | 'endurance' | 'power' | 'deload';
-export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number; /** 2 once the Full body / Mid-week plan (December 2026) was added. */ planV?: number; /** true for the few hours (December 2026) weights were stored in kg; `migrateLb` turns them back to lb and sets false. */ kg?: boolean }
+export interface HealthSettings { id: string; phase: string; phaseKind?: PhaseKind; phaseStart?: string; seeded?: boolean; seededV?: number; /** 2 once the Full body / Mid-week plan (December 2026) was added; 3 once the old 4-day split's workouts were removed. */ planV?: number; /** true for the few hours (December 2026) weights were stored in kg; `migrateLb` turns them back to lb and sets false. */ kg?: boolean }
 
 export const RULES: Record<Kind, { label: string; plan: string; reps?: number }> = {
   hypertrophy: { label: 'Hypertrophy', plan: '3 sets of 8–10. All three sets at 10: go up one weight step next time. Stuck at 8: a small drop is offered, never forced.', reps: 8 },
@@ -56,7 +56,7 @@ export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getM
 /** Loads the routine the first time the Health section opens, then makes sure the current plan is there (one shared run, so two screens opening at once cannot seed it twice). */
 let seeding: Promise<void> | null = null;
 export function ensureSeeded(): Promise<void> {
-  seeding ??= seed().then(migrateLb).then(addPlanV2).catch((e) => { seeding = null; throw e; });
+  seeding ??= seed().then(migrateLb).then(addPlanV2).then(dropOldSplit).catch((e) => { seeding = null; throw e; });
   return seeding;
 }
 
@@ -141,6 +141,21 @@ async function addPlanV2() {
   await putMany('exercises', changed);
   await putMany('templates', [...made, ...others]);
   await put('healthsettings', { ...s, planV: 2 });
+}
+
+/** The four workouts of the first split, by their exact seeded names (the owner asked to delete them, December 2026). */
+const OLD_SPLIT = ['Day 1: Back, shoulders, triceps', 'Day 2: Squats', 'Day 3: Chest, biceps, forearms', 'Day 4: Full body'];
+
+/** Removes the old split's workouts once (planV 3). Exercises and every logged session stay. */
+async function dropOldSplit() {
+  const s = await get<HealthSettings>('healthsettings', 'main');
+  if (!s || (s.planV ?? 0) !== 2) return;
+  const old = (await list<Template>('templates')).filter((t) => OLD_SPLIT.includes(t.name));
+  if (old.length) {
+    try { await (await import('../autosave')).preserveCurrent(); } catch { /* removal still goes ahead */ }
+    for (const t of old) await remove('templates', t.id);
+  }
+  await put('healthsettings', { ...s, planV: 3 });
 }
 
 // ---------- back to pounds ----------
