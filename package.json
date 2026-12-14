@@ -5,9 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev:magic": "APP=magic vite",
+    "dev:games": "APP=games vite",
+    "dev:sports": "APP=sports vite",
+    "dev:health": "APP=health vite",
+    "dev:organization": "APP=organization vite",
+    "build": "tsc --noEmit && node scripts/build.mjs",
     "deploy": "node scripts/deploy.mjs",
-    "preview": "vite preview --host --port 4173",
+    "preview": "vite preview --outDir dist --host --port 4173",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

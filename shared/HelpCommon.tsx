@@ -1,0 +1,29 @@
+import { Link } from 'react-router-dom';
+import { LEGACY } from './app';
+
+/** The part every guide ends with: getting around the app and what happens to your data. */
+export function HelpCommon() {
+  return (
+    <>
+      <p><Link className="btn" to="/data">Data and backups ›</Link></p>
+      <h2>Getting around</h2>
+      <ul>
+        <li><strong>The logo</strong> (top left) goes back to this app's first page.</li>
+        <li><strong>Tabs</strong> along the top bar switch between the app's pages. <strong>?</strong> opens this guide.</li>
+        <li><strong>Five apps.</strong> Sort the Multiverse, Games, Sports, Health and Organization are separate home-screen apps, each with its own data and its own backups.</li>
+        <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> → App version shows which version you have and has <em>Get the newest version</em> (your data is not touched).</li>
+        <li><strong>Internet</strong> is needed for fresh data (cards, news, scores, game search, exercise pictures), not to open the app or to log anything.</li>
+      </ul>
+
+      <h2>Your data and backups</h2>
+      <ul>
+        <li><strong>Saved on the phone instantly.</strong> Everything is written the moment you make it.</li>
+        <li><strong>Automatic snapshots.</strong> About 20 seconds after you stop (and when you leave the app) a snapshot is kept on the phone: the latest state and one per day for five days. Deleting or restoring sets the previous state aside first. <em>Data → Snapshots on this phone</em> restores any of them.</li>
+        <li><strong>Copy outside the phone.</strong> Connect GitHub once on the <Link to="/data">Data</Link> page of each app and its snapshots are also uploaded to a secret gist in your own account{LEGACY ? '' : ' (one backup file per app)'}. A lost or wiped phone can then be restored completely.</li>
+        <li><strong>Safety rules.</strong> An empty app never uploads, and a backup written by another device is never overwritten without asking.</li>
+        <li><strong>Backup file</strong> on the Data page: <em>Save backup file</em> keeps a copy by hand, <em>Restore from file</em> loads one (a backup of the old all-in-one app works too: each app takes only its own part).</li>
+        <li><strong>Not backed up</strong> (fetched again when needed): news, scores, the exercise library and card images.</li>
+      </ul>
+    </>
+  );
+}

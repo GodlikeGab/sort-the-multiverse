@@ -1,28 +1,36 @@
-# Hub (working title) — starting with Sort the Multiverse
+# Five apps — starting with Sort the Multiverse
 
-A personal, phone-first hub for five interests, each a section with a tile on the home screen:
+Five phone-first home-screen apps from one repository, each with its own address, icon and data:
 
-- **Magic**: Sort the Multiverse, the Commander deck-building swiper (below).
-- **Games**: library, wishlist with hype, release calendar, news for followed games, setup list.
-- **Health**: weight training with automatic progression, a run tracker, a daily routine.
-- **Sports**: Sharks, Bears and Raptors schedules, scores and news, plus league news.
-- **Calendar**: say what is coming up and when, and it is saved; look at it any time.
+| App | Address | What it does |
+| --- | --- | --- |
+| **Sort the Multiverse** | https://godlikegab.github.io/sort-the-multiverse/ | the Commander deck-building swiper (below) |
+| **Games** | https://godlikegab.github.io/sort-the-multiverse/games/ | library, wishlist with hype, release calendar, news for followed games, setup list |
+| **Sports** | https://godlikegab.github.io/sort-the-multiverse/sports/ | Sharks, Bears and Raptors schedules, scores, where to watch and news |
+| **Health** | https://godlikegab.github.io/sort-the-multiverse/health/ | workouts with automatic progression, runs, meal ideas, daily routine |
+| **Organization** | https://godlikegab.github.io/sort-the-multiverse/organization/ | say what is coming up and when, and it is saved (a task list comes later) |
 
-There is no server: everything is saved on the phone, fresh data is fetched when the app
-opens, and the automatic backup (Data page) covers every section. The app's name is a
-placeholder in `app.config.json` and can be changed there.
+There is no server: everything is saved on the phone, fresh data is fetched when an app opens,
+and each app backs itself up (its Data page: snapshots on the phone, optionally a secret GitHub
+gist, and backup files). Each app has one bar at the top: its logo (back to its first page), its
+tabs and **?** for its guide; *Data and backups* is at the top of every guide's last part.
+Logos (also the home-screen icons): Sort the Multiverse two cards; Games a sword behind a
+controller; Sports a hockey puck (Sharks) behind a football (Bears); Health a running shoe
+behind a dumbbell; Organization a speech bubble behind a calendar page.
 
-The hub's own logo is a grid of tiles with a cyan star (a collection of interests). Each
-section has its own logo: Magic two cards; Games a sword behind a controller; Health a running
-shoe behind a dumbbell; Sports a hockey puck (Sharks) behind a football (Bears); Calendar a speech bubble behind a calendar page. Each section has one bar at the top: the logo (tap it
-to go back to the hub), the section's tabs and **?** for that section's guide (Data is only on the home screen). The hub's
-home screen has a banner with the app's name, today's date, Data and ? instead; each tile shows a live detail (Magic round
-progress and today's goal, covers of games being played, the last workout, the latest
-result, your next calendar event), and *Coming up* below covers this week only (Monday to Sunday) and lists, in date and time order, your own events, each
-team's next game (with your TV channel), the next Magic set, and the next thing arriving in Games
-(a wishlist release, or a DLC or update of a game you own), each only if it falls before the end of
-Sunday. Every guide ends with the same
-*Getting around* and *Your data and backups* parts.
+**Moving from the all-in-one app (December 2026).** Until every app has its data, the main
+address still opens the old all-in-one hub, with everything in it. On an iPhone each home-screen
+app keeps its own storage, so a new app starts empty and shows *Bring your data over* on its
+first page:
+
+1. In the old app: home screen → **Data** → *Move to the separate apps* → **Copy** next to the app.
+2. Open the app's address in Safari → Share → **Add to Home Screen**, then open it from the home screen.
+3. Tap **Paste** (allow the paste). The data appears; the panel goes away.
+
+*Backup file* (the app's *File* in step 1, or any full backup) and *From GitHub backup* (the old
+app's gist, with a token) work too, and each app only takes its own part. In a desktop browser
+the apps share storage and bring their data over by themselves. Nothing is removed from the old
+app. Once every app has its data, the main address becomes Sort the Multiverse only.
 
 ## Sort the Multiverse (the Magic section)
 
@@ -443,18 +451,21 @@ npm install
 npm run dev
 ```
 
-Opens on `http://localhost:5173` with hot reload. `npm run build` writes the publishable app
-to `dist`; `npm run preview` serves that build on port 4173.
+Opens the old all-in-one app on `http://localhost:5173` with hot reload; `npm run dev:health`
+(or `dev:magic`, `dev:games`, `dev:sports`, `dev:organization`) runs one app. `npm run build`
+typechecks and writes the publishable site to `dist` (the root app, then each app in its folder);
+`npm run preview` serves it on port 4173; `npm run deploy` publishes it. `node scripts/icons.mjs`
+redraws the home-screen icons from the logos.
 
 ```
-app.config.json   the app's name (fills the title and the install manifest)
-src/hub/          hub home screen, sections list, shared storage (db.ts), news relay, line chart
-src/games/        Games section
-src/health/       Health section
-src/sports/       Sports section
-src/query.ts      search builder → Scryfall query
-src/scryfall.ts   Scryfall client (paging, rate limit)
-src/store.ts      all saved data (IndexedDB): projects, rounds, undo log, backup
-src/pages/        the Magic screens (PrintingsPage.tsx is the final round)
-public/sw.js      keeps the app itself available offline
+apps/magic/         Sort the Multiverse: store.ts (projects, rounds, undo), scryfall.ts, query.ts, pages/, components/
+apps/games/         Games
+apps/sports/        Sports
+apps/health/        Health (Train.tsx, plan.ts = progression, Run.tsx, Meals.tsx, …)
+apps/organization/  Organization (calendar/)
+  each app:         routes.tsx (tabs, pages), main.tsx, index.html, Help.tsx (guide), CLAUDE.md (notes)
+shared/             what every app uses: storage engine (store.ts, db.ts), backups (autosave.ts),
+                    moving data in (transfer.ts, Move.tsx), app frame, Data page, logos, styles, sw.js
+legacy/             the old all-in-one hub, kept at the main address until the move is done
+icons/<app>/        home-screen icons and favicon of each app
 ```

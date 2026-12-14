@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "app.config.json"]
+  "include": ["apps", "shared", "legacy"]
 }
