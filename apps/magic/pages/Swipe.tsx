@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { play } from '../../../shared/sound';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, DECISION_META, type Card, type Decision, type Project, type ProjectState } from '../api';
 import { CATEGORIES, categoryOf } from '../cards';
@@ -146,9 +147,11 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
 
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;
+    play(d === 'keep' ? 'toggle' : d === 'cut' ? 'remove' : 'tap');
     // The card that reaches today's goal gets a moment of celebration.
     if (!from && project?.dailyGoal && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
       setCelebrate(true);
+      play('success');
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
     }

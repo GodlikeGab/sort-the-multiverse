@@ -1,0 +1,59 @@
+import { lsKey } from './app';
+
+/**
+ * Interface sounds (premium refresh, December 2026: "some sounds"), synthesized with Web Audio,
+ * so there are no files to download. Quiet on purpose: a soft tick for presses, a rising pair for
+ * toggles, a small bell chord for real accomplishments. On an iPhone, Web Audio follows the
+ * silent switch. Off with the Sounds switch on the Data page (localStorage `sounds` = 'off').
+ */
+export type Sound = 'tap' | 'toggle' | 'success' | 'remove';
+
+let ctx: AudioContext | null = null;
+const KEY = lsKey('sounds');
+
+export const soundsOn = () => localStorage.getItem(KEY) !== 'off';
+export const setSoundsOn = (on: boolean) => { if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'off'); };
+
+/** Creates or wakes the audio context; browsers allow this only during a tap. */
+export function unlockAudio() {
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    ctx ??= new AC();
+    if (ctx.state === 'suspended') void ctx.resume();
+  } catch { /* no audio */ }
+}
+
+function tone(freq: number, at: number, dur: number, gain: number, type: OscillatorType = 'sine', glideTo?: number) {
+  if (!ctx) return;
+  const t = ctx.currentTime + at;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+export function play(s: Sound) {
+  if (!soundsOn()) return;
+  unlockAudio();
+  if (!ctx || ctx.state !== 'running') return;
+  switch (s) {
+    case 'tap': tone(1650, 0, 0.035, 0.035, 'sine', 1100); break;
+    case 'toggle': tone(880, 0, 0.05, 0.04); tone(1320, 0.045, 0.07, 0.04); break;
+    case 'remove': tone(700, 0, 0.09, 0.04, 'sine', 420); break;
+    case 'success':
+      // A soft bell chord: C6, E6, G6, then C7, each with a quiet octave shimmer.
+      [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+        tone(f, i * 0.07, 0.9 - i * 0.1, 0.06 - i * 0.008);
+        tone(f * 2, i * 0.07, 0.35, 0.012, 'triangle');
+      });
+      break;
+  }
+}

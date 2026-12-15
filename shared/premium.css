@@ -418,3 +418,35 @@ body:has(.swipe-page)::after, body:has(.footer-bar)::after { display: none; }
   .draw-check path { stroke-dashoffset: 0; }
   .ripple-layer { display: none; }
 }
+
+/* ==========================================================================
+   Premium, fourth pass (owner, December 2026: icons, sounds, animations "where they fit").
+   Every tab carries a line icon above its name (shared/icons.tsx); the active one lights up
+   and hops. Sounds are in shared/sound.ts.
+   ========================================================================== */
+.section-bar .section-tabs a:not(.home-link) {
+  flex-direction: column; gap: 3px; padding-top: 6px; padding-bottom: 5px; min-height: 46px;
+  border-radius: 15px; line-height: 1.05;
+}
+.section-bar .section-tabs a .tab-label,
+.section-bar .section-tabs:has(> a:nth-child(4)) a .tab-label,
+.section-bar .section-tabs:has(> a:nth-child(5)) a .tab-label { font-size: 0.72rem; font-weight: 650; letter-spacing: 0.01em; }
+.tab-ico { flex: none; opacity: 0.7; transition: opacity 0.25s, transform 0.4s var(--ease-spring), filter 0.25s; }
+.section-bar a:active .tab-ico { transform: scale(0.85); }
+.section-bar a.active .tab-ico {
+  opacity: 1; color: #7ff5ff; filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.85));
+  animation: ico-hop 0.55s var(--ease-spring);
+}
+@keyframes ico-hop { 0% { transform: translateY(0) scale(0.8); } 45% { transform: translateY(-3px) scale(1.12); } 100% { transform: none; } }
+.section-bar a.active:not(.home-link) { animation: none; }
+.section-bar .help-link { align-self: center; }
+@media (prefers-reduced-motion: reduce) { .section-bar a.active .tab-ico { animation: none; } }
+
+/* ---------- review fixes (same pass) ---------- */
+/* Text-style buttons: defined here too, since not every app's polish.css has them. */
+.link-btn { all: unset; cursor: pointer; color: var(--accent); font-weight: 650; border-radius: 8px; }
+.link-btn:active { opacity: 0.7; }
+.link-btn:focus-visible { outline: 2px solid rgba(0, 229, 255, 0.7); outline-offset: 2px; }
+/* Sports boost: the percent box keeps room for two or three digits. */
+.held-pct { flex: 0 0 auto; }
+.held-pct .input { width: 64px; min-width: 64px; padding-inline: 8px; text-align: center; }

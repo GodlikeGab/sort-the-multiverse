@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useLayoutEffect, useRef, type ReactElement } fro
 import { createRoot } from 'react-dom/client';
 import { HashRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { initAutosave } from './autosave';
+import { play, unlockAudio } from './sound';
 import { initViewport } from './viewport';
 import './styles.css';
 import './polish.css';
@@ -51,10 +52,15 @@ function initFeel() {
   }, { passive: true });
   // A light haptic tick on presses: vibrate where the browser allows it (Android); on an iPhone
   // (iOS 18 and later), toggling a hidden switch gives the system's own tick. Elsewhere nothing.
+  // With a soft sound (sound.ts): a rising pair for things that switch on or off, a tick otherwise.
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
   document.addEventListener('click', (e) => {
     const t = e.target as Element | null;
     if (!t || hapticSwitch?.contains(t)) return;
-    if (t.closest?.(PRESSABLE)) tick();
+    const el = t.closest?.(PRESSABLE);
+    if (!el) return;
+    tick();
+    play(el.matches('.chip, .seg button, .tab, .load-tabs button, .section-bar a') ? 'toggle' : 'tap');
   });
 }
 

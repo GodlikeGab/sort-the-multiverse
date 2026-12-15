@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { THIS_APP } from './app';
 import BackupPage from './BackupPage';
+import { TabIcon } from './icons';
 import { SectionLogo } from './logos';
 import type { Section } from './sections';
 
@@ -18,7 +19,7 @@ export function AppFrame({ logo, tabs, home, help, children }: {
       <nav className="section-bar" aria-label={THIS_APP.name}>
         <Link to={home} className="home-link" aria-label={`${THIS_APP.name} home`}><SectionLogo id={logo} size={30} /></Link>
         <div className="section-tabs">
-          {path !== '/data' && tabs.map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}>{label}</NavLink>)}
+          {path !== '/data' && tabs.map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}><TabIcon label={label} /><span className="tab-label">{label}</span></NavLink>)}
         </div>
         <NavLink to={help} className="help-link" aria-label="Guide">?</NavLink>
       </nav>

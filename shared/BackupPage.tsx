@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { play, setSoundsOn, soundsOn } from './sound';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
   backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, preserveCurrent,
@@ -193,6 +194,8 @@ export default function BackupPage() {
         )}
       </div>
 
+      <SoundsPanel />
+
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>App version</h2>
         <span className="small"><code>{__APP_VERSION__}</code></span>
@@ -201,6 +204,23 @@ export default function BackupPage() {
         <div><button className="btn sm" onClick={() => void updateApp()}>Get the newest version</button></div>
       </div>
     </main>
+  );
+}
+
+/** Sounds on or off (sound.ts). Haptic ticks follow the phone's own settings. */
+function SoundsPanel() {
+  const [on, setOn] = useState(soundsOn());
+  return (
+    <div className="panel stack" style={{ marginTop: 14 }}>
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+        <h2>Sounds</h2>
+        <div className="seg">
+          <button className={on ? 'on' : ''} onClick={() => { setSoundsOn(true); setOn(true); play('success'); }}>On</button>
+          <button className={on ? '' : 'on'} onClick={() => { setSoundsOn(false); setOn(false); }}>Off</button>
+        </div>
+      </div>
+      <span className="muted small">Soft ticks on taps and a chime when you finish something. The phone's silent switch mutes them too.</span>
+    </div>
   );
 }
 
