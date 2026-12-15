@@ -43,7 +43,9 @@ export interface ProjectRec {
   rounds: RoundMeta[];
   state: ProjectState | null; // cached so the home screen is instant
   scannedAt?: string | null; // last new-card check
-  lastAdded?: { at: string; count: number; names: string[] } | null;
+  lastAdded?: { at: string; count: number; names: string[]; unbanned?: string[] } | null;
+  /** The Commander ban list (news.ts `banKey`) at the last full check; a different list triggers another. */
+  bansKey?: string;
   /** The daily-shuffle batch: random undecided cards dealt from the current round. */
   session?: { round: number; ids: string[]; startedAt: string } | null;
   /** New decisions made on one day (the latest day with any). */

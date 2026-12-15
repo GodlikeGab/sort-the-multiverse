@@ -14,6 +14,7 @@ import type {
   Card, Decision, NewProject, Project, ProjectState, RoundInfo, SortKey,
 } from './api';
 import { CATEGORIES, categoryOf, categoryRank } from './cards';
+import { banKey, banList, unbannedNames } from './news';
 import {
   fetchByOracleIds, fetchPricesById, fetchPrintings, isRealCard, isRealStoredCard, searchAll, searchFirstPage, toCard,
   type Printing,
@@ -172,7 +173,7 @@ async function toProject(p: ProjectRec, state: ProjectState | null, top?: number
     commander: p.commanderId ? ((await db.get('cards', p.commanderId)) as Card) ?? null : null,
     sort: p.sort, ignoreBad: p.ignoreBad, basics: p.basics, status: p.status, load: p.load,
     createdAt: p.createdAt, lastActivityAt: p.lastActivityAt,
-    scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null,
+    scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null, bansKey: p.bansKey ?? null,
     // The daily goal is always worked out afresh: a cached state may be from an older
     // version (no daily fields) or from another day.
     priority: p.priority ?? 0, art: p.art ?? null, dailyGoal: p.id === topId, state: state && { ...state, ...dailyState(p) },
@@ -455,7 +456,8 @@ export const api = {
       const want = mode === 'maybe' ? i.d === 'maybe' : !i.d && (p.ignoreBad || !bad.has(i.cardId));
       if (want && ids.push(i.cardId) >= limit) break;
     }
-    const cards = (await getCards(ids)).map((c) => (byId.get(c.id)?.newAt ? { ...c, isNew: true } : c));
+    const unb = await unbannedNames();
+    const cards = (await getCards(ids)).map((c) => (byId.get(c.id)?.newAt ? { ...c, isNew: true, unbanned: unb.has(c.name) || undefined } : c));
     return { cards, state: computeState(p, items, bad) };
   },
 
@@ -587,9 +589,15 @@ export const api = {
     const today = now().slice(0, 10);
     // Scryfall marks preview cards "not legal" until release day, so unreleased paper cards are accepted too.
     const query = start.query.replace(/(?<![-\w])legal:(\w+)/g, `(legal:$1 or (date>${today} game:paper -layout:token -layout:double_faced_token -layout:emblem -layout:art_series -st:token -st:memorabilia))`);
-    // Only printings from shortly before the project was created onwards can be new to it.
+    // Usually only printings from shortly before the project was created onwards can be new to it.
+    // But when the Commander ban list has changed since the last full check (or there never was one),
+    // the whole search runs once: an old card that was just unbanned (Sylvan Primordial, printed in
+    // 2012) is new to the pool too. Cards are matched by oracle id, so nothing already there comes twice.
     const since = new Date(new Date(start.createdAt).getTime() - 45 * 86400000).toISOString().slice(0, 10);
-    const raw = await searchAll(`${query} date>=${since}`, 'name', () => {});
+    const bans = await banList().catch(() => null);
+    const bansKey = bans ? banKey(bans.names) : null;
+    const full = bansKey != null && start.bansKey !== bansKey;
+    const raw = await searchAll(full ? query : `${query} date>=${since}`, 'name', () => {});
     const seen = new Set<string>();
     const found = raw.filter(isRealCard).map(toCard).filter((c) => c.id && c.name && !seen.has(c.id) && seen.add(c.id));
 
@@ -630,8 +638,13 @@ export const api = {
     }
 
     const names = fresh.map((c) => c.name).sort((a, b) => a.localeCompare(b));
+    const unb = await unbannedNames();
+    const unbanned = names.filter((n) => unb.has(n));
+    // Unbanned cards first, so they are never cut from the 30 names shown.
+    const shown = [...unbanned, ...names.filter((n) => !unb.has(n))].slice(0, 30);
     p.scannedAt = t;
-    if (fresh.length) p.lastAdded = { at: t, count: fresh.length, names: names.slice(0, 30) };
+    if (full) p.bansKey = bansKey!;
+    if (fresh.length) p.lastAdded = { at: t, count: fresh.length, names: shown, ...(unbanned.length ? { unbanned } : {}) };
     p.state = computeState(p, mem.items, await getBad());
     await db.put('projects', p);
     // Put them where they belong in the project's order, e.g. with the other planeswalkers.

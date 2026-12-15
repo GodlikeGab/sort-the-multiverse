@@ -164,6 +164,9 @@ marks them "not legal" until release day, the check accepts them.
 - A new card takes its place in the project's order. If you had finished the planeswalkers
   at 38/38, the chip reads 38/39 and that card comes up next, marked **New**.
 - The home screen and the project page show how many new cards are waiting.
+- **Unbanned cards count as new.** When the Commander ban list changes (the app reads it from
+  Scryfall at most twice a day), every project searches its whole pool once more, so a card that
+  was just unbanned joins the pools whose search it matches, marked **Unbanned** instead of New.
 - **Project page → New cards → Check now** runs the check on demand and lists what was added.
 - Nothing can run while the app is closed, so cards appear the next time you open it.
 

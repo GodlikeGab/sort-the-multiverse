@@ -107,6 +107,19 @@ export async function banList(force = false): Promise<BanState> {
   }
 }
 
+/** A short fingerprint of a ban list: projects remember it, and a different one means the list changed. */
+export function banKey(names: string[]): string {
+  let h = 5381;
+  for (const ch of names.join('\n')) h = (h * 33 + ch.codePointAt(0)!) >>> 0;
+  return `${names.length}.${h.toString(36)}`;
+}
+
+/** Names that left the Commander ban list while this device was watching (stored list only, no download). */
+export async function unbannedNames(): Promise<Set<string>> {
+  const s = (await get<{ data: BanState }>(COL, 'bans'))?.data;
+  return new Set((s?.changes ?? []).flatMap((c) => c.unbanned).filter((n) => !s?.names.includes(n)));
+}
+
 /* ---------- headlines ---------- */
 
 export interface Headline { title: string; url: string; date: string; source: string }

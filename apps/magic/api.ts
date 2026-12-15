@@ -31,6 +31,8 @@ export interface Card extends CardFace {
   decision?: Decision | null;
   /** Added to the project by a new-card check, and not decided yet. */
   isNew?: boolean;
+  /** Added because it left the Commander ban list. */
+  unbanned?: boolean;
 }
 
 export interface ProjectState {
@@ -80,7 +82,9 @@ export interface Project {
   /** When Scryfall was last asked for new cards matching this project's search. */
   scannedAt: string | null;
   /** The most recent batch of cards a check added. */
-  lastAdded: { at: string; count: number; names: string[] } | null;
+  lastAdded: { at: string; count: number; names: string[]; /** Of those, cards just taken off the Commander ban list. */ unbanned?: string[] } | null;
+  /** The ban list at the last full check (see `api.scanNewCards`). */
+  bansKey: string | null;
   /** Position in the owner's priority order (1 = first). */
   priority: number;
   /** The art shown for the project; null = the commander's default art. */

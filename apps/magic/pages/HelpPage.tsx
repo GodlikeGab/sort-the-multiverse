@@ -92,6 +92,7 @@ export default function HelpPage() {
         <li><strong>Added automatically.</strong> When you open the app it asks Scryfall for newly revealed cards that match each project's search, including previews of sets that are not out yet, and adds them to the current round.</li>
         <li><strong>In their place.</strong> A new card joins its card type. If planeswalkers were done at 38/38, the chip reads 38/39 and the card comes up next, marked New.</li>
         <li><strong>How often.</strong> At most every 12 hours per project, and only while the app is open (there is no server). The project page shows when it last checked and what was last added.</li>
+        <li><strong>Unbanned cards.</strong> When the Commander ban list changes, each project searches its whole pool once more, so a card that was just unbanned joins every project whose search it matches, marked Unbanned.</li>
         <li><strong>Check now</strong> on the project page runs the check on demand and lists what was added.</li>
         <li><strong>Previews</strong> get their final text and image automatically once the set is out.</li>
       </ul>

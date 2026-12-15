@@ -7,8 +7,13 @@
  * its search and are not in its pool yet (see `api.scanNewCards`). Scryfall
  * lists preview cards as soon as they are officially revealed, so this follows
  * a preview season without having to watch for set announcements.
+ *
+ * Unbans: the Commander ban list is checked too (news.ts). When it differs from the
+ * list a project last saw, that project's whole search runs again at once, so cards
+ * that just became legal join its pool, marked as unbanned.
  */
 import { api } from './api';
+import { banKey, banList } from './news';
 import { purgeNonCardsEverywhere } from './store';
 
 const EVERY_MS = 12 * 3600_000;
@@ -18,9 +23,13 @@ export async function checkAllProjects() {
   if (running || !navigator.onLine) return;
   running = true;
   try {
+    // A changed Commander ban list (an unban, say) is checked right away, not 12 hours later.
+    const bans = await banList().catch(() => null);
+    const key = bans ? banKey(bans.names) : null;
     for (const p of await api.projects()) {
       if (p.status !== 'ready') continue;
-      if (p.scannedAt && Date.now() - new Date(p.scannedAt).getTime() < EVERY_MS) continue;
+      const banChanged = key != null && p.bansKey !== key;
+      if (!banChanged && p.scannedAt && Date.now() - new Date(p.scannedAt).getTime() < EVERY_MS) continue;
       try {
         await api.scanNewCards(p.id);
       } catch {

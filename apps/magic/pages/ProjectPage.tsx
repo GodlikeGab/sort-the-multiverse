@@ -133,6 +133,7 @@ export default function ProjectPage() {
         <span className="muted small">
           Whenever you open the app it asks Scryfall for newly revealed cards that match this project's search,
           including previews of sets that are not out yet, and adds them to the current round to review.
+          When the Commander ban list changes, cards that were just unbanned are added the same way.
         </span>
         <div className="pile-counts">
           <span>Last checked: {when(p.scannedAt)}</span>
@@ -141,7 +142,8 @@ export default function ProjectPage() {
         {p.lastAdded && (
           <span className="small">
             <span className="muted">Last added ({when(p.lastAdded.at)}): </span>
-            {p.lastAdded.names.join(', ')}
+            {p.lastAdded.unbanned?.length ? <><span className="ban-tag unbanned">Unbanned</span> {p.lastAdded.unbanned.join(', ')}{p.lastAdded.names.length > p.lastAdded.unbanned.length ? '; ' : ''}</> : null}
+            {p.lastAdded.names.filter((n) => !p.lastAdded!.unbanned?.includes(n)).join(', ')}
             {p.lastAdded.count > p.lastAdded.names.length && ` and ${p.lastAdded.count - p.lastAdded.names.length} more`}
           </span>
         )}
