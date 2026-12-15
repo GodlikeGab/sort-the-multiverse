@@ -527,3 +527,49 @@ html.scrolling :is(.empty, .sec-head, .news-head, .coming-up h2, .help h2)::befo
 /* Not behind Magic's swipe card, where the card should stand alone. */
 body:has(.swipe-page) .snow { display: none; }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+
+/* ==========================================================================
+   Icons on section headings, buttons and empty screens (owner request, December 2026).
+   decor.ts sets data-ico (and data-empty) from the element's words and defines --ico per icon;
+   these rules draw it as a mask in the element's own colour. Unknown words keep the old look.
+   ========================================================================== */
+/* Section headings: the glowing dot becomes a small glowing icon. */
+:is(.sec-head, .news-head, .coming-up h2)[data-ico]::before {
+  width: 15px; height: 15px; border-radius: 0; flex: none; box-shadow: none; transform: none;
+  background: linear-gradient(180deg, #a5f8ff, var(--accent));
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+  filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.75));
+  animation: none;
+}
+/* Buttons: an icon before the label, in the label's colour. */
+.btn[data-ico]::before {
+  content: ''; flex: none; width: 1.05em; height: 1.05em; margin-left: -2px;
+  background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+  transition: transform 0.3s var(--ease-spring);
+}
+.btn.sm[data-ico]::before { width: 0.95em; height: 0.95em; }
+.btn[data-ico][data-pressed]::before { transform: scale(0.85); }
+.btn[data-ico="play"]::before { width: 0.85em; height: 0.85em; }
+.btn.primary[data-ico="play"]::before { animation: nudge 2.8s ease-in-out infinite; }
+@keyframes nudge { 0%, 70%, 100% { transform: translateX(0); } 80% { transform: translateX(2px); } 90% { transform: translateX(-1px); } }
+.btn[data-ico="refresh"]:active::before, .btn[data-ico="refresh"][data-pressed]::before { transform: rotate(-200deg); }
+
+/* Empty lines ("None yet.", "No upcoming games."): a small faint icon in front. */
+p[data-empty="line"], div[data-empty="line"] { display: flex; align-items: center; gap: 9px; }
+span[data-empty="line"] { display: inline-flex; align-items: center; gap: 9px; }
+[data-empty="line"]::before {
+  content: ''; flex: none; width: 18px; height: 18px; border-radius: 0;
+  background: #4d5b5e;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+/* Empty screens: a large glowing icon above the message, gently floating. */
+[data-empty="big"]::before {
+  content: ''; display: block; width: 46px; height: 46px; margin: 0 auto 14px;
+  background: linear-gradient(180deg, #c8fbff, var(--accent) 70%);
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+  filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.6));
+  animation: float 5s ease-in-out infinite;
+}
+html.scrolling :is([data-empty="big"], .btn.primary[data-ico="play"])::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { [data-empty="big"]::before, .btn[data-ico]::before { animation: none !important; } }

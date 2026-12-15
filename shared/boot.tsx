@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useLayoutEffect, useRef, type ReactElement } fro
 import { createRoot } from 'react-dom/client';
 import { HashRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { initAutosave } from './autosave';
+import { initDecor } from './decor';
 import { play, unlockAudio } from './sound';
 import { initViewport } from './viewport';
 import './styles.css';
@@ -17,6 +18,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   initViewport();
   initFeel();
   initSnow();
+  initDecor();
   initAutosave();
   for (const f of inits) f();
   createRoot(document.getElementById('root')!).render(
