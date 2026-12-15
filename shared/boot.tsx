@@ -29,41 +29,96 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
 }
 
 /**
- * Premium layer (December 2026). iOS Safari shows :active (pressed) styles only when the page
- * listens for touches, so every press gives way under the finger.
+ * Premium layer (December 2026): how presses feel on a touch screen. The browser's own :active
+ * state fires the instant a finger lands, also when that finger is starting a scroll, so cards
+ * shrank and rippled under a scrolling thumb (owner: "janky with touch"). On touch, a press is now
+ * shown only once the finger has rested on a control for a moment without moving (data-pressed,
+ * styled in premium.css), and let go the instant the page scrolls; the ripple plays when a tap
+ * actually happens (finger lifted, no scroll) and is removed if the page moves. A mouse keeps the
+ * browser's :active. Looping light effects pause while the page scrolls (html.scrolling).
  */
 function initFeel() {
-  document.addEventListener('touchstart', () => {}, { passive: true });
-  // Ripple: light spreads from where the finger landed. Drawn in a layer of its own over the
-  // pressed control (same box and corners), so the page's own elements are never touched.
+  const root = document.documentElement;
+  let pressed: HTMLElement | null = null;
+  let pending: HTMLElement | null = null;
+  let timer = 0;
+  let sx = 0;
+  let sy = 0;
+  let downAt = 0;
+  const release = (keep = 0) => {
+    window.clearTimeout(timer);
+    pending = null;
+    const el = pressed;
+    pressed = null;
+    if (!el) return;
+    if (keep) window.setTimeout(() => el.removeAttribute('data-pressed'), keep);
+    else el.removeAttribute('data-pressed');
+  };
+  const press = (el: HTMLElement) => { pressed = el; el.setAttribute('data-pressed', ''); };
+
   document.addEventListener('pointerdown', (e) => {
-    const el = (e.target as Element | null)?.closest?.(PRESSABLE) as HTMLElement | null;
+    unlockAudio();
+    if (e.pointerType === 'mouse') return;
+    release();
+    const el = (e.target as Element | null)?.closest?.(TOUCHABLE) as HTMLElement | null;
     if (!el || (el as HTMLButtonElement).disabled) return;
-    const r = el.getBoundingClientRect();
-    const layer = document.createElement('span');
-    layer.className = 'ripple-layer' + (el.classList.contains('primary') ? ' on-primary' : '');
-    layer.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
-    const dot = document.createElement('i');
-    const size = Math.max(r.width, r.height) * 2.4;
-    dot.style.cssText = `left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px;width:${size}px;height:${size}px`;
-    layer.appendChild(dot);
-    document.body.appendChild(layer);
-    window.setTimeout(() => layer.remove(), 700);
+    sx = e.clientX; sy = e.clientY; downAt = performance.now();
+    pending = el;
+    // Long enough to tell a tap from the start of a scroll, short enough to feel instant.
+    timer = window.setTimeout(() => { if (pending === el) press(el); }, 90);
   }, { passive: true });
-  // A light haptic tick on presses: vibrate where the browser allows it (Android); on an iPhone
-  // (iOS 18 and later), toggling a hidden switch gives the system's own tick. Elsewhere nothing.
-  // With a soft sound (sound.ts): a rising pair for things that switch on or off, a tick otherwise.
-  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if ((pending || pressed) && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) release();
+  }, { passive: true });
+  document.addEventListener('pointerup', () => {
+    // A quick tap lifts before the press shows: flash it briefly so every tap still answers.
+    if (pending && !pressed && performance.now() - downAt < 400) { press(pending); release(120); }
+    else release(60);
+  }, { passive: true });
+  document.addEventListener('pointercancel', () => release(), { passive: true });
+
+  // Scrolling: let go of any press, drop ripples, pause looping effects until it settles.
+  let still = 0;
+  window.addEventListener('scroll', () => {
+    if (performance.now() < quietScrollUntil) return; // the app's own scroll (ScrollKeeper), not a finger
+    release();
+    document.querySelectorAll('.ripple-layer').forEach((r) => r.remove());
+    if (!root.classList.contains('scrolling')) root.classList.add('scrolling');
+    window.clearTimeout(still);
+    still = window.setTimeout(() => root.classList.remove('scrolling'), 180);
+  }, { passive: true, capture: true });
+
+  // A real tap: ripple from where the finger was, a haptic tick and a soft sound (sound.ts).
   document.addEventListener('click', (e) => {
     const t = e.target as Element | null;
     if (!t || hapticSwitch?.contains(t)) return;
-    const el = t.closest?.(PRESSABLE);
+    const el = t.closest?.(PRESSABLE) as HTMLElement | null;
     if (!el) return;
+    ripple(el, e.clientX || sx, e.clientY || sy);
     tick();
     play(el.matches('.chip, .seg button, .tab, .load-tabs button, .section-bar a') ? 'toggle' : 'tap');
   });
 }
 
+/** Light spreading from a point, drawn in a layer of its own over the control (never inside it). */
+function ripple(el: HTMLElement, x: number, y: number) {
+  if (!el.isConnected) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width) return;
+  if (x < r.left || x > r.right || y < r.top || y > r.bottom) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+  const layer = document.createElement('span');
+  layer.className = 'ripple-layer' + (el.classList.contains('primary') ? ' on-primary' : '');
+  layer.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
+  const dot = document.createElement('i');
+  const size = Math.max(r.width, r.height) * 2.2;
+  dot.style.cssText = `left:${x - r.left - size / 2}px;top:${y - r.top - size / 2}px;width:${size}px;height:${size}px`;
+  layer.appendChild(dot);
+  document.body.appendChild(layer);
+  window.setTimeout(() => layer.remove(), 520);
+}
+
+/** Everything that gives way under a finger (a wider set than what ripples and ticks). */
+const TOUCHABLE = '.btn, .run-btn, .section-bar .home-link, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate';
 const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project';
 let hapticSwitch: HTMLLabelElement | null = null;
 function tick() {
@@ -88,6 +143,8 @@ function tick() {
 
 /** A new screen opens at its top; Back returns to where that screen was left. */
 const kept = new Map<string, number>();
+/** Until when scroll events come from ScrollKeeper rather than the user (initFeel ignores them). */
+let quietScrollUntil = 0;
 function ScrollKeeper() {
   const { pathname } = useLocation();
   const how = useNavigationType();
@@ -104,6 +161,7 @@ function ScrollKeeper() {
     // The screen may still be loading its data: keep trying for a moment until it is tall enough.
     const until = performance.now() + 800;
     const go = () => {
+      quietScrollUntil = performance.now() + 250;
       window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
       if (Math.abs(window.scrollY - y) > 2 && performance.now() < until && current.current === pathname) requestAnimationFrame(go);
     };

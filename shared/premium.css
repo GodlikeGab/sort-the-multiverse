@@ -369,7 +369,7 @@ body:has(.swipe-page)::after, body:has(.footer-bar)::after { display: none; }
 .ripple-layer i {
   position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(190, 250, 255, 0.3) 0%, rgba(0, 229, 255, 0.14) 38%, rgba(0, 229, 255, 0) 68%);
-  animation: ripple 0.65s var(--ease-out) forwards;
+  animation: ripple 0.5s var(--ease-out) forwards;
 }
 .ripple-layer.on-primary i { background: radial-gradient(circle, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.2) 40%, rgba(255, 255, 255, 0) 68%); }
 @keyframes ripple { from { transform: scale(0); opacity: 1; } 70% { opacity: 0.8; } to { transform: scale(1); opacity: 0; } }
@@ -450,3 +450,57 @@ body:has(.swipe-page)::after, body:has(.footer-bar)::after { display: none; }
 /* Sports boost: the percent box keeps room for two or three digits. */
 .held-pct { flex: 0 0 auto; }
 .held-pct .input { width: 64px; min-width: 64px; padding-inline: 8px; text-align: center; }
+
+/* ==========================================================================
+   Premium, fifth pass (owner, December 2026: "lingering screen effects are a bit janky with
+   touch screen controls"). On touch, a press shows only once boot.tsx confirms it is not the
+   start of a scroll ([data-pressed]); the browser's instant :active is turned off for the same
+   controls. Looping effects pause while the page scrolls (html.scrolling), so scrolling never
+   competes with them for frames. The fixed body background (repainted on every scroll by some
+   phones) is gone; the aurora layer carries the light.
+   ========================================================================== */
+body { background: #000; background-attachment: scroll; }
+
+/* ---------- touch: no instant :active, only confirmed presses ---------- */
+@media (hover: none) {
+  :is(.btn, .act, .undo-bar, .info-btn, a.panel, button.panel, .project, a.hub-tile, .hub-tile, a.team-card, .team-card, .plan-card,
+      .chip, .tab, .seg button, .phase-chip, .type-chip, .print-tile, .art-tile, .cal-cell, .phase-choices button, .run-btn,
+      .meal-like, .game-row.lib-card, .plate-open, .plate-btn, .routine-item, .section-bar a, .load-tabs button):active:not([data-pressed]) {
+    transform: none !important;
+  }
+  .section-bar a:active:not([data-pressed]) .tab-ico, .hub-tile:active:not([data-pressed]) .tile-icon-wrap,
+  .team-card:active:not([data-pressed]) .team-logo, .plate-open:active:not([data-pressed]) svg { transform: none !important; }
+  .coming-row:active:not([data-pressed])::after { transform: none !important; color: #3a3a3a !important; }
+  :is(.news-item, .game-row:not(.lib-card), .round-row, .coming-row, .history-row):active:not([data-pressed]) { background: transparent !important; }
+  .btn.primary:active:not([data-pressed]) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(0, 80, 95, 0.35), 0 0 0 1px rgba(0, 229, 255, 0.5), 0 10px 28px -8px rgba(0, 229, 255, 0.75); }
+  .plate-btn:active:not([data-pressed]) { box-shadow: 0 0 12px color-mix(in srgb, var(--plate) 35%, transparent); }
+  .link-btn:active:not([data-pressed]) { opacity: 1; }
+}
+
+/* ---------- confirmed presses (touch and pen) ---------- */
+[data-pressed] { transition-duration: 0.1s !important; transition-timing-function: var(--ease-out) !important; }
+:is(.btn, .chip, .tab, .seg button, .phase-chip, .type-chip, .phase-choices button, .undo-bar, .info-btn, .load-tabs button)[data-pressed] { transform: scale(0.95) !important; }
+:is(a.panel, button.panel, .project, .hub-tile, .team-card, .plan-card, .game-row.lib-card, .routine-item, .print-tile, .art-tile)[data-pressed] { transform: scale(0.98) !important; }
+.cal-cell[data-pressed] { transform: scale(0.94) !important; }
+.plate-btn[data-pressed] { transform: scale(0.9) !important; box-shadow: 0 0 22px color-mix(in srgb, var(--plate) 70%, transparent); }
+.plate-open[data-pressed] { transform: scale(0.92) !important; }
+.plate-open[data-pressed] svg { transform: rotate(120deg); }
+.meal-like[data-pressed] { transform: scale(0.8) !important; }
+.run-btn[data-pressed] { transform: scale(0.95) !important; }
+.section-bar a:not(.home-link)[data-pressed] { transform: scale(0.93) !important; }
+.section-bar a[data-pressed] .tab-ico { transform: scale(0.85); }
+.section-bar .home-link[data-pressed] { transform: scale(0.92) !important; }
+.link-btn[data-pressed] { opacity: 0.7; }
+.btn.primary[data-pressed] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 6px rgba(0, 229, 255, 0.14), 0 8px 24px -8px rgba(0, 229, 255, 0.7); }
+:is(.news-item, .game-row:not(.lib-card), .round-row, .coming-row, .history-row)[data-pressed] { background: #0b0f10; }
+.coming-row[data-pressed]::after { transform: translateX(4px); color: var(--accent); }
+.team-card[data-pressed] .team-logo { transform: rotate(-8deg) scale(0.94); }
+.hub-tile[data-pressed] .tile-icon-wrap { transform: scale(0.9) rotate(-4deg); }
+
+/* ---------- while the page scrolls, looping effects hold still ---------- */
+html.scrolling :is(.routine-card, .projects > .project:first-child, .phase-card, .plan-card:first-of-type, .wk-dot, .wk-dot svg,
+  .tile-ico svg, .tile-ico .hand, .cal-cell.today, .live-box, .result.live, .run-btn, .section-bar .home-link svg, .draw-check path),
+html.scrolling :is(.btn.primary, .wk-day.today .wk-dot, .progress > span, .routine-progress span, .tile-meter span)::after,
+html.scrolling :is(.empty, .sec-head, .news-head, .coming-up h2, .help h2)::before {
+  animation-play-state: paused !important;
+}
