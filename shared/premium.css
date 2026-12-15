@@ -655,3 +655,22 @@ img[data-broken] { visibility: hidden; }
 .setup-head::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: none; }
 .setup-head::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, currentColor 45%, transparent), transparent); }
 .setup-head .muted { order: 0; font-size: 0.7rem; letter-spacing: 0; padding: 1px 8px; border-radius: 99px; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
+
+/* ---- Ninth pass: swipe from the left edge to go back (installed app; boot.tsx initEdgeBack) ---- */
+.edge-back {
+  position: fixed; left: 0; top: 50%; z-index: 70; width: 44px; height: 44px; border-radius: 50%; pointer-events: none;
+  transform: translate(-44px, -50%); opacity: calc(0.35 + var(--pull, 0) * 0.65);
+  background: radial-gradient(circle at 50% 35%, #101618, #030405);
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, calc(0.2 + var(--pull, 0) * 0.5)), 0 0 calc(var(--pull, 0) * 22px) rgba(0, 229, 255, 0.45);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+.edge-back::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; background: #7ee9f7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.25s var(--ease-spring), background 0.18s ease;
+}
+.edge-back[data-ready] { background: linear-gradient(180deg, #6ff3ff, #00c8e6); box-shadow: 0 0 0 1px #a8f8ff, 0 0 24px rgba(0, 229, 255, 0.7); }
+.edge-back[data-ready]::after { background: #001418; transform: translateX(-2px) scale(1.1); }
+.edge-back.went { transition: transform 0.24s ease-in, opacity 0.24s ease-in; transform: translate(24px, -50%) scale(0.6) !important; opacity: 0; }
+.edge-back.gone { transition: transform 0.22s ease-in, opacity 0.22s ease-in; transform: translate(-48px, -50%) !important; opacity: 0; }

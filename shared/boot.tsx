@@ -18,6 +18,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   initViewport();
   initFeel();
   initSnow();
+  initEdgeBack();
   initDecor();
   initAutosave();
   for (const f of inits) f();
@@ -204,4 +205,66 @@ function initSnow(now = new Date()) {
     snow.appendChild(f);
   }
   document.body.appendChild(snow);
+}
+
+/**
+ * Swipe from the left edge to go back, like a native iPhone app. Only in the installed app (Safari's
+ * own edge swipe does this in the browser), only when there is a screen to go back to, and never
+ * over a sheet or Magic's swipe page. A small cyan arrow follows the finger and fills once far enough.
+ */
+function initEdgeBack() {
+  const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (!installed) return;
+  const EDGE = 22, GO = 84;
+  let x0 = 0, y0 = 0, dx = 0, state: 0 | 1 | 2 = 0;
+  let cue: HTMLDivElement | null = null;
+  const drop = (went: boolean) => {
+    const c = cue; cue = null;
+    if (!c) return;
+    c.classList.add(went ? 'went' : 'gone');
+    window.setTimeout(() => c.remove(), 260);
+  };
+  document.addEventListener('touchstart', (e) => {
+    state = 0;
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (t.clientX > EDGE) return;
+    if (!((history.state as { idx?: number } | null)?.idx)) return;
+    if (document.querySelector('.backdrop, .swipe-page')) return;
+    x0 = t.clientX; y0 = t.clientY; dx = 0; state = 1;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!state) return;
+    const t = e.touches[0];
+    dx = t.clientX - x0;
+    const dy = t.clientY - y0;
+    if (state === 1) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { state = 0; return; }
+      if (dx < 12) return;
+      state = 2;
+      cue = document.createElement('div');
+      cue.className = 'edge-back';
+      cue.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(cue);
+    }
+    e.preventDefault();
+    if (cue) {
+      const pull = Math.min(dx, 140);
+      cue.style.top = `${t.clientY}px`;
+      cue.style.setProperty('--pull', String(Math.min(1, pull / GO)));
+      cue.style.transform = `translate(${Math.min(pull, GO) * 0.75 - 44}px, -50%)`;
+      const ready = dx >= GO;
+      if (ready !== cue.hasAttribute('data-ready')) { cue.toggleAttribute('data-ready', ready); if (ready) tick(); }
+    }
+  }, { passive: false });
+  const end = () => {
+    if (state === 2) {
+      const go = dx >= GO;
+      drop(go);
+      if (go) history.back();
+    }
+    state = 0;
+  };
+  document.addEventListener('touchend', end);
+  document.addEventListener('touchcancel', () => { state = 0; drop(false); });
 }
