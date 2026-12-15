@@ -129,15 +129,9 @@ export default function ProjectPage() {
       </div>
 
       <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>New cards</h2>
-        <span className="muted small">
-          Whenever you open the app it asks Scryfall for newly revealed cards that match this project's search,
-          including previews of sets that are not out yet, and adds them to the current round to review.
-          When the Commander ban list changes, cards that were just unbanned are added the same way.
-        </span>
-        <div className="pile-counts">
-          <span>Last checked: {when(p.scannedAt)}</span>
-          {s.newCount > 0 && <span className="new-pill">{s.newCount} new to review</span>}
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <h2 style={{ margin: 0 }}>New cards</h2>
+          {s.newCount > 0 && <span className="new-pill">{s.newCount} to review</span>}
         </div>
         {p.lastAdded && (
           <span className="small">
@@ -148,8 +142,8 @@ export default function ProjectPage() {
           </span>
         )}
         <div className="row">
+          <span className="small muted" style={{ flex: 1 }}>{checkMsg ?? `Checked ${when(p.scannedAt)}`}</span>
           <button className="btn sm" disabled={checking} onClick={checkNew}>{checking ? 'Checking…' : 'Check now'}</button>
-          {checkMsg && <span className="small muted">{checkMsg}</span>}
         </div>
       </div>
 
@@ -177,13 +171,14 @@ export default function ProjectPage() {
         </div>
       </div>
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Decklist export</h2>
-        <ExportBox projectId={p.id} version={`${s.keep}-${s.round}-${s.complete}`} />
-      </div>
+      <details className="panel fold" style={{ marginTop: 14 }}>
+        <summary><h2>Decklist export</h2><span className="faint">▾</span></summary>
+        <div className="stack" style={{ marginTop: 12 }}><ExportBox projectId={p.id} version={`${s.keep}-${s.round}-${s.complete}`} /></div>
+      </details>
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Saved search</h2>
+      <details className="panel fold" style={{ marginTop: 14 }}>
+        <summary><h2>Search and settings</h2><span className="faint">▾</span></summary>
+        <div className="stack" style={{ marginTop: 12 }}>
         <code className="query wrap">{p.query}</code>
         <div className="field">
           <label className="label" htmlFor="p-order">Order of the cards still to review</label>
@@ -194,13 +189,13 @@ export default function ProjectPage() {
             <option value="color">Color</option>
             <option value="random">Random (reshuffle)</option>
           </select>
-          <span className="hint">Takes effect immediately. Cards you already decided stay as they are.</span>
         </div>
         <div className="row">
           <button className="btn sm" onClick={() => navigate('/magic/new', { state: { from: p } })}>New project from this search</button>
           <button className="btn danger sm" onClick={remove}>Delete project</button>
         </div>
-      </div>
+        </div>
+      </details>
     </main>
   );
 }

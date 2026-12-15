@@ -45,6 +45,11 @@ app's data.
 
 ## Using it
 
+Screens stay simple (owner request, December 2026; the earlier version is on the `before-simplify`
+branch): explanations live in the in-app guide, the project page folds *Decklist export* and
+*Search and settings*, and the projects list ends with three totals (decided today, cards kept,
+daily-goal days this week).
+
 ### New project
 
 - **Name, format** and an optional **commander**, which limits the pool to its color identity.

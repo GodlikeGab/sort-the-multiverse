@@ -51,7 +51,6 @@ function ProjectCard({ p }: { p: Project }) {
         </>}
         <div className="row" style={{ marginTop: 4 }}>
           {s && <SwipeButtons projectId={p.id} s={s} />}
-          <Link className="btn" to={`/magic/projects/${p.id}`}>Open</Link>
           <span className="faint small" style={{ marginLeft: 'auto' }}>{ago(p.lastActivityAt)}</span>
         </div>
       </div>
@@ -122,6 +121,22 @@ function ReorderList({ projects, onChange }: { projects: Project[]; onChange: (p
   );
 }
 
+/** All projects at a glance: decisions today, cards kept, days the daily goal was met this week. */
+function Totals({ projects }: { projects: Project[] }) {
+  const st = projects.map((p) => p.state).filter((x): x is NonNullable<Project['state']> => !!x);
+  const top = projects.find((p) => p.dailyGoal)?.state;
+  const tiles: [string, string][] = [
+    [st.reduce((n, s) => n + s.today.n, 0).toLocaleString(), 'decided today'],
+    [st.reduce((n, s) => n + s.keep, 0).toLocaleString(), 'cards kept'],
+    [top ? `${top.week.filter((w) => w.done).length}/7` : '–', 'goal days this week'],
+  ];
+  return (
+    <div className="big-tiles" style={{ marginTop: 16 }}>
+      {tiles.map(([v, cap]) => <div key={cap} className="big-tile"><span className="big">{v}</span><span className="cap">{cap}</span></div>)}
+    </div>
+  );
+}
+
 export default function Home() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -141,29 +156,26 @@ export default function Home() {
 
   return (
     <main className="page">
-      <div className="page-head">
-        <h1>Projects</h1>
-        <span className="spacer" />
-        {(projects?.length ?? 0) > 1 && (
-          <button className={`btn ${reordering ? 'primary' : ''}`} onClick={() => setReordering((r) => !r)}>{reordering ? 'Done' : 'Reorder'}</button>
-        )}
-        {!reordering && <Link className="btn primary" to="/magic/new">＋ New project</Link>}
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+        {(projects?.length ?? 0) > 1
+          ? <button className={`btn sm ${reordering ? 'primary' : ''}`} onClick={() => setReordering((r) => !r)}>{reordering ? 'Done' : 'Reorder'}</button>
+          : <span />}
+        {!reordering && <Link className="btn primary sm" to="/magic/new">＋ New project</Link>}
       </div>
       {error && <p className="error">Can't reach the server: {error}</p>}
       {!projects && !error && <div className="spinner" />}
       {projects?.length === 0 && (
         <div className="empty">
           <h2>No projects yet</h2>
-          <p>Build a search, then swipe through the results round by round until only your deck is left.</p>
           <Link className="btn primary" to="/magic/new">Create your first project</Link>
         </div>
       )}
       {!!projects?.length && <BackupLine projects={projects} />}
       {reordering && projects && <>
-        <p className="small muted" style={{ marginTop: 0 }}>Put your projects in the order you want to work on them. The first one is also shown on the home screen.</p>
         <ReorderList projects={projects} onChange={setProjects} />
       </>}
       {!reordering && !!projects?.length && <div className="projects">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>}
+      {!reordering && !!projects?.length && <Totals projects={projects} />}
     </main>
   );
 }

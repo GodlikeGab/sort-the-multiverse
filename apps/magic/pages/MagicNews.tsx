@@ -46,15 +46,13 @@ export default function MagicNews() {
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
-      <div className="page-head"><h1>Magic news</h1></div>
-
       <h2 className="news-head">Commander bans and unbans</h2>
       <section className="panel stack" style={{ gap: 12 }}>
         {!bans.data && !bans.error && <div className="spinner" style={{ margin: '12px auto' }} />}
         {bans.error && !bans.data && <p className="small error" style={{ margin: 0 }}>{bans.error}</p>}
         {bans.data && <>
           {bans.data.changes.length === 0
-            ? <p className="small muted" style={{ margin: 0 }}>No change to the ban list since the app started watching it ({fmtDay(bans.data.since ?? bans.data.checkedAt)}). Changes show up here within a day of an announcement.</p>
+            ? <p className="small muted" style={{ margin: 0 }}>No change since {fmtDay(bans.data.since ?? bans.data.checkedAt)}.</p>
             : bans.data.changes.map((c) => (
               <div key={c.date} className="ban-change">
                 <span className="label">Seen {fmtDay(c.date)}</span>
@@ -92,7 +90,6 @@ export default function MagicNews() {
         <h2 className="news-head">Just released</h2>
         <div className="set-list">{recent.map((s) => <SetRow key={s.code} s={s} />)}</div>
       </>}
-      <p className="small faint" style={{ marginTop: 18 }}>Bans: Scryfall's Commander legality, checked twice a day. Headlines: Bing News, ban and unban stories only. Sets: Scryfall.</p>
     </main>
   );
 }

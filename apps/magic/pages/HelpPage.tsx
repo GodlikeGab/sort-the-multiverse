@@ -73,16 +73,18 @@ export default function HelpPage() {
 
       <h2>6. Export</h2>
       <ul>
+        <li><strong>Where:</strong> <em>Decklist export</em> near the bottom of the project page; tap it to open it.</li>
         <li><strong>Export to ManaBox</strong> downloads a .txt with one card per line under headers such as // COMMANDER and // CREATURES. Basic lands are not included; add them in ManaBox. Cards with a chosen printing carry its set code and collector number, e.g. 1 Sol Ring (TRC) 499.</li>
         <li><strong>Copy</strong> puts the same text on the clipboard.</li>
       </ul>
 
       <h2>Managing projects</h2>
       <ul>
+        <li><strong>Projects list.</strong> Tap a project's art or name to open it. Under the list, three totals: cards decided today across your projects, cards kept, and the days this week the daily goal was met.</li>
         <li><strong>Priority order.</strong> Reorder on the projects list sets the order you work in; new projects go to the end, and the first one shows on the home screen.</li>
         <li><strong>Project art.</strong> Change art on the project page picks any printing of the commander, or of another card by name.</li>
         <li><strong>Rename</strong> with the ✎ next to the project name.</li>
-        <li><strong>Re-sort</strong> the cards still to review from the project page.</li>
+        <li><strong>Search and settings</strong> (bottom of the project page, tap to open): the saved search, the order of the cards still to review (takes effect at once; decided cards stay as they are), <em>New project from this search</em> and <em>Delete project</em>.</li>
         <li><strong>New project from this search</strong> opens the builder pre-filled, to tweak the search. A project's own search cannot be changed once created.</li>
         <li><strong>Delete</strong> removes the project and its progress.</li>
       </ul>
@@ -100,6 +102,7 @@ export default function HelpPage() {
       <h2>News</h2>
       <ul>
         <li><strong>Commander bans and unbans.</strong> The ban list is read from Scryfall twice a day; each change it sees is listed with the date (banned in red, unbanned in green). Changes count from the first check on this phone; <em>Current ban list</em> shows the whole list.</li>
+        <li><strong>Sources.</strong> Bans: Scryfall's Commander legality. Headlines: Bing News, ban and unban stories only. Sets: Scryfall.</li>
         <li><strong>In the news.</strong> Headlines about Commander ban announcements from the last four months. Price stories are left out.</li>
         <li><strong>Upcoming sets.</strong> Paper sets not out yet, soonest first, with their Commander decks, release date, cards revealed so far and a countdown; recent sets follow under <em>Just released</em>. Tap one to open it on Scryfall. The next expansion also shows under <em>Coming up</em> on the hub's home screen.</li>
       </ul>
