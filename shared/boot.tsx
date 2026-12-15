@@ -33,6 +33,51 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
  */
 function initFeel() {
   document.addEventListener('touchstart', () => {}, { passive: true });
+  // Ripple: light spreads from where the finger landed. Drawn in a layer of its own over the
+  // pressed control (same box and corners), so the page's own elements are never touched.
+  document.addEventListener('pointerdown', (e) => {
+    const el = (e.target as Element | null)?.closest?.(PRESSABLE) as HTMLElement | null;
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    const r = el.getBoundingClientRect();
+    const layer = document.createElement('span');
+    layer.className = 'ripple-layer' + (el.classList.contains('primary') ? ' on-primary' : '');
+    layer.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
+    const dot = document.createElement('i');
+    const size = Math.max(r.width, r.height) * 2.4;
+    dot.style.cssText = `left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px;width:${size}px;height:${size}px`;
+    layer.appendChild(dot);
+    document.body.appendChild(layer);
+    window.setTimeout(() => layer.remove(), 700);
+  }, { passive: true });
+  // A light haptic tick on presses: vibrate where the browser allows it (Android); on an iPhone
+  // (iOS 18 and later), toggling a hidden switch gives the system's own tick. Elsewhere nothing.
+  document.addEventListener('click', (e) => {
+    const t = e.target as Element | null;
+    if (!t || hapticSwitch?.contains(t)) return;
+    if (t.closest?.(PRESSABLE)) tick();
+  });
+}
+
+const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project';
+let hapticSwitch: HTMLLabelElement | null = null;
+function tick() {
+  if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }
+  if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+  if (!hapticSwitch) {
+    const label = document.createElement('label');
+    label.setAttribute('aria-hidden', 'true');
+    label.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    input.tabIndex = -1;
+    label.appendChild(input);
+    // Keep these synthetic clicks away from the page's own listeners.
+    label.addEventListener('click', (ev) => ev.stopPropagation());
+    document.body.appendChild(label);
+    hapticSwitch = label;
+  }
+  hapticSwitch.click();
 }
 
 /** A new screen opens at its top; Back returns to where that screen was left. */
