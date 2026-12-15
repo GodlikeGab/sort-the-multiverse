@@ -87,13 +87,16 @@ function counts(p: ProjectRec, items: Rc[], bad: Set<string>) {
   return c;
 }
 
-/** Today's count and the last 7 days of the daily goal. */
+/** Today's count and this week of the daily goal, Monday to Sunday (owner, December 2026: like the Health app's week). */
 function dailyState(p: ProjectRec): Pick<ProjectState, 'today' | 'week'> {
   const day = localDay();
   const n = p.daily?.date === day ? p.daily.n : 0;
   const met = new Set(p.goalDays ?? []);
+  const mon = new Date();
+  mon.setHours(12, 0, 0, 0);
+  mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   const week = Array.from({ length: 7 }, (_, i) => {
-    const d = localDay(new Date(Date.now() - (6 - i) * 86400_000));
+    const d = localDay(new Date(mon.getTime() + i * 86400_000));
     return { date: d, done: met.has(d) };
   });
   return { today: { n, goal: DAILY_GOAL, done: met.has(day) || n >= DAILY_GOAL }, week };

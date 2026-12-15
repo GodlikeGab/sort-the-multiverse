@@ -391,3 +391,4 @@ details.fold[open] > summary .faint { transform: rotate(180deg); }
 }
 .big-tile .big { font-size: 1.6rem; font-weight: 850; font-variant-numeric: tabular-nums; }
 .big-tile .cap { font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.25; }
+.daily-day.later .dot { border-style: dashed; opacity: 0.5; }
