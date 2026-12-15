@@ -591,3 +591,48 @@ html.scrolling :is([data-empty="big"], .btn.primary[data-ico="play"])::before { 
 input, textarea { caret-color: #00e5ff; }
 /* Numbers in set rows and plate totals don't jiggle as they change. */
 .set-row input, .plate-total, .big-tile .big { font-variant-numeric: tabular-nums; }
+
+/* ---- Seventh pass: form controls and failures ---- */
+/* Checkboxes drawn in the app's style: a dark rounded square that fills cyan with a black check. */
+input[type="checkbox"]:not([switch]) {
+  -webkit-appearance: none; appearance: none; margin: 0; flex: none;
+  width: 22px; height: 22px; border-radius: 7px; cursor: pointer; position: relative;
+  background: linear-gradient(180deg, #121417, #08090a) padding-box, linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.06)) border-box;
+  border: 1.5px solid transparent;
+  transition: background .18s ease, box-shadow .25s ease, transform .2s var(--ease-spring);
+}
+input[type="checkbox"]:not([switch])::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 12px;
+  background: #001418;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0); transition: transform .25s var(--ease-spring);
+}
+input[type="checkbox"]:not([switch]):checked {
+  background: linear-gradient(180deg, #6ff3ff, #00c8e6) padding-box, linear-gradient(180deg, #a8f8ff, #00b4d0) border-box;
+  box-shadow: 0 0 14px -3px rgba(0,229,255,.7);
+}
+input[type="checkbox"]:not([switch]):checked::after { transform: scale(1); }
+input[type="checkbox"]:not([switch]):active { transform: scale(.9); }
+.check input[type="checkbox"], .setup-row input[type="checkbox"] { width: 22px; height: 22px; }
+
+/* Buttons that can't be used yet look quietly unavailable, not muddy. */
+.btn.primary:disabled, .btn.primary[disabled] {
+  filter: none; opacity: 1; color: rgba(0,229,255,.5); box-shadow: none;
+  background: linear-gradient(rgba(0,229,255,.07), rgba(0,229,255,.04)) padding-box, linear-gradient(rgba(0,229,255,.3), rgba(0,229,255,.12)) border-box; text-shadow: none;
+  border-color: transparent;
+}
+.btn.primary:disabled::after { display: none; }
+
+/* Date pickers: the calendar icon in the app's cyan; number boxes without desktop spinners. */
+input::-webkit-calendar-picker-indicator { filter: invert(78%) sepia(60%) saturate(2000%) hue-rotate(140deg) brightness(105%); opacity: .8; cursor: pointer; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+/* A picture that fails to load (offline, a moved file) leaves no broken-image icon (data-broken from decor.ts). */
+img[data-broken] { visibility: hidden; }
+/* Routine editing: the step name gets the room, the controls stay compact. */
+.edit-step { gap: 4px !important; }
+.edit-step .input { min-width: 0; flex: 1 1 auto; padding-left: 10px; padding-right: 8px; }
+.edit-step .chip { padding: 0 9px; font-size: .74rem; }
+.edit-step .btn.sm { min-width: 32px; width: 32px; padding: 0; justify-content: center; }

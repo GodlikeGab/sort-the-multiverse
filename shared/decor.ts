@@ -171,6 +171,9 @@ export function initDecor() {
   const observer = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } });
   const start = () => { observer.observe(document.body, { childList: true, subtree: true, characterData: true }); decorate(); };
   document.addEventListener('scroll', (e) => { const t = e.target; if (t instanceof Element && t.matches(SCROLLERS)) fade(t); }, { capture: true, passive: true });
+  // A picture that fails to load is hidden instead of showing the browser's broken-image icon.
+  document.addEventListener('error', (e) => { const t = e.target; if (t instanceof HTMLImageElement) t.setAttribute('data-broken', ''); }, true);
+  document.addEventListener('load', (e) => { const t = e.target; if (t instanceof HTMLImageElement && t.hasAttribute('data-broken')) t.removeAttribute('data-broken'); }, true);
   window.addEventListener('resize', () => document.querySelectorAll(SCROLLERS).forEach(fade));
   if (document.body) start(); else window.addEventListener('DOMContentLoaded', start);
 }
