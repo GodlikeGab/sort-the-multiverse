@@ -7,7 +7,7 @@ import { onProjectsChanged } from '../newcards';
 import { when } from '../../../shared/BackupPage';
 
 function ago(iso: string | null) {
-  if (!iso) return 'not started';
+  if (!iso) return '';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
@@ -37,17 +37,17 @@ function ProjectCard({ p }: { p: Project }) {
             <div className="row small" style={{ justifyContent: 'space-between', marginBottom: 5 }}>
               <span>
                 <span className="round-pill">Round {s.round}</span>{' '}
-                <strong>{s.reviewed.toLocaleString()}</strong> <span className="muted">of {s.total.toLocaleString()} reviewed</span>
+                <strong>{s.reviewed.toLocaleString()}</strong> <span className="muted">of {s.total.toLocaleString()}</span>
+              </span>
+              <span className="pile-counts" style={{ margin: 0 }}>
+                <span style={{ color: 'var(--keep)' }}>{s.keep.toLocaleString()} kept</span>
+                {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
+                {s.newCount > 0 && <span className="new-pill">{s.newCount} new</span>}
               </span>
             </div>
             <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
           </div>
           {p.dailyGoal && <DailyStrip s={s} />}
-          <div className="pile-counts">
-            <span style={{ color: 'var(--keep)' }}>{s.keep.toLocaleString()} kept</span>
-            {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
-            {s.newCount > 0 && <span className="new-pill">{s.newCount} new</span>}
-          </div>
         </>}
         <div className="row" style={{ marginTop: 4 }}>
           {s && <SwipeButtons projectId={p.id} s={s} />}
@@ -128,7 +128,7 @@ function Totals({ projects }: { projects: Project[] }) {
   const tiles: [string, string][] = [
     [st.reduce((n, s) => n + s.today.n, 0).toLocaleString(), 'decided today'],
     [st.reduce((n, s) => n + s.keep, 0).toLocaleString(), 'cards kept'],
-    [top ? `${top.week.filter((w) => w.done).length}/7` : '–', 'goal days this week'],
+    [top ? `${top.week.filter((w) => w.done).length}/7` : '–', 'goal days'],
   ];
   return (
     <div className="big-tiles" style={{ marginTop: 16 }}>
