@@ -16,6 +16,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   }
   initViewport();
   initFeel();
+  initSnow();
   initAutosave();
   for (const f of inits) f();
   createRoot(document.getElementById('root')!).render(
@@ -168,4 +169,37 @@ function ScrollKeeper() {
     go();
   }, [pathname, how]);
   return null;
+}
+
+/**
+ * Christmas snowfall (owner request, December 2026: "until early January"): from December 1 to
+ * January 6, soft flakes fall behind the page (premium.css .snow), never over text or taps.
+ * Outside those dates nothing is added. Transforms and opacity only, so the phone's compositor
+ * does the work; phones set to reduce motion get none.
+ */
+function initSnow(now = new Date()) {
+  const m = now.getMonth();
+  const d = now.getDate();
+  if (!((m === 11 && d >= 1) || (m === 0 && d <= 6))) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const snow = document.createElement('div');
+  snow.className = 'snow';
+  snow.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 34; i++) {
+    const f = document.createElement('i');
+    const size = 2 + Math.random() * 4;
+    const dur = 11 + Math.random() * 13;
+    f.style.cssText = [
+      `left:${Math.random() * 100}%`,
+      `width:${size}px`, `height:${size}px`,
+      `opacity:${0.35 + Math.random() * 0.5}`,
+      `--dx:${(Math.random() - 0.5) * 60}px`,
+      `--sway:${8 + Math.random() * 14}px`,
+      `animation-duration:${dur}s, ${3 + Math.random() * 3}s`,
+      `animation-delay:${-Math.random() * dur}s, ${-Math.random() * 4}s`,
+      size > 4.5 ? 'filter:blur(0.6px)' : '',
+    ].join(';');
+    snow.appendChild(f);
+  }
+  document.body.appendChild(snow);
 }
