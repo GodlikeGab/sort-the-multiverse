@@ -6,6 +6,8 @@ This repository is **Sort the Multiverse** (the Magic app) only. Make every chan
 
 **Publishing.** Every app is still served from this repository's `gh-pages` branch at the same address as before, so the installed apps and their data on the phone are unchanged: Sort the Multiverse at the root, the others in `games/`, `sports/`, `health/`, `organization/`, each published from its own repository into its own folder. `scripts/deploy.mjs` here replaces everything on the branch except those four folders, and never force-pushes (`node scripts/deploy.mjs --dry-run` shows the change without pushing). The service worker at the root still skips those folders (`SUBAPPS` in `vite.config.ts`); keep that. Never move an app's address, manifest id, database or backup names: the installed app and its data are tied to them.
 
+**Organization taken off the site (owner request, December 2026: "we'll focus on the interests for now").** The `organization/` folder was removed from `gh-pages`; the code stays in `GodlikeGab/organization`, and running its `npm run deploy` puts it back at the same address. `OTHER_APPS` in `scripts/deploy.mjs` and `SUBAPPS` in `vite.config.ts` still list it on purpose, so that folder stays reserved.
+
 ## Five apps (December 2026)
 
 (Superseded for the other four apps: each now has its own repository, see the top. Kept for the record and for Magic.) The owner asked to split the all-in-one hub into five separate home-screen apps, in one repository (not separate branches), each with its own address, icon, manifest and data:
