@@ -39,9 +39,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 
 /* ---------- arrival: each block of a page rises in, one after another ---------- */
 /* `backwards` only: once done, no transform remains, so fixed sheets inside still sit right. */
-.page:not(.swipe-page) > :not(.footer-bar):not(.backdrop):not(.celebrate):not(.toast),
+.page:not(.swipe-page) > :not(.footer-bar):not(.backdrop):not(.celebrate):not(.toast):not(.spinner):not(.run-btn),
 .stack > .panel, .hub-grid > *, .coming-list > *, .routine-list > li, .game-rows > * {
-  animation-name: rise-in; animation-duration: 0.5s; animation-timing-function: var(--ease-out); animation-fill-mode: backwards;
+  animation-name: rise-in; animation-duration: 0.5s; animation-timing-function: var(--ease-out); animation-fill-mode: backwards; animation-iteration-count: 1;
 }
 .page > :nth-child(2), .stack > .panel:nth-child(2), .hub-grid > :nth-child(2), .coming-list > :nth-child(2), .routine-list > li:nth-child(2), .game-rows > :nth-child(2) { animation-delay: 0.04s; }
 .page > :nth-child(3), .stack > .panel:nth-child(3), .hub-grid > :nth-child(3), .coming-list > :nth-child(3), .routine-list > li:nth-child(3), .game-rows > :nth-child(3) { animation-delay: 0.08s; }
@@ -200,4 +200,129 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 /* ---------- less motion for those who ask ---------- */
 @media (prefers-reduced-motion: reduce) {
   .btn.primary::after, .empty::before, .wk-day.today .wk-dot::after, .progress > span::after, .routine-progress span::after, .tile-meter span::after { animation: none !important; display: none; }
+}
+
+/* ==========================================================================
+   Premium, second pass (owner, December 2026: "push it further"). Surfaces are raised a hair
+   above the black and rimmed with light from the top left; each app's main card carries a slowly
+   circling light; type and numbers are bolder. The page itself stays true black.
+   ========================================================================== */
+:root {
+  --surface: linear-gradient(180deg, #0c0e0f 0%, #060707 55%, #030303 100%);
+  --surface-flat: linear-gradient(#070808, #070808);
+  --rim: linear-gradient(155deg, rgba(110, 240, 255, 0.34) 0%, #2a2a2a 22%, #151515 60%, #1d1d1d 100%);
+  --rim-soft: linear-gradient(170deg, #2e2e2e 0%, #171717 50%, #121212 100%);
+  --rim-on: linear-gradient(155deg, rgba(160, 248, 255, 0.95), rgba(0, 229, 255, 0.45) 45%, rgba(0, 229, 255, 0.2));
+}
+
+/* ---------- raised surfaces ---------- */
+.panel, .project, .section, .stat-tile, .big-tile, .reminder, .coming-list, .meal-card, .plan-card, .routine-item {
+  border: 1px solid transparent;
+  background: var(--surface) padding-box, var(--rim) border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 48px -30px rgba(0, 0, 0, 1), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.routine-item { background: var(--surface-flat) padding-box, var(--rim-soft) border-box; }
+.routine-item.next { background: linear-gradient(90deg, rgba(0, 229, 255, 0.12), #070808 70%) padding-box, var(--rim-on) border-box; }
+.hub-tile {
+  background:
+    radial-gradient(150px 120px at 34px 34px, rgba(0, 229, 255, 0.16), transparent 70%) padding-box,
+    var(--surface) padding-box,
+    var(--rim) border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 50px -30px rgba(0, 229, 255, 0.28);
+}
+.team-card {
+  background:
+    radial-gradient(200px 140px at 0% 0%, color-mix(in srgb, var(--team, #555) 30%, transparent), transparent 70%) padding-box,
+    var(--surface) padding-box,
+    linear-gradient(155deg, color-mix(in srgb, var(--team, #555) 70%, #fff 10%) 0%, #262626 25%, #151515 70%) border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 50px -30px color-mix(in srgb, var(--team, #000) 60%, transparent);
+}
+.game-row.lib-card { background: var(--surface-flat) padding-box, var(--rim-soft) border-box; }
+.game-row.lib-card::before { opacity: 0.3; }
+.stat-tile, .big-tile { position: relative; overflow: hidden; }
+.stat-tile::after, .big-tile::after {
+  content: ''; position: absolute; left: 20%; right: 20%; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(160, 248, 255, 0.55), transparent);
+}
+
+/* ---------- the main card of each app: a light that slowly circles its rim ---------- */
+@property --spin { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.routine-card, .projects > .project:first-child, .phase-card, .plan-card:first-of-type {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(0, 229, 255, 0.1), transparent 70%) padding-box,
+    var(--surface) padding-box,
+    conic-gradient(from var(--spin), #1d1d1d 0deg, #1d1d1d 200deg, rgba(0, 229, 255, 0.95) 280deg, #e9feff 300deg, rgba(0, 229, 255, 0.6) 320deg, #1d1d1d 360deg) border-box;
+  /* Both animations named in full: the arrival rise (once) and the circling light (forever). */
+  animation-name: spin-rim, rise-in !important;
+  animation-duration: 7s, 0.5s !important;
+  animation-timing-function: linear, var(--ease-out) !important;
+  animation-iteration-count: infinite, 1 !important;
+  animation-fill-mode: none, backwards !important;
+  animation-delay: 0s, 0s !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -34px rgba(0, 229, 255, 0.55);
+}
+@keyframes spin-rim { to { --spin: 360deg; } }
+
+/* ---------- type ---------- */
+.page-head h1 { font-size: 2.05rem; font-weight: 820; letter-spacing: -0.035em; }
+.hub-banner h1 { font-weight: 820; letter-spacing: -0.035em; }
+.panel h2, .plan-name, .meal-name, .project .title, .team-card h2, .team-card .name { font-weight: 760; letter-spacing: -0.02em; }
+.stat-tile .big, .big-tile .big { font-size: 2rem; font-weight: 850; letter-spacing: -0.04em; line-height: 1.05; }
+.stat-tile .cap, .big-tile .cap, .stat-tile .label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; color: #8a8a8a; }
+.run-stats .big { font-size: 2.6rem; font-weight: 850; letter-spacing: -0.045em; }
+.label, .field > label { color: #8f8f8f; }
+.routine-step { font-weight: 820; letter-spacing: -0.035em; }
+.wk-name { letter-spacing: 0.14em; }
+
+/* ---------- controls ---------- */
+.btn:not(.primary):not(.ghost):not(.tint):not(.danger) {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #1a1c1d, #0b0b0b) padding-box, var(--rim-soft) border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px -4px rgba(0, 0, 0, 0.9);
+}
+.btn.primary {
+  background: linear-gradient(180deg, #a6f9ff 0%, #2eeaff 38%, #00d4ec 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(0, 80, 95, 0.35), 0 0 0 1px rgba(0, 229, 255, 0.5), 0 10px 28px -8px rgba(0, 229, 255, 0.75);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.chip { background: linear-gradient(180deg, #121314, #080808) padding-box, var(--rim-soft) border-box; border: 1px solid transparent; }
+.chip.on {
+  color: #c9fbff;
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.26), rgba(0, 229, 255, 0.08)) padding-box, var(--rim-on) border-box;
+  box-shadow: 0 0 18px -5px rgba(0, 229, 255, 0.7);
+}
+.seg { border: 1px solid transparent; background: linear-gradient(#050606, #050606) padding-box, var(--rim-soft) border-box; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8); }
+.seg button.on {
+  color: #c9fbff;
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.28), rgba(0, 229, 255, 0.1));
+  box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 14px -4px rgba(0, 229, 255, 0.7);
+}
+.input, select.input, textarea.input { border: 1px solid transparent; background: linear-gradient(#060707, #060707) padding-box, var(--rim-soft) border-box; }
+.input:focus { background: linear-gradient(#060707, #060707) padding-box, var(--rim-on) border-box; }
+.phase-chip { border: 1px solid transparent; background: linear-gradient(180deg, #16191a, #080808) padding-box, var(--rim) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+
+/* ---------- section bar: the active tab is a solid lit capsule, the logo glows ---------- */
+.section-bar a.active:not(.home-link) {
+  color: #d8fdff;
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.3), rgba(0, 229, 255, 0.1)) padding-box;
+  box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 22px -6px rgba(0, 229, 255, 0.8);
+}
+.section-bar::after { background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.35) 50%, transparent); }
+.section-bar .home-link svg { filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.5)); }
+
+/* ---------- week strip and routine ---------- */
+.wk-dot { background: linear-gradient(180deg, #121415, #060606); border-color: #2a2a2a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.wk-day.today .wk-dot { background: radial-gradient(circle at 50% 30%, rgba(0, 229, 255, 0.28), #031012 75%); box-shadow: 0 0 20px -4px rgba(0, 229, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+.wk-day.done .wk-dot { background: radial-gradient(circle at 50% 30%, #8dffb0, #1fcf58 70%); box-shadow: 0 0 20px -4px rgba(57, 255, 122, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.routine-progress { height: 8px; border-radius: 4px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9); }
+.routine-progress span { box-shadow: 0 0 12px rgba(57, 255, 122, 0.6); }
+
+/* ---------- pictures ---------- */
+.game-cover { box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 1), 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 30px -12px rgba(0, 229, 255, 0.25); }
+.news-pic { border-radius: 12px; }
+.plan-pics .ex-pic.thumb { background: radial-gradient(circle at 50% 40%, #0b1416, #030303 75%); box-shadow: inset 0 0 0 1px #1b1b1b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .routine-card, .projects > .project:first-child, .phase-card, .plan-card:first-of-type { animation-name: none !important; }
 }
