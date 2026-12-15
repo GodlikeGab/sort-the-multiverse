@@ -636,3 +636,22 @@ img[data-broken] { visibility: hidden; }
 .edit-step .input { min-width: 0; flex: 1 1 auto; padding-left: 10px; padding-right: 8px; }
 .edit-step .chip { padding: 0 9px; font-size: .74rem; }
 .edit-step .btn.sm { min-width: 32px; width: 32px; padding: 0; justify-content: center; }
+
+/* ---- Eighth pass: sheets that leave as nicely as they arrive ---- */
+/* Modal.tsx sets data-closing for ~190 ms before the sheet goes: the backdrop fades, the sheet drops away. */
+.backdrop[data-closing] { animation: fade-away 0.19s ease-in forwards !important; pointer-events: none; }
+.backdrop[data-closing] .modal { animation: sheet-away 0.19s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+@media (min-width: 701px) { .backdrop[data-closing] .modal { animation-name: modal-away !important; } }
+@keyframes fade-away { to { opacity: 0; } }
+@keyframes sheet-away { to { transform: translateY(42%); } }
+@keyframes modal-away { to { transform: scale(0.96); opacity: 0; } }
+/* While pulled by hand, the inline transform leads (no keyframe fighting it). */
+.modal[style*="translateY"] { animation: none !important; }
+/* The grab handle brightens while the sheet is being pulled. */
+@media (max-width: 700px) { .modal[style*="translateY"]::before { background: #7ee9f7; box-shadow: 0 0 10px rgba(0, 229, 255, 0.6); } }
+
+/* Games setup lists: small capitals with a glowing dot, a fading line in the list's colour and a count pill. */
+.setup-head { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 8px; }
+.setup-head::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: none; }
+.setup-head::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, currentColor 45%, transparent), transparent); }
+.setup-head .muted { order: 0; font-size: 0.7rem; letter-spacing: 0; padding: 1px 8px; border-radius: 99px; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
