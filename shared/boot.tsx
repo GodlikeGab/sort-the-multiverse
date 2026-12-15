@@ -100,6 +100,9 @@ function initFeel() {
     if (!el) return;
     ripple(el, e.clientX || sx, e.clientY || sy);
     tick();
+    // Tapping the tab you're already on scrolls its page back to the top, as in native apps.
+    const href = el.matches('.section-bar a') ? el.getAttribute('href') : null;
+    if (href && href === location.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
     play(el.matches('.chip, .seg button, .tab, .load-tabs button, .section-bar a') ? 'toggle' : 'tap');
   });
 }

@@ -149,6 +149,10 @@ function decorate() {
     set(el, 'data-ico', pick(EMPTY_ICON, p) ?? pick(EMPTY_ICON, around) ?? 'inbox');
   });
   document.querySelectorAll(SCROLLERS).forEach(fade);
+  document.querySelectorAll('img:not([data-seen])').forEach((img) => {
+    img.setAttribute('data-seen', '');
+    if (!(img as HTMLImageElement).complete) img.setAttribute('data-wait', '');
+  });
 }
 
 /** Rows of chips that scroll sideways fade out at the edge that has more to show. */
@@ -172,8 +176,17 @@ export function initDecor() {
   const start = () => { observer.observe(document.body, { childList: true, subtree: true, characterData: true }); decorate(); };
   document.addEventListener('scroll', (e) => { const t = e.target; if (t instanceof Element && t.matches(SCROLLERS)) fade(t); }, { capture: true, passive: true });
   // A picture that fails to load is hidden instead of showing the browser's broken-image icon.
-  document.addEventListener('error', (e) => { const t = e.target; if (t instanceof HTMLImageElement) t.setAttribute('data-broken', ''); }, true);
-  document.addEventListener('load', (e) => { const t = e.target; if (t instanceof HTMLImageElement && t.hasAttribute('data-broken')) t.removeAttribute('data-broken'); }, true);
+  document.addEventListener('error', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLImageElement) { t.setAttribute('data-broken', ''); t.removeAttribute('data-wait'); }
+  }, true);
+  // A picture still downloading shimmers (data-wait); when it arrives it fades in (data-arrived).
+  document.addEventListener('load', (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLImageElement)) return;
+    t.removeAttribute('data-broken');
+    if (t.hasAttribute('data-wait')) { t.removeAttribute('data-wait'); t.setAttribute('data-arrived', ''); }
+  }, true);
   window.addEventListener('resize', () => document.querySelectorAll(SCROLLERS).forEach(fade));
   if (document.body) start(); else window.addEventListener('DOMContentLoaded', start);
 }

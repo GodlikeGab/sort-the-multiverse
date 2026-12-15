@@ -674,3 +674,17 @@ img[data-broken] { visibility: hidden; }
 .edge-back[data-ready]::after { background: #001418; transform: translateX(-2px) scale(1.1); }
 .edge-back.went { transition: transform 0.24s ease-in, opacity 0.24s ease-in; transform: translate(24px, -50%) scale(0.6) !important; opacity: 0; }
 .edge-back.gone { transition: transform 0.22s ease-in, opacity 0.22s ease-in; transform: translate(-48px, -50%) !important; opacity: 0; }
+
+/* ---- Tenth pass: pictures and reading ---- */
+/* A picture still downloading shows a soft moving sheen in its place, then fades in when it arrives. */
+img[data-wait] {
+  background: linear-gradient(100deg, #0a0c0d 30%, #161b1e 50%, #0a0c0d 70%) 0 0 / 300% 100%;
+  animation: img-wait 1.3s linear infinite !important;
+}
+@keyframes img-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+img[data-arrived] { animation: img-in 0.45s var(--ease-out) !important; }
+html.scrolling img[data-wait] { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { img[data-wait], img[data-arrived] { animation: none !important; } }
+/* Headings break into even lines; paragraphs avoid a lone last word. */
+h1, h2, h3, .page-head h1, .meal-card h3, .plan-card h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
