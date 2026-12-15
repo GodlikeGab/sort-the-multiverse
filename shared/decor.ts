@@ -144,8 +144,19 @@ function decorate() {
     const isEmpty = el.children.length === 0 && t.length < 80 && (EMPTY.test(p) || el.matches('.empty h2'));
     if (!isEmpty || el.closest('.btn, .section-bar, .modal .close')) { set(el, 'data-empty', undefined); set(el, 'data-ico', undefined); return; }
     set(el, 'data-empty', el.matches('.empty h2') || (el.matches('.empty p') && !el.parentElement?.querySelector('h2')) ? 'big' : 'line');
-    set(el, 'data-ico', pick(EMPTY_ICON, p) ?? 'inbox');
+    // What is missing is often named by the button beside the line ("Nothing here yet." + "Add a game").
+    const around = el.closest('.empty') ? plain(words(el.closest('.empty')!)) : p;
+    set(el, 'data-ico', pick(EMPTY_ICON, p) ?? pick(EMPTY_ICON, around) ?? 'inbox');
   });
+  document.querySelectorAll(SCROLLERS).forEach(fade);
+}
+
+/** Rows of chips that scroll sideways fade out at the edge that has more to show. */
+const SCROLLERS = '.chip-scroll, .tabs:not(.lists), .type-bar, .chips-row';
+function fade(el: Element) {
+  const { scrollLeft: x, scrollWidth: w, clientWidth: c } = el as HTMLElement;
+  const v = w - c > 4 ? (x > 4 ? 'l' : '') + (x < w - c - 4 ? 'r' : '') : '';
+  set(el, 'data-fade', v || undefined);
 }
 
 /** Icon shapes as CSS variables, then a watch on the page so new screens get their icons too. */
@@ -159,5 +170,7 @@ export function initDecor() {
   const run = () => { queued = false; decorate(); };
   const observer = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } });
   const start = () => { observer.observe(document.body, { childList: true, subtree: true, characterData: true }); decorate(); };
+  document.addEventListener('scroll', (e) => { const t = e.target; if (t instanceof Element && t.matches(SCROLLERS)) fade(t); }, { capture: true, passive: true });
+  window.addEventListener('resize', () => document.querySelectorAll(SCROLLERS).forEach(fade));
   if (document.body) start(); else window.addEventListener('DOMContentLoaded', start);
 }

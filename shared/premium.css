@@ -573,3 +573,21 @@ span[data-empty="line"] { display: inline-flex; align-items: center; gap: 9px; }
 }
 html.scrolling :is([data-empty="big"], .btn.primary[data-ico="play"])::before { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { [data-empty="big"]::before, .btn[data-ico]::before { animation: none !important; } }
+
+/* ---- Sixth pass: finishing touches ---- */
+/* Sideways chip rows fade at the edge that hides more (data-fade from decor.ts). */
+[data-fade="r"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
+[data-fade="l"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px); mask-image: linear-gradient(90deg, transparent, #000 34px); }
+[data-fade="lr"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+/* Stat captions: balanced lines, the same block height in every tile. */
+.big-tile .cap, .stat-tile .cap, .stat-tile .label { text-wrap: balance; letter-spacing: 0.035em; }
+.big-tile { justify-content: flex-start; }
+.big-tile .cap { min-height: 2.5em; display: flex; align-items: flex-start; justify-content: center; text-align: center; }
+/* Inputs: a calm focus ring instead of the browser's outline. */
+.input:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; box-shadow: 0 0 0 1px rgba(0,229,255,.55), 0 0 18px -4px rgba(0,229,255,.45); }
+::placeholder { color: rgba(255,255,255,.32); }
+/* Selected text and the text cursor in the app's cyan. */
+::selection { background: rgba(0,229,255,.3); color: #fff; }
+input, textarea { caret-color: #00e5ff; }
+/* Numbers in set rows and plate totals don't jiggle as they change. */
+.set-row input, .plate-total, .big-tile .big { font-variant-numeric: tabular-nums; }
