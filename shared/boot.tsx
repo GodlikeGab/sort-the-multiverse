@@ -126,7 +126,7 @@ function ripple(el: HTMLElement, x: number, y: number) {
 
 /** Everything that gives way under a finger (a wider set than what ripples and ticks). */
 const TOUCHABLE = '.btn, .run-btn, .section-bar .home-link, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate';
-const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project';
+const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
   if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }

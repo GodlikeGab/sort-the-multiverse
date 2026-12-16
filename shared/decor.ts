@@ -95,11 +95,12 @@ const BUTTONS: [RegExp, string][] = [
   [/^(delete|remove|clear)\b/, 'trash'],
   [/^(edit|change|rename)\b/, 'pencil'],
   [/^undo\b/, 'undo'],
-  [/^(swap|shuffle|deal)\b/, 'shuffle'],
+  [/^(swap|shuffle|deal|daily shuffle)\b/, 'shuffle'],
+  [/^track\b/, 'flag'],
   [/^back up|^backup/, 'cloud'],
   [/^(add|new|create|build)\b/, 'plus'],
   [/^(library|backlog)\b/, 'library'],
-  [/^(next|open|go|view|see|show)\b/, 'arrow'],
+  [/^(next|open|go|view|see|show|other)\b/, 'arrow'],
   [/^(pick printings|printings)/, 'cards'],
 ];
 

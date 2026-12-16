@@ -49,22 +49,24 @@ export default function Start() {
         </Link>
       ) : (
         <article className="panel home-hero magic-hero">
-          {projectCardImage(top) && <Link to={`/magic/projects/${top.id}`} className="magic-hero-art" aria-label={top.name}><img src={projectCardImage(top)!} alt="" /></Link>}
-          <div className="magic-hero-body">
-            <span className="label">{s?.today.done ? '✓ Daily goal done' : 'Today'}</span>
-            <Link to={`/magic/projects/${top.id}`} className="home-hero-title">{top.name}</Link>
-            <span className="small muted">{formatName(top.format)}{top.commander && <> · {top.commander.name}</>}</span>
-            {top.status === 'loading' && <span className="small muted">Fetching cards from Scryfall… {top.load.fetched}/{top.load.total || '?'}</span>}
-            {s && <>
-              <div className="goal-line">
-                <strong>{s.today.n}</strong><span className="muted">/{s.today.goal} today</span>
-                <span className="muted small" style={{ marginLeft: 'auto' }}>{s.reviewed.toLocaleString()} of {s.total.toLocaleString()}</span>
-              </div>
-              <div className="progress" aria-hidden><span style={{ width: `${Math.min(100, (s.today.n / Math.max(1, s.today.goal)) * 100)}%`, background: s.today.done ? 'var(--keep)' : 'var(--accent)' }} /></div>
-              <DailyStrip s={s} />
-              <div className="row" style={{ marginTop: 4 }}><SwipeButtons projectId={top.id} s={s} /></div>
-            </>}
+          <div className="magic-hero-top">
+            {projectCardImage(top) && <Link to={`/magic/projects/${top.id}`} className="magic-hero-art" aria-label={top.name}><img src={projectCardImage(top)!} alt="" /></Link>}
+            <div className="magic-hero-body">
+              <span className="label">{s?.today.done ? '✓ Daily goal done' : 'Today'}</span>
+              <Link to={`/magic/projects/${top.id}`} className="home-hero-title">{top.name}</Link>
+              <span className="small muted">{formatName(top.format)}{top.commander && <> · {top.commander.name}</>}</span>
+              {top.status === 'loading' && <span className="small muted">Fetching cards from Scryfall… {top.load.fetched}/{top.load.total || '?'}</span>}
+            </div>
           </div>
+          {s && <>
+            <div className={`goal-line ${s.today.done ? 'met' : ''}`}>
+              <strong>{s.today.n}</strong><span className="muted">/{s.today.goal} today</span>
+              <span className="muted small" style={{ marginLeft: 'auto' }}>{s.reviewed.toLocaleString()} of {s.total.toLocaleString()} reviewed</span>
+            </div>
+            <div className="progress" aria-hidden><span style={{ width: `${Math.min(100, (s.today.n / Math.max(1, s.today.goal)) * 100)}%`, background: s.today.done ? 'var(--keep)' : 'var(--accent)' }} /></div>
+            <DailyStrip s={s} />
+            <div className="magic-hero-actions"><SwipeButtons projectId={top.id} s={s} /></div>
+          </>}
         </article>
       )}
 

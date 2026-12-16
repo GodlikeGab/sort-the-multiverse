@@ -1124,11 +1124,18 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .home-row .grow > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-link.active { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent)); }
 
-/* Magic home: the top project's card beside its daily goal. */
-.magic-hero { flex-direction: row; align-items: flex-start; gap: 14px; }
-.magic-hero-art img { width: 96px; border-radius: 6px; display: block; box-shadow: 0 6px 24px rgba(0, 229, 255, .18); }
-.magic-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* Magic home: the top project's card beside its name, then the goal, the week and the buttons across. */
+.magic-hero { gap: 12px; }
+.magic-hero > * { width: 100%; }
+.magic-hero-top { display: flex; align-items: center; gap: 14px; }
+.magic-hero-art { flex: none; }
+.magic-hero-art img { width: 78px; border-radius: 5px; display: block; box-shadow: 0 6px 24px rgba(0, 229, 255, .18); }
+.magic-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .magic-hero-body .home-hero-title { color: inherit; text-decoration: none; }
+.magic-hero .daily-today { display: none; }
+.magic-hero .daily-days { width: 100%; justify-content: space-between; }
+.magic-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.magic-hero-actions .btn { flex: 1 1 150px; justify-content: center; text-align: center; margin: 0; }
 .goal-line { display: flex; align-items: baseline; gap: 2px; }
 .goal-line strong { font-size: 1.5rem; color: var(--accent); }
 .home-thumb.ban-mark { display: grid; place-items: center; color: var(--accent); font-size: 1.3rem; }
