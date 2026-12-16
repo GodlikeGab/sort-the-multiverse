@@ -19,6 +19,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   initFeel();
   initSnow();
   initEdgeBack();
+  initPops();
   initDecor();
   initAutosave();
   for (const f of inits) f();
@@ -84,6 +85,7 @@ function initFeel() {
   // Scrolling: let go of any press, drop ripples, pause looping effects until it settles.
   let still = 0;
   window.addEventListener('scroll', () => {
+    root.classList.toggle('scrolled', window.scrollY > 8); // the bar lifts off the page once it scrolls
     if (performance.now() < quietScrollUntil) return; // the app's own scroll (ScrollKeeper), not a finger
     release();
     document.querySelectorAll('.ripple-layer').forEach((r) => r.remove());
@@ -126,7 +128,7 @@ function ripple(el: HTMLElement, x: number, y: number) {
 
 /** Everything that gives way under a finger (a wider set than what ripples and ticks). */
 const TOUCHABLE = '.btn, .run-btn, .section-bar .home-link, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate';
-const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row';
+const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
   if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }
@@ -215,6 +217,24 @@ function initSnow(now = new Date()) {
  * own edge swipe does this in the browser), only when there is a screen to go back to, and never
  * over a sheet or Magic's swipe page. A small cyan arrow follows the finger and fills once far enough.
  */
+// A number that changes in place (a tile, a weight, a goal count) gives a small pop. Only text
+// changes count, not a new screen, so arriving on a page stays calm.
+const POPS = '.stat-tile .big, .big-tile .big, .weight-btn strong, .goal-line strong, .track-card .big';
+function initPops() {
+  const obs = new MutationObserver((records) => {
+    const seen = new Set<Element>();
+    for (const r of records) {
+      const el = r.target.parentElement?.closest(POPS);
+      if (!el || seen.has(el)) continue;
+      seen.add(el);
+      el.removeAttribute('data-pop');
+      void (el as HTMLElement).offsetWidth;
+      el.setAttribute('data-pop', '');
+    }
+  });
+  obs.observe(document.body, { characterData: true, subtree: true });
+}
+
 function initEdgeBack() {
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (!installed) return;
