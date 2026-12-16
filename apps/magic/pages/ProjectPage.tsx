@@ -34,13 +34,13 @@ export default function ProjectPage() {
     return () => clearInterval(t);
   }, [p?.status, load]);
 
-  if (error) return <main className="page"><p className="error">{error}</p><Link to="/magic">Back to projects</Link></main>;
+  if (error) return <main className="page"><p className="error">{error}</p><Link to="/magic/projects">Back to projects</Link></main>;
   if (!p) return <main className="page"><div className="spinner" /></main>;
 
   const remove = async () => {
     if (!confirm(`Delete “${p.name}” and all its progress? This cannot be undone.`)) return;
     await api.deleteProject(p.id);
-    navigate('/magic', { replace: true });
+    navigate('/magic/projects', { replace: true });
   };
 
   const checkNew = () => {
@@ -60,7 +60,7 @@ export default function ProjectPage() {
   const head = (
     <div className="page-head">
       <div style={{ minWidth: 0 }}>
-        <Link to="/magic" className="back-link">‹ Projects</Link>
+        <Link to="/magic/projects" className="back-link">‹ Projects</Link>
         <h1>{p.name} <button className="btn ghost sm" onClick={rename} aria-label="Rename project">✎</button></h1>
         <div className="muted small">
           {formatName(p.format)}{p.commander && <> · Commander: {p.commander.name}</>}

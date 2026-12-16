@@ -8,9 +8,10 @@ import NewProject from './pages/NewProject';
 import PrintingsPage from './pages/PrintingsPage';
 import ProjectPage from './pages/ProjectPage';
 import RoundPage from './pages/RoundPage';
+import Start from './pages/Start';
 import Swipe from './pages/Swipe';
 
-export const MAGIC_TABS: [string, string][] = [['/magic', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/news', 'News']];
+export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/news', 'News']];
 export const MAGIC_HOME = '/magic';
 export const MAGIC_HELP = '/magic/help';
 
@@ -25,8 +26,8 @@ function TopShuffle() {
   const [to, setTo] = useState<string | null>(null);
   useEffect(() => {
     api.projects()
-      .then((ps) => setTo(ps[0] ? `/magic/projects/${ps[0].id}/swipe?mode=shuffle` : '/magic'))
-      .catch(() => setTo('/magic'));
+      .then((ps) => setTo(ps[0] ? `/magic/projects/${ps[0].id}/swipe?mode=shuffle` : '/magic/projects'))
+      .catch(() => setTo('/magic/projects'));
   }, []);
   return to ? <Navigate to={to} replace /> : <main className="page"><div className="spinner" /></main>;
 }
@@ -35,9 +36,10 @@ function TopShuffle() {
 export function magicRoutes() {
   return (
     <>
-      <Route path="/magic" element={<Home />} />
+      <Route path="/magic" element={<Start />} />
+      <Route path="/magic/projects" element={<Home />} />
       <Route path="/magic/new" element={<NewProject />} />
-      <Route path="/magic/bad" element={<Navigate to="/magic" replace />} />
+      <Route path="/magic/bad" element={<Navigate to="/magic/projects" replace />} />
       <Route path="/magic/help" element={<HelpPage />} />
       <Route path="/magic/shuffle" element={<TopShuffle />} />
       <Route path="/magic/news" element={<MagicNews />} />

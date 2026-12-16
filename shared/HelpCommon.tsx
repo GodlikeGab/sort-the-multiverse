@@ -7,7 +7,7 @@ export function HelpCommon() {
       <p><Link className="btn" to="/data">Data and backups ›</Link></p>
       <h2>Getting around</h2>
       <ul>
-        <li><strong>The logo</strong> (top left) goes back to this app's first page.</li>
+        <li><strong>The logo</strong> (top left) goes back to this app's home page.</li>
         <li><strong>Tabs</strong> along the top bar switch between the app's pages. <strong>?</strong> opens this guide.</li>
         <li><strong>Gestures.</strong> In the home-screen app, swipe from the left edge of the screen to go back. Pull a sheet down to close it. Tap the tab you're on to jump back to the top.</li>
         <li><strong>Five apps.</strong> Sort the Multiverse, Games, Sports, Health and Organization are separate home-screen apps, each with its own data and its own backups.</li>

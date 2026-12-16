@@ -7,7 +7,7 @@ import { SectionLogo } from './logos';
 import type { Section } from './sections';
 
 /**
- * The frame of a separate app: one solid bar (its logo, back to its first page; its tabs;
+ * The frame of a separate app: one solid bar (its logo, to its home page (lit while there); its tabs;
  * ? for its guide) and its pages. Data (backups, version) is at /data, linked from every guide.
  */
 export function AppFrame({ logo, tabs, home, help, children }: {
@@ -17,7 +17,7 @@ export function AppFrame({ logo, tabs, home, help, children }: {
   return (
     <div className="app">
       <nav className="section-bar" aria-label={THIS_APP.name}>
-        <Link to={home} className="home-link" aria-label={`${THIS_APP.name} home`}><SectionLogo id={logo} size={30} /></Link>
+        <NavLink to={home} end className="home-link" aria-label={`${THIS_APP.name} home`}><SectionLogo id={logo} size={30} /></NavLink>
         <div className="section-tabs">
           {path !== '/data' && tabs.map(([to, label], i) => <NavLink key={to} to={to} end={i === 0}><TabIcon label={label} /><span className="tab-label">{label}</span></NavLink>)}
         </div>

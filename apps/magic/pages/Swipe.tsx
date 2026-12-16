@@ -147,7 +147,6 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
 
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;
-    play(d === 'keep' ? 'toggle' : d === 'cut' ? 'remove' : 'tap');
     // The card that reaches today's goal gets a moment of celebration.
     if (!from && project?.dailyGoal && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
       setCelebrate(true);
@@ -239,7 +238,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, info, queue]);
 
-  if (error && !st) return <main className="page"><p className="error">{error}</p><Link to="/magic">Back to projects</Link></main>;
+  if (error && !st) return <main className="page"><p className="error">{error}</p><Link to="/magic/projects">Back to projects</Link></main>;
   if (!project || !st || !phase) return <main className="page"><div className="spinner" /></main>;
 
   const allowed: Decision[] = phase === 'maybe' ? ['keep', 'cut'] : ['keep', 'cut', 'maybe'];

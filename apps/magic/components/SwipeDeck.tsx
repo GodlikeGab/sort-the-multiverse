@@ -1,6 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { DECISION_META, type Card, type Decision } from '../api';
 import { CardImage } from './CardModal';
+import { tick } from '../../../shared/boot';
+import { play } from '../../../shared/sound';
 
 const VEC: Record<Decision, { x: number; y: number }> = {
   keep: { x: 1, y: 0 },
@@ -58,7 +60,9 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
   const fly = (d: Decision) => {
     if (!top || leaving || !allowed.includes(d)) return;
     setLeaving(d);
-    try { navigator.vibrate?.(8); } catch { /* not supported */ }
+    // Sound and haptic the moment the card leaves the finger, not when it lands (owner: sounds felt late).
+    tick();
+    play(d === 'keep' ? 'toggle' : d === 'cut' ? 'remove' : 'tap');
     window.setTimeout(() => {
       // One batched update: the parent drops the card and the deck resets.
       onDecide(top, d);

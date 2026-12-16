@@ -9,6 +9,10 @@ export default function HelpPage() {
         Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left.
       </p>
 
+      <h2>Home</h2>
+      <ul>
+        <li>The app opens on <strong>Home</strong> (the logo brings you back): your top project with today's count toward the daily goal, the week's goal days and its swipe buttons; your other projects; the next set and the latest Commander ban-list change. Every project is on the <em>Projects</em> tab.</li>
+      </ul>
       <h2>1. Create a project</h2>
       <ul>
         <li><strong>Name and format.</strong> Every deck is 100 cards: the commander plus up to 99 others.</li>

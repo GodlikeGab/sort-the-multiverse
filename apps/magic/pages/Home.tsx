@@ -122,7 +122,7 @@ function ReorderList({ projects, onChange }: { projects: Project[]; onChange: (p
 }
 
 /** All projects at a glance: decisions today, cards kept, days the daily goal was met this week. */
-function Totals({ projects }: { projects: Project[] }) {
+export function Totals({ projects }: { projects: Project[] }) {
   const st = projects.map((p) => p.state).filter((x): x is NonNullable<Project['state']> => !!x);
   const top = projects.find((p) => p.dailyGoal)?.state;
   const tiles: [string, string][] = [
