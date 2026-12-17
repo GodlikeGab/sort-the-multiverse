@@ -392,3 +392,8 @@ details.fold[open] > summary .faint { transform: rotate(180deg); }
 .big-tile .big { font-size: 1.6rem; font-weight: 850; font-variant-numeric: tabular-nums; }
 .big-tile .cap { font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.25; }
 .daily-day.later .dot { border-style: dashed; opacity: 0.5; }
+
+/* Fifteenth pass (owner: the home card's week circles sat a little left of their letters; the
+   circles took the 5 px right margin of the small status dots, now reset in styles.css). The
+   two home buttons share one height and line, side by side. */
+.home-hero .magic-hero-actions > .btn { margin: 0; min-height: 46px; }
