@@ -11,6 +11,7 @@ const PATHS: Record<string, string> = {
   dumbbell: D('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
   shoe: D('<path d="M3.5 16.5c0-3.2.9-7.2 2-9.5l3.2 1.1c.2 1.9 1.9 3 4 3 3 0 6.3 2 7.3 5.4z"/><path d="M3.5 19h17"/>'),
   calendar: D('<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+  flame: D('<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.6 2.4-4.6.2 1.6 1 2.6 2.1 2.9C11 9 11 6 12 3z"/>'),
   trophy: D('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>'),
   list: D('<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4 7l1 1 2-2M4 12l1 1 2-2M4 17l1 1 2-2"/>'),
   basket: D('<path d="M4 10h16l-1.6 8.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path d="M8 10l3-6M16 10l-3-6M9.5 14v3M14.5 14v3"/>'),
@@ -57,7 +58,8 @@ const PATHS: Record<string, string> = {
 const HEADINGS: [RegExp, string][] = [
   [/^workouts?\b|^lifting/, 'dumbbell'],
   [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
-  [/^(this|next|last) (week|month)|^coming soon|^calendar|^upcoming(?! sets)/, 'calendar'],
+  [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)/, 'calendar'],
+  [/^streaks?|^in a row/, 'flame'],
   [/^all time|^records?|^best/, 'trophy'],
   [/^steps|^routine|^checklist/, 'list'],
   [/^ingredients/, 'basket'],
@@ -65,7 +67,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^earlier|^history|^past|^recent/, 'history'],
   [/^grocery|^shopping/, 'cart'],
   [/^favou?rites?/, 'heart'],
-  [/^press|^in the news|^news|^headlines/, 'news'],
+  [/^press|^in the news|^(magic |latest |game |team )?news|^headlines/, 'news'],
   [/^from the developers|^official/, 'megaphone'],
   [/^your teams|^teams?\b|^standings/, 'shield'],
   [/^safe/, 'shieldcheck'],
@@ -83,6 +85,7 @@ const HEADINGS: [RegExp, string][] = [
 
 /** Buttons: the whole label, first match wins. Labels that start with a symbol (+ ↻ ✕ ‹ ›) already have one. */
 const BUTTONS: [RegExp, string][] = [
+  [/^save (a |the )?backup|^save .*\bfile\b/, 'download'],
   [/^start\b|^resume|^continue|^keep going|^swipe/, 'play'],
   [/^finish/, 'flag'],
   [/^(done|save|use \d|pick|picked|confirm|ok)\b/, 'check'],

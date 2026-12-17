@@ -174,7 +174,7 @@ export default function BackupPage() {
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Backup file</h2>
         <p className="muted" style={{ margin: 0 }}>A complete copy in one file, to keep wherever you like or to move to another device by hand.</p>
-        <div className="row">
+        <div className="row pair">
           <button className="btn" disabled={busy} onClick={() => act(async () => { await exportBackup(); return 'Backup file saved to your downloads.'; })}>Save backup file</button>
           <button className="btn" disabled={busy} onClick={() => file.current?.click()}>Restore from file</button>
           <input ref={file} type="file" accept="application/json,.json" hidden
