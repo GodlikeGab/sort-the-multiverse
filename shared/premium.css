@@ -743,3 +743,5 @@ html.scrolled .section-bar::after { opacity: 1; }
 /* Thirteenth pass: symmetry. Buttons side by side share the row evenly, and stack at equal
    width when they no longer fit (the Data page's backup pair). */
 .row.pair > .btn { flex: 1 1 140px; justify-content: center; }
+/* Rows that are buttons (Games' Coming up) read left to right like the link rows beside them. */
+button.home-row { text-align: left; justify-content: flex-start; width: 100%; }

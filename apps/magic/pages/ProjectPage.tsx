@@ -63,7 +63,7 @@ export default function ProjectPage() {
         <Link to="/magic/projects" className="back-link">‹ Projects</Link>
         <h1>{p.name} <button className="btn ghost sm" onClick={rename} aria-label="Rename project">✎</button></h1>
         <div className="muted small">
-          {formatName(p.format)}{p.commander && <> · Commander: {p.commander.name}</>}
+          {formatName(p.format)}{p.commander && <> · {p.commander.name}</>}
         </div>
       </div>
     </div>

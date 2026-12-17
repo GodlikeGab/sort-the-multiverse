@@ -58,14 +58,14 @@ const PATHS: Record<string, string> = {
 const HEADINGS: [RegExp, string][] = [
   [/^workouts?\b|^lifting/, 'dumbbell'],
   [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
-  [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)/, 'calendar'],
+  [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)|^in (january|february|march|april|may|june|july|august|september|october|november|december)\b|^not dated|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/, 'calendar'],
   [/^streaks?|^in a row/, 'flame'],
   [/^all time|^records?|^best/, 'trophy'],
   [/^steps|^routine|^checklist/, 'list'],
   [/^ingredients/, 'basket'],
   [/^ideas|^suggest/, 'bulb'],
   [/^earlier|^history|^past|^recent/, 'history'],
-  [/^grocery|^shopping/, 'cart'],
+  [/^grocery|^shopping|^to buy/, 'cart'],
   [/^favou?rites?/, 'heart'],
   [/^press|^in the news|^(magic |latest |game |team )?news|^headlines/, 'news'],
   [/^from the developers|^official/, 'megaphone'],
@@ -81,6 +81,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^progress|^stats|^charts?\b/, 'chart'],
   [/^today\b|^morning/, 'sun'],
   [/^settings|^options|^your tv/, 'gear'],
+  [/^search\b/, 'search'],
 ];
 
 /** Buttons: the whole label, first match wins. Labels that start with a symbol (+ ↻ ✕ ‹ ›) already have one. */
