@@ -30,6 +30,11 @@ const DECISIONS: Decision[] = ['keep', 'cut', 'maybe', 'bad'];
 const DECK_SIZE = 100;
 /** The daily goal: this many new decisions in a day (one shuffle batch). */
 export const DAILY_GOAL = 100;
+/**
+ * Fresh start (owner request, December 2026, a New Year motivator): goal days count from
+ * Monday, January 4, 2027, the first full week of 2027. Today's count still runs before then.
+ */
+export const GOAL_FROM = '2027-01-04';
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 import {
@@ -97,7 +102,7 @@ function dailyState(p: ProjectRec): Pick<ProjectState, 'today' | 'week'> {
   mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = localDay(new Date(mon.getTime() + i * 86400_000));
-    return { date: d, done: met.has(d) };
+    return { date: d, done: d >= GOAL_FROM && met.has(d) };
   });
   return { today: { n, goal: DAILY_GOAL, done: met.has(day) || n >= DAILY_GOAL }, week };
 }
@@ -107,7 +112,7 @@ function countToday(p: ProjectRec, delta: number) {
   const day = localDay();
   const n = Math.max(0, (p.daily?.date === day ? p.daily.n : 0) + delta);
   p.daily = { date: day, n };
-  if (n >= DAILY_GOAL && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-120);
+  if (n >= DAILY_GOAL && day >= GOAL_FROM && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-120);
 }
 
 /** Everything the UI shows about where a project stands. */

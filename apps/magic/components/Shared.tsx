@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { api, DECISION_META, type Card, type Decision, type ProjectState } from '../api';
 import { categoryOf } from '../cards';
 import { copyText, useDebounced } from '../../../shared/hooks';
-import { download } from '../store';
+import { download, GOAL_FROM } from '../store';
 import { CardModal, CardTile } from './CardModal';
 
 /** Buttons that move a reviewed card to another list. */
@@ -94,7 +94,7 @@ export function DailyStrip({ s }: { s: ProjectState }) {
     <div className="daily">
       <div className="daily-days" aria-label={`Daily goal met on ${s.week.filter((w) => w.done).length} days this week`}>
         {s.week.map((w) => (
-          <span key={w.date} className={`daily-day ${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`}>
+          <span key={w.date} className={`daily-day ${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today || w.date < GOAL_FROM ? 'later' : ''}`}>
             <span className="dot">{w.done ? '✓' : ''}</span>
             <span className="wd">{letter(w.date)}</span>
           </span>
@@ -103,6 +103,7 @@ export function DailyStrip({ s }: { s: ProjectState }) {
       <span className={`daily-today ${s.today.done ? 'done' : ''}`}>
         {s.today.done ? '✓ Daily goal done' : `Today ${s.today.n}/${s.today.goal}`}
       </span>
+      {today < GOAL_FROM && <span className="small muted">Goal days count from Monday, January 4</span>}
     </div>
   );
 }
