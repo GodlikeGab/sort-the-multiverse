@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { THIS_APP } from './app';
 import BackupPage from './BackupPage';
@@ -7,6 +7,21 @@ import { SectionLogo } from './logos';
 import { QuickMenu, type Quick } from './Quick';
 import { play } from './sound';
 import type { Section } from './sections';
+
+/**
+ * The day it is. An installed app stays open in the background for days: coming back to it on
+ * another day builds the page afresh, so Home, streaks and "today" are never yesterday's.
+ */
+function useDay() {
+  const [day, setDay] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    const look = () => { if (document.visibilityState === 'visible') setDay(new Date().toDateString()); };
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('focus', look);
+    return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); };
+  }, []);
+  return day;
+}
 
 /**
  * The frame of a separate app (rebuilt December 2026, "make the apps the best versions of what
@@ -35,6 +50,7 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
     const t = window.setTimeout(() => root.style.setProperty('--from', '0px'), 750);
     return () => window.clearTimeout(t);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  const day = useDay();
   // The logo is Home; held down anywhere, or tapped on Home itself, it opens the quick menu.
   const [menu, setMenu] = useState(false);
   const hold = useRef(0);
@@ -60,7 +76,7 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
           <NavLink to={help} className="round" aria-label="Guide"><Icon name="help" size={19} className="tab-ico" /></NavLink>
         </div>
       </header>
-      <Routes>
+      <Routes key={day}>
         <Route path="/" element={<Navigate to={home} replace />} />
         <Route path="/data" element={<BackupPage />} />
         {children}

@@ -28,7 +28,7 @@ export default function HelpPage() {
       <h2>2. Two ways to swipe</h2>
       <ul>
         <li><strong>In order</strong> (<em>Start / Continue in order</em> on the project page). Every card of the round, grouped by card type and A–Z (or the order you chose).</li>
-        <li><strong>Daily shuffle</strong> (<em>Daily shuffle / Resume shuffle</em>). A batch of 100 random cards you have not decided yet. The header shows the batch (37/100) and the project overall. Close the app and the same batch resumes; when it is done you can deal another, or stop.</li>
+        <li><strong>Daily shuffle</strong> (<em>Daily shuffle</em>). A batch of 100 random cards you have not decided yet. The header shows the batch (37/100) and the project overall. Close the app and the same batch resumes; when it is done you can deal another, or stop.</li>
         <li><strong>Shuffle tab.</strong> Opens the daily shuffle of your first project straight away.</li>
         <li><strong>Daily goal.</strong> 100 new decisions a day on your first project in the priority order (in either mode). The 100th card brings up a green check, and the project shows this week, Monday to Sunday, as dots, ticked on the days the goal was met. No streak counter, no reminders. Goal days count from Monday, January 4, 2027 (a fresh start for the new year); before then today's count still runs, but no day is ticked.</li>
         <li><strong>Shared progress.</strong> A card decided in either mode is done in both and never comes back.</li>

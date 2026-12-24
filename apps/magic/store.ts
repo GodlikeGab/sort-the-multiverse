@@ -659,11 +659,13 @@ export const api = {
     const unbanned = names.filter((n) => unb.has(n));
     // Unbanned cards first, so they are never cut from the 30 names shown.
     const shown = [...unbanned, ...names.filter((n) => !unb.has(n))].slice(0, 30);
-    p.scannedAt = t;
-    if (full) p.bansKey = bansKey!;
-    if (fresh.length) p.lastAdded = { at: t, count: fresh.length, names: shown, ...(unbanned.length ? { unbanned } : {}) };
-    p.state = computeState(p, mem.items, await getBad());
-    await db.put('projects', p);
+    // Read once more just before saving: a card decided meanwhile has moved today's count.
+    const q = await getReady(id);
+    q.scannedAt = t;
+    if (full) q.bansKey = bansKey!;
+    if (fresh.length) q.lastAdded = { at: t, count: fresh.length, names: shown, ...(unbanned.length ? { unbanned } : {}) };
+    q.state = computeState(q, mem.items, await getBad());
+    await db.put('projects', q);
     // Put them where they belong in the project's order, e.g. with the other planeswalkers.
     if (fresh.length && p.sort !== 'random') await api.reorder(p.id, p.sort);
     notifyChange();

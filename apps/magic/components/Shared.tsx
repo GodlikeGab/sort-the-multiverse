@@ -122,7 +122,7 @@ export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectSt
     <>
       <Link className="btn primary" to={base}>{s.reviewed ? 'Continue in order' : 'Start in order'}</Link>
       <Link className="btn shuffle-btn" to={`${base}?mode=shuffle`}>
-        {open ? `Resume shuffle · ${open.done}/${open.size}` : 'Daily shuffle'}
+        {open?.done ? `Shuffle · ${open.done}/${open.size}` : 'Daily shuffle'}
       </Link>
     </>
   );

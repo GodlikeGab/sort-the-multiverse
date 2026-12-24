@@ -155,7 +155,7 @@ export default function Home() {
 
   return (
     <main className="page">
-      {error && <p className="error">Can't reach the server: {error}</p>}
+      {error && <p className="error">Your projects could not be read: {error}</p>}
       {!projects && !error && <div className="spinner" />}
       {projects?.length === 0 && (
         <div className="empty">

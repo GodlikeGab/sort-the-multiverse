@@ -15,6 +15,8 @@ import { getJson, isRealCard, searchAll } from './scryfall';
 
 const COL = 'cache:magic';
 const DAY = 86400_000;
+/** Today on this phone's calendar (the UTC day is tomorrow in the evening). */
+export const localToday = () => new Date().toLocaleDateString('en-CA');
 
 async function cached<T>(id: string, ttl: number, load: () => Promise<T>, force = false): Promise<T> {
   const c = await get<{ at: string; data: T }>(COL, id);
@@ -73,7 +75,7 @@ export function sets(force = false): Promise<MtgSet[]> {
 
 /** The next headline set (an expansion, core, masters or special set) not out yet. */
 export async function nextSet(): Promise<MtgSet | null> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   return (await sets()).find((s) => s.date > today && HEADLINE.has(s.type)) ?? null;
 }
 
@@ -95,7 +97,7 @@ export async function banList(force = false): Promise<BanState> {
       const now = new Set(names);
       const banned = names.filter((n) => !was.has(n));
       const unbanned = prev.names.filter((n) => !now.has(n));
-      if (banned.length || unbanned.length) changes.unshift({ date: new Date().toISOString().slice(0, 10), banned, unbanned });
+      if (banned.length || unbanned.length) changes.unshift({ date: localToday(), banned, unbanned });
     }
     const checkedAt = new Date().toISOString();
     const state: BanState = { names, checkedAt, changes: changes.slice(0, 20), since: prev?.since ?? prev?.checkedAt ?? checkedAt };

@@ -137,7 +137,7 @@ export default function NewProject() {
       <div className="new-count" aria-live="polite">
         {previewError ? <span className="error">{previewError}</span> : <>
           <b className={stale || checking || !preview ? 'wait' : ''}>{preview ? total.toLocaleString() : '…'}</b>
-          <span className="small muted">card{total === 1 ? '' : 's'} to go through{pages > 8 && !stale && !checking ? ` · about ${Math.ceil(pages * 0.6)} s to download` : ''}</span>
+          <span className="small muted">card{total === 1 ? '' : 's'} to go through{pages > 8 && !stale && !checking ? ` · about ${pages > 90 ? `${Math.round(pages / 100)} min` : `${Math.ceil(pages * 0.6)} s`} to download` : ''}</span>
         </>}
       </div>
 

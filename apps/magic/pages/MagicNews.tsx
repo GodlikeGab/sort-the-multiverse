@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CountPill, daysTo, Trouble } from '../../../shared/bits';
-import { banList, banNews, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
+import { banList, banNews, localToday, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -43,7 +43,7 @@ export default function MagicNews() {
   const all = useLoad<MtgSet[]>(sets);
   const [showList, setShowList] = useState(false);
   const [allNews, setAllNews] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const upcoming = (all.data ?? []).filter((s) => s.date > today);
   const first = upcoming.find((s) => TYPE_LABEL[s.type] === 'Expansion') ?? upcoming[0];
   const later = upcoming.filter((s) => s !== first);

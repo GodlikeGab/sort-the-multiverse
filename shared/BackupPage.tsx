@@ -3,7 +3,7 @@ import { APP_ID } from './app';
 import { play, setSoundsOn, soundsOn } from './sound';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
-  backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, preserveCurrent,
+  backupError, backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, preserveCurrent,
   restoreFromCloud, restoreLocal, useBackupStatus,
 } from './autosave';
 
@@ -134,7 +134,7 @@ export default function BackupPage() {
               </div>
               {st.error && <p className="error small" style={{ margin: 0 }}>{st.error}</p>}
               <div className="row">
-                <button className="btn sm" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); return 'Backup run finished.'; })}>Back up now</button>
+                <button className="btn sm" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = backupError(); if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
                 <button className="btn sm" disabled={busy}
                   onClick={() => confirm('Replace everything on this phone with the GitHub backup?') && act(async () => restored(await restoreFromCloud(onProgress)))}>
                   Restore from GitHub
@@ -212,7 +212,7 @@ export default function BackupPage() {
         <span className="version-line">{__APP_VERSION__}</span>
         <span className="muted small">Screen: {screenInfo()}</span>
         <span className="muted small">Your data is not affected by updating.</span>
-        <div className="row pair"><button className="btn" onClick={() => void updateApp()}>Get the newest version</button></div>
+        <div className="row pair"><button className="btn" disabled={busy} onClick={() => act(async () => { await updateApp(); return 'Loading the newest version…'; })}>Get the newest version</button></div>
         </div>
       </details>
       </div>
@@ -250,6 +250,8 @@ function screenInfo() {
  * the newest published version is fetched.
  */
 async function updateApp() {
+  // Offline, the saved copy is the only one there is: throwing it away would leave no app to open.
+  if (!navigator.onLine) throw new Error('You are offline. Try again when you have a connection.');
   try {
     for (const r of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await r.update().catch(() => {});
     for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k);

@@ -326,3 +326,12 @@ p.mid-line { display: block; text-align: center; text-wrap: balance; }
 
 /* A sheet never slides sideways, even when its light reaches past the edge. */
 .backdrop > .modal { overflow-x: hidden; }
+
+/* The fault hunt (December 2026): what measuring every screen turned up. */
+.seg button { min-height: 38px; } /* they were 28 px tall: easy to miss with a thumb */
+.page p[data-empty="line"], .page div[data-empty="line"], .starts-line { justify-content: center; text-align: center; }
+.home-hello + .home-hero { margin-top: 20px; }
+.home-row .grow strong { white-space: normal; overflow: visible; text-wrap: balance; }
+.channel-head { padding-block: 11px; margin-block: -11px; }
+.page :is(.sec-head, .news-head, .coming-up h2)[data-ico]::before { background: linear-gradient(180deg, color-mix(in srgb, var(--glow) 40%, #fff), var(--glow)); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--glow) 70%, transparent)); }
+input[type="checkbox"]:not([switch])::before { content: ''; position: absolute; inset: -11px; } /* a thumb-sized target around a small box */

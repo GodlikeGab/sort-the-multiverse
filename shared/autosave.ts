@@ -195,6 +195,9 @@ export function backupNow(): Promise<void> {
   return running;
 }
 
+/** What went wrong in the last backup, if anything did. */
+export const backupError = () => status.error;
+
 /** Starts automatic backups. Call once when the app opens. */
 export function initAutosave() {
   setChangeListener(markDirty);
