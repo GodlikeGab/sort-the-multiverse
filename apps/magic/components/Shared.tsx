@@ -227,7 +227,7 @@ export function ExportBox({ projectId, version }: { projectId: number | string; 
   if (!data) return null;
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <span className="muted small">
+      <span className="muted small mid-line">
         {data.count} card{data.count === 1 ? '' : 's'}
       </span>
       <div className="round-acts stacked">

@@ -197,3 +197,35 @@ html[data-tab='Data'] { --glow: #a78bff; }
 .print-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
 .deck-flick .project:has(.no-art) .body { justify-content: center; }
 .deck-flick .project:has(.no-art) .project-acts { margin-top: 0; }
+
+/* ==========================================================================
+   Round after "The next round" (December 2026): the screens the earlier rounds had left alone.
+   ========================================================================== */
+
+/* ---------- project page in three views ---------- */
+.project-views { margin-bottom: 14px; }
+.project-settings { text-align: center; }
+.project-settings .btn { margin: 0; }
+
+/* ---------- new project: the commander first ---------- */
+.new-hero { margin: -8px 0 4px; }
+.new-hero .deck-card { margin-bottom: 14px; }
+.new-cmd { position: relative; font-size: 1.55rem; font-weight: 840; letter-spacing: -0.035em; line-height: 1.12; text-wrap: balance; text-align: center; }
+.new-pick { display: grid; justify-items: center; gap: 14px; }
+.new-pick .input { width: 100%; box-sizing: border-box; min-height: 56px; border-radius: 30px; text-align: center; }
+.new-pick ul { width: 100%; }
+.new-blank { width: 132px; margin: 10px 0 8px; }
+.new-blank b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3.2rem; font-weight: 850; color: var(--accent); border-radius: 4.75% / 3.4%; background: linear-gradient(180deg, #0a1a1e, #050707); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent), 0 20px 40px -18px #000; }
+.new-count { display: grid; justify-items: center; gap: 4px; text-align: center; margin: 20px 0 22px; }
+.new-count b { font-size: 3.5rem; font-weight: 880; letter-spacing: -0.06em; line-height: 0.95; font-variant-numeric: tabular-nums; transition: opacity 0.25s; }
+.new-count .wait { opacity: 0.35; }
+.new-name { margin-bottom: 18px; }
+.new-name .label { text-align: center; }
+.new-name .input { text-align: center; min-height: 54px; font-size: 1.05rem; font-weight: 640; }
+.fold .builder { margin: 0; }
+
+/* ---------- small repairs ---------- */
+.news-set-row .set-text .faint { text-wrap: balance; }
+.print-grid:has(> :only-child) .print-tile { text-align: center; justify-items: center; align-items: center; }
+.builder > .section:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+.project-hero ~ .panel > .muted { text-align: center; }

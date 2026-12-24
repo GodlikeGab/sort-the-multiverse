@@ -34,21 +34,19 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
 
   if (value) {
     return (
-      <div className="cmd-chosen">
-        {value.images.artCrop && <img src={value.images.artCrop} alt="" />}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 650 }}>{value.name}</div>
-          <div className="small muted">
-            Pool limited to its color identity{' '}
-            <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} />
-          </div>
-        </div>
-        <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Remove</button>
+      <div className="deck-hero new-hero">
+        {value.images.large && <span className="deck-light" style={{ backgroundImage: `url("${value.images.large}")` }} aria-hidden />}
+        {value.images.large && <span className="deck-card"><i /><i /><img src={value.images.large} alt="" /></span>}
+        <strong className="new-cmd">{value.name}</strong>
+        <span className="small muted">Cards in its colours <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></span>
+        <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Another commander</button>
       </div>
     );
   }
   return (
-    <div className="suggest">
+    <div className="suggest new-pick">
+      {!results && <span className="deck-card new-blank" aria-hidden><i /><i /><b>?</b></span>}
+      <strong className="new-cmd">Who leads the deck?</strong>
       <input className="input" value={q} placeholder="Search a commander by name…" autoCorrect="off"
         onChange={(e) => setQ(e.target.value)} />
       {dq.length >= 2 && (
@@ -111,11 +109,12 @@ export default function NewProject() {
 
   const create = async () => {
     setError(null);
-    if (!name.trim()) return setError('Give the project a name.');
+    const called = name.trim() || commander?.name;
+    if (!called) return setError('Give the project a name.');
     setSaving(true);
     try {
       const p = await api.createProject({
-        name: name.trim(), query, builder, format: format || null, deckSize: 100,
+        name: called, query, builder, format: format || null, deckSize: 100,
         commanderId: commander?.id ?? null, sort,
       });
       navigate(`/magic/projects/${p.id}`, { replace: true });
@@ -133,56 +132,55 @@ export default function NewProject() {
     <main className="page has-footer">
       <div className="page-head"><h1>New project</h1></div>
 
-      <div className="panel stack">
-        <div className="filters">
-          <div className="field wide">
-            <label className="label" htmlFor="p-name">Project name</label>
-            <input id="p-name" className="input" value={name} placeholder="e.g. Atraxa superfriends"
-              onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="p-format">Format</label>
-            <select id="p-format" className="input" value={format} onChange={(e) => pickFormat(e.target.value)}>
-              <option value="">No format</option>
-              {FORMATS.map((f) => <option key={f} value={f}>{formatName(f)}</option>)}
-            </select>
-            {format && (
-              <label className="check small">
-                <input type="checkbox" checked={legalOnly} onChange={(e) => setLegalOnly(e.target.checked)} />
-                Only cards legal in {formatName(format)}
-              </label>
-            )}
-          </div>
-          {(!format || COMMANDER_FORMATS.includes(format)) && (
-            <div className="field wide">
-              <span className="label">Commander (optional)</span>
-              <CommanderPicker value={commander} onChange={setCommander} />
-            </div>
-          )}
-        </div>
+      {(!format || COMMANDER_FORMATS.includes(format)) && <CommanderPicker value={commander} onChange={setCommander} />}
+
+      <div className="new-count" aria-live="polite">
+        {previewError ? <span className="error">{previewError}</span> : <>
+          <b className={stale || checking || !preview ? 'wait' : ''}>{preview ? total.toLocaleString() : '…'}</b>
+          <span className="small muted">card{total === 1 ? '' : 's'} to go through{pages > 8 && !stale && !checking ? ` · about ${Math.ceil(pages * 0.6)} s to download` : ''}</span>
+        </>}
       </div>
 
-      <h2 className="sec-head" style={{ margin: '26px auto 12px' }}>Search</h2>
-      <SearchBuilder value={builder} onChange={setBuilder} />
+      <div className="field new-name">
+        <label className="label" htmlFor="p-name">Project name</label>
+        <input id="p-name" className="input" value={name} placeholder={commander?.name ?? 'e.g. Atraxa superfriends'}
+          onChange={(e) => setName(e.target.value)} />
+      </div>
 
-      <div className="panel" style={{ marginTop: 14 }}>
-        <div className="field">
-          <label className="label" htmlFor="p-sort">Swipe order</label>
-          <select id="p-sort" className="input" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-            {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
-          </select>
-        </div>
+      <div className="folds">
+        <details className="fold">
+          <summary>{format ? formatName(format) : 'Any format'} · {SORTS.find((x) => x.v === sort)!.label}</summary>
+          <div className="fold-body stack">
+            <div className="field">
+              <label className="label" htmlFor="p-format">Format</label>
+              <select id="p-format" className="input" value={format} onChange={(e) => pickFormat(e.target.value)}>
+                <option value="">No format</option>
+                {FORMATS.map((f) => <option key={f} value={f}>{formatName(f)}</option>)}
+              </select>
+              {format && (
+                <label className="check small">
+                  <input type="checkbox" checked={legalOnly} onChange={(e) => setLegalOnly(e.target.checked)} />
+                  Only cards legal in {formatName(format)}
+                </label>
+              )}
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="p-sort">Swipe order</label>
+              <select id="p-sort" className="input" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
+              </select>
+            </div>
+          </div>
+        </details>
+        <details className="fold" open={from ? true : undefined}>
+          <summary>Search filters</summary>
+          <div className="fold-body"><SearchBuilder value={builder} onChange={setBuilder} /></div>
+        </details>
       </div>
 
       <div className="footer-bar">
         <div className="footer-inner">
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="count-line">
-              {previewError ? <span className="error">{previewError}</span>
-                : stale || checking || !preview ? <span className="muted">Counting…</span>
-                : <><strong>{total.toLocaleString()}</strong> card{total === 1 ? '' : 's'}
-                    {pages > 8 && <span className="muted small"> · about {Math.ceil(pages * 0.6)} s to download</span>}</>}
-            </div>
             <code className="query" title={query}>{query}</code>
             {preview?.warnings.map((w, i) => <div key={i} className="small" style={{ color: 'var(--maybe)' }}>{w}</div>)}
             {error && <div className="error small">{error}</div>}

@@ -6,6 +6,8 @@ import { DailyStrip, DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons } fro
 import { onProjectsChanged } from '../newcards';
 import { when } from '../../../shared/BackupPage';
 
+type View = 'now' | 'kept' | 'more';
+
 export default function ProjectPage() {
   const { id } = useParams();
   const pid = id!;
@@ -16,6 +18,7 @@ export default function ProjectPage() {
   const [checking, setChecking] = useState(false);
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
   const [pickingArt, setPickingArt] = useState(false);
+  const [view, setView] = useState<View>('now');
 
   const load = useCallback(() => {
     api.project(pid).then((proj) => {
@@ -110,6 +113,12 @@ export default function ProjectPage() {
       </div>
       {pickingArt && <ArtPicker project={p} onSaved={setP} onClose={() => setPickingArt(false)} />}
 
+      <div className="seg wide project-views" role="group" aria-label="Show">
+        {([['now', 'This round'], ['kept', 'Kept cards'], ['more', 'Settings']] as [View, string][]).map(([v, t]) =>
+          <button key={v} type="button" className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
+      </div>
+
+      {view === 'now' && <>
       <div className="panel stack">
         <div className="project-now">
           <span className="label">Round {s.round}</span>
@@ -148,25 +157,27 @@ export default function ProjectPage() {
         </div>
       </div>
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Kept cards</h2>
+      </>}
+
+      {view === 'kept' && <>
+      <div className="panel stack">
         <KeptStrip projectId={p.id} round={s.round} version={`${s.keep}-${s.round}`} />
         <DeckStats projectId={p.id} version={`${s.keep}-${s.round}`} />
       </div>
-
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Rounds</h2>
         <Funnel projectId={p.id} rounds={rounds} />
       </div>
 
-      <details className="panel fold" style={{ marginTop: 14 }}>
-        <summary><h2>Decklist export</h2><span className="faint">▾</span></summary>
-        <div className="stack" style={{ marginTop: 12 }}><ExportBox projectId={p.id} version={`${s.keep}-${s.round}-${s.complete}`} /></div>
-      </details>
+      <div className="panel stack" style={{ marginTop: 14 }}>
+        <h2>Decklist export</h2>
+        <ExportBox projectId={p.id} version={`${s.keep}-${s.round}-${s.complete}`} />
+      </div>
+      </>}
 
-      <details className="panel fold" style={{ marginTop: 14 }}>
-        <summary><h2>Search and settings</h2><span className="faint">▾</span></summary>
-        <div className="stack" style={{ marginTop: 12 }}>
+      {view === 'more' && (
+        <div className="panel stack project-settings">
+          <h2>Search</h2>
         <code className="query wrap">{p.query}</code>
         <div className="field">
           <label className="label" htmlFor="p-order">Order of the cards still to review</label>
@@ -178,12 +189,10 @@ export default function ProjectPage() {
             <option value="random">Random (reshuffle)</option>
           </select>
         </div>
-        <div className="row">
-          <button className="btn sm" onClick={() => navigate('/magic/new', { state: { from: p } })}>New project from this search</button>
-          <button className="btn danger sm" onClick={remove}>Delete project</button>
+          <button className="btn wide-btn" onClick={() => navigate('/magic/new', { state: { from: p } })}>New project from this search</button>
+          <button className="btn danger wide-btn" onClick={remove}>Delete project</button>
         </div>
-        </div>
-      </details>
+      )}
     </main>
   );
 }

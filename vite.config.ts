@@ -87,7 +87,7 @@ export default defineConfig({
   root: path.join(here, srcDir),
   publicDir: false,
   plugins: [react(), appIdentity()],
-  define: { __APP_VERSION__: JSON.stringify(version()), __APP_ID__: JSON.stringify(APP) },
+  define: { __APP_VERSION__: JSON.stringify(version()), __APP_ID__: JSON.stringify(APP), __APP_LOGO__: JSON.stringify(`data:image/svg+xml,${encodeURIComponent(fs.readFileSync(path.join(iconDir, 'favicon.svg'), 'utf8'))}`) },
   base: './', // works from any address, e.g. https://name.github.io/repo/health/
   build: {
     outDir: path.join(here, outDir),

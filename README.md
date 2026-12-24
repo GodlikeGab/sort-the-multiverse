@@ -50,8 +50,8 @@ the other projects, the next set and the latest ban-list change; every project i
 *Projects* tab, and the logo in the middle of the bottom bar comes back to Home.
 
 Screens stay simple (owner request, December 2026; the earlier version is on the `before-simplify`
-branch): explanations live in the in-app guide, the project page folds *Decklist export* and
-*Search and settings*, and the projects list ends with three totals (decided today, cards kept,
+branch): explanations live in the in-app guide, the project page has three views (*This round*,
+*Kept cards* with the decklist export, *Settings*), and the projects list ends with three totals (decided today, cards kept,
 daily-goal days this week).
 
 ### New project

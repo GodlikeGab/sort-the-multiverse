@@ -16,11 +16,11 @@ export default function HelpPage() {
       </ul>
       <h2>1. Create a project</h2>
       <ul>
-        <li><strong>Name and format.</strong> Every deck is 100 cards: the commander plus up to 99 others.</li>
-        <li><strong>Commander (optional).</strong> The pool is limited to its color identity automatically.</li>
-        <li><strong>Search builder.</strong> Combine text, types, colors, mana, stats, printing, legality, price and flags. The raw box takes any Scryfall syntax.</li>
-        <li><strong>Count before you commit.</strong> The bar at the bottom shows how many cards match and the exact query.</li>
-        <li><strong>Swipe order.</strong> Card type then A–Z, name, mana value, color or random. You can change it later.</li>
+        <li><strong>Commander first (optional).</strong> Search it by name; the pool is limited to its color identity automatically. Every deck is 100 cards: the commander plus up to 99 others.</li>
+        <li><strong>Name.</strong> Left empty, the project takes its commander's name.</li>
+        <li><strong>Search filters</strong> (tap to open). Combine text, types, colors, mana, stats, printing, legality, price and flags. The raw box takes any Scryfall syntax.</li>
+        <li><strong>Count before you commit.</strong> The large number is how many cards match; the bar at the bottom shows the exact query.</li>
+        <li><strong>Format and swipe order</strong> (tap to open). Card type then A–Z, name, mana value, color or random. You can change it later.</li>
         <li><strong>Basic lands are left out</strong> of every search; you add them in ManaBox at the end.</li>
       </ul>
       <p className="muted small">Creating the project downloads every matching card. Keep the app open until it finishes (the screen stays awake meanwhile). Afterwards the app checks it saved as many cards as Scryfall reported, and warns on the project page if not.</p>
@@ -78,7 +78,7 @@ export default function HelpPage() {
 
       <h2>6. Export</h2>
       <ul>
-        <li><strong>Where:</strong> <em>Decklist export</em> near the bottom of the project page; tap it to open it.</li>
+        <li><strong>Where:</strong> <em>Decklist export</em> under <em>Kept cards</em> on the project page.</li>
         <li><strong>Export to ManaBox</strong> downloads a .txt with one card per line under headers such as // COMMANDER and // CREATURES. Basic lands are not included; add them in ManaBox. Cards with a chosen printing carry its set code and collector number, e.g. 1 Sol Ring (TRC) 499.</li>
         <li><strong>Copy</strong> puts the same text on the clipboard.</li>
       </ul>
@@ -89,7 +89,7 @@ export default function HelpPage() {
         <li><strong>Priority order.</strong> Swipe sideways through your projects; <em>Reorder</em> sets the order you work in; new projects go to the end, and the first one shows on the home screen.</li>
         <li><strong>Project art.</strong> Change art on the project page picks any printing of the commander, or of another card by name.</li>
         <li><strong>Rename</strong> with the ✎ next to the project name.</li>
-        <li><strong>Search and settings</strong> (bottom of the project page, tap to open): the saved search, the order of the cards still to review (takes effect at once; decided cards stay as they are), <em>New project from this search</em> and <em>Delete project</em>.</li>
+        <li><strong>Settings</strong> (the project page's third view; the others are <em>This round</em> and <em>Kept cards</em>): the saved search, the order of the cards still to review (takes effect at once; decided cards stay as they are), <em>New project from this search</em> and <em>Delete project</em>.</li>
         <li><strong>New project from this search</strong> opens the builder pre-filled, to tweak the search. A project's own search cannot be changed once created.</li>
         <li><strong>Delete</strong> removes the project and its progress.</li>
       </ul>

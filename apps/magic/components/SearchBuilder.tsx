@@ -111,7 +111,7 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
 
   return (
     <div className="builder">
-      <Section title="Text" open count={n(b.name, b.oracle, b.flavor, b.keywords)}>
+      <Section title="Text" count={n(b.name, b.oracle, b.flavor, b.keywords)}>
         <Field label="Name"><Text value={b.name} onChange={(v) => set('name', v)} placeholder="e.g. dragon" /></Field>
         <Field label="Keywords" hint="Comma-separated">
           <Text value={b.keywords} onChange={(v) => set('keywords', v)} placeholder="flying, lifelink" />

@@ -1,3 +1,5 @@
+declare const __APP_LOGO__: string; // this app's own logo, built in (vite.config.ts), so an old saved file can never show instead
+
 /**
  * The opening moment (December 2026): when the app starts, its logo lights up in the middle of the
  * black screen, then drops into its place in the dock while the page appears behind it. It never
@@ -9,7 +11,8 @@ export function launch() {
   const el = document.createElement('div');
   el.className = 'launch';
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<i></i><img src="./favicon.svg" alt="">';
+  el.innerHTML = '<i></i><img alt="">';
+  el.querySelector('img')!.src = __APP_LOGO__;
   document.body.appendChild(el);
   const [glow, logo] = [el.children[0], el.children[1]] as HTMLElement[];
   const drop = Math.max(0, window.innerHeight / 2 - 62);
