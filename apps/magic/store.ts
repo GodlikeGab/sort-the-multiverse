@@ -93,18 +93,25 @@ function counts(p: ProjectRec, items: Rc[], bad: Set<string>) {
 }
 
 /** Today's count and this week of the daily goal, Monday to Sunday (owner, December 2026: like the Health app's week). */
-function dailyState(p: ProjectRec): Pick<ProjectState, 'today' | 'week'> {
+function dailyState(p: ProjectRec): Pick<ProjectState, 'today' | 'week' | 'days'> {
   const day = localDay();
   const n = p.daily?.date === day ? p.daily.n : 0;
   const met = new Set(p.goalDays ?? []);
   const mon = new Date();
   mon.setHours(12, 0, 0, 0);
   mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  // The last two weeks, today last; a day before the count was kept shows as 0.
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const d = localDay(new Date(noon.getTime() - (13 - i) * 86400_000));
+    return { date: d, n: d === day ? n : p.byDay?.[d] ?? 0 };
+  });
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = localDay(new Date(mon.getTime() + i * 86400_000));
     return { date: d, done: d >= GOAL_FROM && met.has(d) };
   });
-  return { today: { n, goal: DAILY_GOAL, done: met.has(day) || n >= DAILY_GOAL }, week };
+  return { today: { n, goal: DAILY_GOAL, done: met.has(day) || n >= DAILY_GOAL }, week, days };
 }
 
 /** Counts a new decision (or takes one back) toward today's goal. */
@@ -112,6 +119,7 @@ function countToday(p: ProjectRec, delta: number) {
   const day = localDay();
   const n = Math.max(0, (p.daily?.date === day ? p.daily.n : 0) + delta);
   p.daily = { date: day, n };
+  p.byDay = Object.fromEntries(Object.entries({ ...p.byDay, [day]: n }).sort(([a], [b]) => a.localeCompare(b)).slice(-60));
   if (n >= DAILY_GOAL && day >= GOAL_FROM && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-120);
 }
 
@@ -701,6 +709,25 @@ export const api = {
       );
     const cards = await getCards(wanted.slice(offset, offset + 120).map((i) => i.cardId));
     return { total: wanted.length, cards };
+  },
+
+  /**
+   * Find a card anywhere in the project by part of its name (accents don't matter): where it stands
+   * in this round, or the round it was left behind in.
+   */
+  async findCards(id: number | string, q: string): Promise<{ total: number; found: { card: Card; d: Decision | null; round: number; here: boolean }[] }> {
+    const p = await getReady(id);
+    const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const needle = bare(q.trim());
+    if (needle.length < 2) return { total: 0, found: [] };
+    const hits = new Map<string, Rc>();
+    for (let r = p.currentRound; r >= 1; r--) {
+      for (const i of (await loadRound(p.id, r)).items) if (!hits.has(i.cardId) && bare(i.name).includes(needle)) hits.set(i.cardId, i);
+    }
+    const list = [...hits.values()].sort((a, b) => Number(bare(b.name).startsWith(needle)) - Number(bare(a.name).startsWith(needle)) || a.name.localeCompare(b.name));
+    const shown = list.slice(0, 30);
+    const cards = new Map((await getCards(shown.map((i) => i.cardId))).map((c) => [c.id, c]));
+    return { total: list.length, found: shown.flatMap((i) => (cards.has(i.cardId) ? [{ card: cards.get(i.cardId)!, d: i.d, round: i.round, here: i.round === p.currentRound }] : [])) };
   },
 
   /** Close the current round; its kept cards become the next round's pool. */

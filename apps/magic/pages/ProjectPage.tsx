@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, formatName, projectCardImage, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
 import { DailyStrip, DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons } from '../components/Shared';
+import { FindCard } from '../components/FindCard';
+import { TestHand } from '../components/TestHand';
+import { Pace, TypeRings } from '../components/Progress';
 import { onProjectsChanged } from '../newcards';
 import { when } from '../../../shared/BackupPage';
 
@@ -19,6 +22,8 @@ export default function ProjectPage() {
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
   const [pickingArt, setPickingArt] = useState(false);
   const [view, setView] = useState<View>('now');
+  const [finding, setFinding] = useState(false);
+  const [hand, setHand] = useState(false);
 
   const load = useCallback(() => {
     api.project(pid).then((proj) => {
@@ -137,8 +142,23 @@ export default function ProjectPage() {
           <SwipeButtons projectId={p.id} s={s} />
           {s.resolved && s.keep > 0 && <Link className="btn" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}
           <Link className="btn" to={`/magic/projects/${p.id}/rounds/${s.round}`}>This round's lists</Link>
+          <button type="button" className="btn" onClick={() => setFinding(true)}>Find a card</button>
         </div>
       </div>
+      {finding && <FindCard projectId={p.id} onChanged={load} onClose={() => setFinding(false)} />}
+
+      {s.remaining > 0 && Object.keys(s.byType).length > 1 && (
+        <div className="panel stack" style={{ marginTop: 14 }}>
+          <h2>By card type</h2>
+          <TypeRings projectId={p.id} s={s} />
+        </div>
+      )}
+      {s.remaining > 0 && (
+        <div className="panel stack" style={{ marginTop: 14 }}>
+          <h2>Your pace</h2>
+          <Pace s={s} />
+        </div>
+      )}
 
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>New cards</h2>
@@ -163,7 +183,9 @@ export default function ProjectPage() {
       <div className="panel stack">
         <KeptStrip projectId={p.id} round={s.round} version={`${s.keep}-${s.round}`} />
         <DeckStats projectId={p.id} version={`${s.keep}-${s.round}`} />
+        {s.keep >= 20 && s.keep <= 99 && <button type="button" className="btn wide-btn" onClick={() => setHand(true)}>Test hands</button>}
       </div>
+      {hand && <TestHand projectId={p.id} onClose={() => setHand(false)} />}
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Rounds</h2>
         <Funnel projectId={p.id} rounds={rounds} />

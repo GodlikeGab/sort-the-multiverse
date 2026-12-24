@@ -195,6 +195,8 @@ The **News** tab (next to Projects and Shuffle) has three parts:
   a countdown; sets released in the last 45 days follow under *Just released*. Tap a set to see
   its cards on Scryfall.
 
+**More on the project page (December 2026):** *Find a card* by name anywhere in the project, progress by card type, your pace with the day the round ends, and *Test hands* once 20 to 99 cards are kept.
+
 ## Your data and backups
 
 Your progress is protected in three layers, all automatic:

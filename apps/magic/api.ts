@@ -58,6 +58,8 @@ export interface ProjectState {
   today: { n: number; goal: number; done: boolean };
   /** The last 7 days, oldest first: whether the daily goal was met. */
   week: { date: string; done: boolean }[];
+  /** New decisions a day over the last two weeks, today last. */
+  days: { date: string; n: number }[];
   /** Cards added by a new-card check that are still waiting for a decision. */
   newCount: number;
   /** Per card type this round: cards to review and how many are decided. */

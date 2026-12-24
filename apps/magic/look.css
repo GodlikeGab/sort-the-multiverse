@@ -229,3 +229,55 @@ html[data-tab='Data'] { --glow: #a78bff; }
 .print-grid:has(> :only-child) .print-tile { text-align: center; justify-items: center; align-items: center; }
 .builder > .section:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
 .project-hero ~ .panel > .muted { text-align: center; }
+
+/* ==========================================================================
+   Pushed further (December 2026): find a card, types as rings, pace, test hands, cheers on the way.
+   ========================================================================== */
+.find-card, .test-hand { display: grid; gap: 14px; text-align: center; }
+.find-card h2, .test-hand h2 { margin: 0; }
+.find-list { display: grid; gap: 2px; min-height: 46vh; align-content: start; }
+.find-row { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 4px; text-align: left; border-radius: 14px; }
+.find-row + .find-row { box-shadow: 0 -1px 0 #14181a; }
+.find-row img, .find-blank { width: 44px; aspect-ratio: 0.716; object-fit: contain; border-radius: 4px; display: block; background: #111; }
+.find-row > span:nth-child(2) { display: grid; gap: 1px; min-width: 0; }
+.find-row strong { font-weight: 720; line-height: 1.2; }
+.find-row .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find-row em { font-style: normal; font-size: 0.76rem; font-weight: 760; padding: 4px 10px; border-radius: 20px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, #000); --c: #8d999c; white-space: nowrap; }
+.find-row em.keep { --c: var(--keep); } .find-row em.maybe { --c: var(--maybe); } .find-row em.cut, .find-row em.bad { --c: var(--cut); }
+.find-row:focus-visible { outline: 2px solid var(--accent); }
+
+.type-rings { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 8px; }
+.type-ring { all: unset; cursor: pointer; flex: 0 0 calc((100% - 24px) / 4); min-width: 0; display: grid; justify-items: center; gap: 7px; text-align: center; font-size: 0.76rem; font-weight: 660; color: #cfd8da; }
+.type-ring:disabled { cursor: default; }
+.tr-dial { position: relative; width: 66px; height: 66px; display: grid; place-items: center; }
+.tr-dial svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.tr-dial circle { fill: none; stroke: #1a1f21; stroke-width: 5; }
+.tr-dial .f { stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.6)); }
+.tr-dial b { font-size: 1.12rem; font-weight: 840; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.type-ring.done .f { stroke: var(--keep); filter: drop-shadow(0 0 4px rgba(57, 255, 20, 0.5)); }
+.type-ring.done b { color: var(--keep); }
+.type-ring:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 14px; }
+
+.pace { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.pace > strong { font-size: 2.1rem; font-weight: 870; letter-spacing: -0.05em; line-height: 1.05; }
+.pace-bars { position: relative; width: 100%; height: 92px; margin-top: 18px; display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; align-items: end; }
+.pace-bars span { height: 100%; display: flex; align-items: flex-end; border-radius: 6px; background: #0b0e0f; overflow: hidden; }
+.pace-bars u { display: block; width: 100%; border-radius: 6px; background: linear-gradient(180deg, var(--accent), #04616c); }
+.pace-bars .met u { background: linear-gradient(180deg, var(--keep), #0d6a1a); }
+.pace-bars .goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed #56666a; z-index: 1; }
+.pace-ends { width: 100%; display: flex; justify-content: space-between; }
+
+.hand-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 300px; align-content: center; perspective: 900px; }
+.hand-card { all: unset; box-sizing: border-box; cursor: pointer; width: calc((100% - 24px) / 4); max-width: 140px; aspect-ratio: 0.716; border-radius: 4.8% / 3.5%; overflow: hidden; background: #0c1011; box-shadow: 0 12px 20px -10px #000; animation: hand-deal 0.5s var(--ease-out) backwards; }
+@keyframes hand-deal { from { opacity: 0; transform: translateY(-120px) rotateY(90deg) scale(0.8); } }
+.hand-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.hand-card span { height: 100%; display: grid; place-items: center; text-align: center; font-size: 0.8rem; font-weight: 700; color: #9fb0a4; background: radial-gradient(circle at 50% 30%, #17301f, #0a110d); box-shadow: inset 0 0 0 1px #24402d; border-radius: inherit; }
+.hand-card:focus-visible { outline: 2px solid var(--accent); }
+.test-hand p { margin: 0; }
+.test-hand p strong { font-size: 1.5rem; font-weight: 860; }
+
+.mile { position: absolute; z-index: 30; left: 50%; top: 38%; translate: -50% -50%; pointer-events: none; display: grid; justify-items: center; line-height: 1; animation: mile 1.5s var(--ease-out) both; }
+.mile b { font-size: 6.5rem; font-weight: 900; letter-spacing: -0.07em; color: #fff; text-shadow: 0 0 50px var(--accent), 0 6px 30px #000; font-variant-numeric: tabular-nums; }
+.mile span { font-size: 1.05rem; font-weight: 760; text-shadow: 0 2px 12px #000; }
+@keyframes mile { 0% { opacity: 0; transform: scale(0.4); } 18% { opacity: 1; transform: scale(1.08); } 30%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-50px) scale(0.95); } }
+@media (prefers-reduced-motion: reduce) { .hand-card { animation: none; } .mile { animation: none; } }

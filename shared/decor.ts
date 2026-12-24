@@ -46,6 +46,8 @@ const PATHS: Record<string, string> = {
   cloud: D('<path d="M7 18.5a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17 18.5z"/>'),
   arrow: D('<path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5"/>'),
   inbox: D('<path d="M4 13.5l2.4-7.2A2 2 0 0 1 8.3 5h7.4a2 2 0 0 1 1.9 1.3l2.4 7.2v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/>'),
+  dice: D('<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>'),
+  hand: D('<rect x="9" y="4" width="8" height="12" rx="1.5" transform="rotate(14 13 10)"/><path d="M7.5 6.5L4.5 8.200a1.500 1.500 0 0 0-.5 2l4.500 8.300a1.500 1.500 0 0 0 2 .6l2-1"/>'),
   clock: D('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'),
   chart: D('<path d="M4 19.5h16M5 15l4.5-4.5 3.5 3L19 7.5M15 7.5h4v4"/>'),
   sun: D('<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/>'),
@@ -62,6 +64,10 @@ const HEADINGS: [RegExp, string][] = [
   [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
   [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)|^(in )?(january|february|march|april|may|june|july|august|september|october|november|december)\b|^not dated|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/, 'calendar'],
   [/^streaks?|^in a row|^most hyped/, 'flame'],
+  [/^(around the league|scores|how it went|by period)/, 'shield'],
+  [/^(scoring|key plays|latest plays)/, 'flag'],
+  [/^(the numbers|who led)/, 'chart'],
+  [/^by card type/, 'cards'],
   [/^(yesterday|earlier$|(mon|tue|wed|thu|fri|sat|sun),)/, 'calendar'],
   [/^all time|^records?|^best|^track record/, 'trophy'],
   [/^steps|^routine|^checklist/, 'list'],
@@ -89,6 +95,11 @@ const HEADINGS: [RegExp, string][] = [
 
 /** Buttons: the whole label, first match wins. Labels that start with a symbol (+ ↻ ✕ ‹ ›) already have one. */
 const BUTTONS: [RegExp, string][] = [
+  [/^surprise|^spin|^another one/, 'dice'],
+  [/^\d+ min$/, 'clock'],
+  [/^warm-up/, 'flame'],
+  [/^(test hand|draw|new hand)/, 'hand'],
+  [/^share|^save picture/, 'upload'],
   [/^save (a |the )?backup|^save .*\bfile\b/, 'download'],
   [/^start\b|^resume|^continue|^keep going|^swipe/, 'play'],
   [/^finish/, 'flag'],

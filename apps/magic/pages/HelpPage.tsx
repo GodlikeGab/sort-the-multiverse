@@ -67,6 +67,7 @@ export default function HelpPage() {
       <ul>
         <li><strong>Basic lands</strong> are not tracked here; add them in ManaBox.</li>
         <li><strong>Kept cards.</strong> How many cards you kept, lands kept, and counts by card type.</li>
+        <li><strong>Test hands</strong> (from 20 to 99 kept cards): seven cards off the shuffled deck, with basic lands in the open slots. <em>New hand</em> shuffles again.</li>
       </ul>
 
       <h2>5. Pick printings</h2>
@@ -92,6 +93,9 @@ export default function HelpPage() {
         <li><strong>Settings</strong> (the project page's third view; the others are <em>This round</em> and <em>Kept cards</em>): the saved search, the order of the cards still to review (takes effect at once; decided cards stay as they are), <em>New project from this search</em> and <em>Delete project</em>.</li>
         <li><strong>New project from this search</strong> opens the builder pre-filled, to tweak the search. A project's own search cannot be changed once created.</li>
         <li><strong>Delete</strong> removes the project and its progress.</li>
+        <li><strong>Find a card</strong> (project page): type part of a name to see where any card of the project stands, and tap it to change its decision.</li>
+        <li><strong>By card type:</strong> a ring per type with the cards left; tap one to swipe only that type.</li>
+        <li><strong>Your pace:</strong> cards decided per day over the last two weeks, and the day the round ends at that pace (at the daily goal until there are three days to go by). Counted from this version on.</li>
       </ul>
 
       <h2>New cards</h2>

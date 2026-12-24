@@ -52,6 +52,8 @@ export interface ProjectRec {
   daily?: { date: string; n: number } | null;
   /** Days (local dates) on which the daily goal was met. */
   goalDays?: string[];
+  /** New decisions per day (local dates), the last 60 days with any; kept since December 2026. */
+  byDay?: Record<string, number>;
   /** Position in the owner's priority order; projects without one follow, most recent first. */
   priority?: number;
   /** Chosen project art (an art crop from Scryfall); absent = the commander's default art. */

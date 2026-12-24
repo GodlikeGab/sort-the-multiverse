@@ -6,7 +6,7 @@ import { lsKey } from './app';
  * toggles, a small bell chord for real accomplishments. On an iPhone, Web Audio follows the
  * silent switch. Off with the Sounds switch on the Data page (localStorage `sounds` = 'off').
  */
-export type Sound = 'tap' | 'toggle' | 'success' | 'remove';
+export type Sound = 'tap' | 'toggle' | 'success' | 'remove' | 'tick' | 'go' | 'ease' | 'record';
 
 let ctx: AudioContext | null = null;
 const KEY = lsKey('sounds');
@@ -48,6 +48,11 @@ export function play(s: Sound) {
     case 'tap': tone(1650, 0, 0.035, 0.035, 'sine', 1100); break;
     case 'toggle': tone(880, 0, 0.05, 0.04); tone(1320, 0.045, 0.07, 0.04); break;
     case 'remove': tone(700, 0, 0.09, 0.04, 'sine', 420); break;
+    // Cues meant to be heard across a gym or from a pocket, so louder than the rest.
+    case 'tick': tone(660, 0, 0.09, 0.14, 'triangle'); break;
+    case 'go': [0, 0.16, 0.32].forEach((t, i) => tone(i === 2 ? 1320 : 990, t, i === 2 ? 0.4 : 0.11, 0.3, 'triangle')); break;
+    case 'ease': tone(660, 0, 0.18, 0.28, 'triangle'); tone(440, 0.2, 0.42, 0.28, 'triangle'); break;
+    case 'record': [784, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => { tone(f, i * 0.055, 0.5, 0.07, 'triangle'); tone(f * 2, i * 0.055, 0.25, 0.014); }); break;
     case 'success':
       // A soft bell chord: C6, E6, G6, then C7, each with a quiet octave shimmer.
       [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {

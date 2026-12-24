@@ -95,6 +95,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const [showCuts, setShowCuts] = useState(false);
   const [starting, setStarting] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [mile, setMile] = useState(0); // 25, 50, 75… today: a small cheer on the way to the goal
   const times = useRef<number[]>([]); // when each swipe of this session happened
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -155,6 +156,11 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       play('success');
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
+    }
+    if (!from && project?.dailyGoal && st && (st.today.n + 1) % 25 === 0 && st.today.n + 1 !== st.today.goal) {
+      setMile(st.today.n + 1);
+      play('success');
+      window.setTimeout(() => setMile(0), 1500);
     }
     setSt((s) => s && applyLocal(s, card, from, d, shuffle && !from));
     done.current.add(card.id);
@@ -408,6 +414,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {' '}<span className="kbd">Z</span>undo <span className="kbd">F</span>flip <span className="kbd">I</span>details
       </div>
       {info && <CardModal card={info} onClose={() => setInfo(null)} />}
+      {mile > 0 && !celebrate && <div className="mile" key={mile} role="status"><b>{mile}</b><span>today</span></div>}
       {celebrate && (
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>
           <div className="celebrate-ring"><span>✓</span></div>
