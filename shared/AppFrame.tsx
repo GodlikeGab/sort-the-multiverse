@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { THIS_APP } from './app';
 import BackupPage from './BackupPage';
 import { Icon, TabIcon } from './icons';
 import { SectionLogo } from './logos';
+import { QuickMenu, type Quick } from './Quick';
+import { play } from './sound';
 import type { Section } from './sections';
 
 /**
@@ -13,8 +15,8 @@ import type { Section } from './sections';
  * number of tabs on each side of a raised Home button (the app's logo). A page's back link sits in
  * the header's left slot (stage.css). Pages with their own bottom bar hide the dock.
  */
-export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], children }: {
-  logo: Section['id']; tabs: [string, string][]; home: string; help: string; corner?: [string, string]; children: ReactNode;
+export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], quick, children }: {
+  logo: Section['id']; tabs: [string, string][]; home: string; help: string; corner?: [string, string]; quick?: Quick; children: ReactNode;
 }) {
   const half = Math.ceil(tabs.length / 2);
   // Where we are along the dock: each tab has its own light (html[data-tab]) and slides in from its side.
@@ -33,6 +35,21 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], c
     const t = window.setTimeout(() => root.style.setProperty('--from', '0px'), 750);
     return () => window.clearTimeout(t);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The logo is Home; held down anywhere, or tapped on Home itself, it opens the quick menu.
+  const [menu, setMenu] = useState(false);
+  const hold = useRef(0);
+  const opened = useRef(false);
+  const press = () => {
+    opened.current = false;
+    window.clearTimeout(hold.current);
+    if (quick) hold.current = window.setTimeout(() => { opened.current = true; play('toggle'); setMenu(true); }, 380);
+  };
+  const lift = () => window.clearTimeout(hold.current);
+  const tapHome = (e: MouseEvent) => {
+    lift();
+    if (opened.current) { opened.current = false; e.preventDefault(); return; }
+    if (quick && pathname === home) { e.preventDefault(); setMenu(true); }
+  };
   const tab = ([to, label]: [string, string]) => <NavLink key={to} to={to} end={to === home}><TabIcon label={label} /><span className="tab-label">{label}</span></NavLink>;
   return (
     <div className="app">
@@ -52,10 +69,11 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], c
       <nav className="dock" aria-label={THIS_APP.name}>
         <div className="dock-row" style={{ gridTemplateColumns: `repeat(${half}, minmax(0, 1fr)) 64px repeat(${tabs.length - half}, minmax(0, 1fr))` }}>
           {tabs.slice(0, half).map(tab)}
-          <NavLink to={home} end className="dock-home" aria-label="Home"><SectionLogo id={logo} size={34} /></NavLink>
+          <NavLink to={home} end className="dock-home" draggable={false} aria-label={quick && pathname === home ? 'Find anything' : 'Home'} onPointerDown={press} onPointerUp={lift} onPointerLeave={lift} onPointerCancel={lift} onContextMenu={(e) => quick && e.preventDefault()} onClick={tapHome}><SectionLogo id={logo} size={34} />{quick && <span className="dock-find" aria-hidden><span className="ink" data-ico="search" /></span>}</NavLink>
           {tabs.slice(half).map(tab)}
         </div>
       </nav>
+      {menu && quick && <QuickMenu quick={quick} onClose={() => setMenu(false)} />}
     </div>
   );
 }

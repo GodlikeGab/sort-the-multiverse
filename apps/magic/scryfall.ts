@@ -204,6 +204,20 @@ export const isRealStoredCard = (typeLine: string | null | undefined) => !NON_CA
 // ---------- printings (the final printing-picker round) ----------
 
 /** One printing of a card, as the printing picker shows it. */
+const ruled = new Map<string, Promise<{ date: string; text: string }[]>>();
+/** Wizards' published rulings of a card (kept until the app closes). The card's page address names a printing. */
+export function rulings(card: Pick<Card, 'id' | 'scryfallUri'>): Promise<{ date: string; text: string }[]> {
+  const at = card.scryfallUri?.match(/\/card\/([^/]+)\/([^/?]+)/);
+  if (!at) return Promise.resolve([]);
+  let r = ruled.get(card.id);
+  if (!r) {
+    r = getJson(`${BASE}/cards/${at[1]}/${at[2]}/rulings`).then((d) => (d.data ?? []).map((x: any) => ({ date: x.published_at, text: x.comment })));
+    r.catch(() => ruled.delete(card.id));
+    ruled.set(card.id, r);
+  }
+  return r;
+}
+
 export interface Printing {
   scryfallId: string;
   set: string; // set code, e.g. "mh3"

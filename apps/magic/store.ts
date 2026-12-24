@@ -796,6 +796,23 @@ export const api = {
   // ---------- final round: printings ----------
 
   /** The finished deck's cards (commander first) and the printings picked so far. */
+  /** The last cards decided in the current round, newest first, each once, with where it stands now. */
+  async recentDecisions(id: number | string, limit = 30): Promise<{ card: Card; d: Decision }[]> {
+    const p = await getReady(id);
+    const mem = await loadRound(p.id, p.currentRound);
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    let cur = await (await getDb()).transaction('log').store.index('pr').openCursor(IDBKeyRange.only([p.id, p.currentRound]), 'prev');
+    while (cur && ids.length < limit) {
+      const { cardId } = cur.value as LogRec;
+      if (!seen.has(cardId) && mem.byId.get(cardId)?.d) ids.push(cardId);
+      seen.add(cardId);
+      cur = await cur.continue();
+    }
+    const cards = new Map((await getCards(ids)).map((c) => [c.id, c]));
+    return ids.flatMap((x) => (cards.has(x) ? [{ card: cards.get(x)!, d: mem.byId.get(x)!.d! }] : []));
+  },
+
   async deckCards(id: number | string) {
     const p = await getReady(id);
     const { s, ids } = await deckOf(p);

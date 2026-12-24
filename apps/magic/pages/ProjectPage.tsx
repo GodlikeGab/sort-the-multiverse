@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, formatName, projectCardImage, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
 import { DailyStrip, DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons } from '../components/Shared';
 import { FindCard } from '../components/FindCard';
+import { Binder } from '../components/Binder';
+import { FaceOff } from '../components/FaceOff';
+import { Recent } from '../components/Recent';
+import { RoundStoryCard } from '../components/RoundStory';
 import { TestHand } from '../components/TestHand';
 import { Pace, TypeRings } from '../components/Progress';
 import { onProjectsChanged } from '../newcards';
@@ -24,6 +28,16 @@ export default function ProjectPage() {
   const [view, setView] = useState<View>('now');
   const [finding, setFinding] = useState(false);
   const [hand, setHand] = useState(false);
+  const [sheet, setSheet] = useState<'binder' | 'duel' | 'recent' | null>(null);
+  // The quick menu asks for a card here: ?find=<name>
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('find');
+  const [start, setStart] = useState('');
+  useEffect(() => {
+    if (!asked) return;
+    setView('now'); setStart(asked); setFinding(true);
+    setParams({}, { replace: true });
+  }, [asked, setParams]);
 
   const load = useCallback(() => {
     api.project(pid).then((proj) => {
@@ -142,10 +156,12 @@ export default function ProjectPage() {
           <SwipeButtons projectId={p.id} s={s} />
           {s.resolved && s.keep > 0 && <Link className="btn" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}
           <Link className="btn" to={`/magic/projects/${p.id}/rounds/${s.round}`}>This round's lists</Link>
-          <button type="button" className="btn" onClick={() => setFinding(true)}>Find a card</button>
+          <button type="button" className="btn" onClick={() => { setStart(''); setFinding(true); }}>Find a card</button>
+          {s.reviewed > 0 && <button type="button" className="btn" onClick={() => setSheet('recent')}>Last decisions</button>}
         </div>
       </div>
-      {finding && <FindCard projectId={p.id} onChanged={load} onClose={() => setFinding(false)} />}
+      {sheet === 'recent' && <Recent projectId={p.id} onChanged={load} onClose={() => setSheet(null)} />}
+      {finding && <FindCard key={start} start={start} projectId={p.id} onChanged={load} onClose={() => setFinding(false)} />}
 
       {s.remaining > 0 && Object.keys(s.byType).length > 1 && (
         <div className="panel stack" style={{ marginTop: 14 }}>
@@ -183,8 +199,15 @@ export default function ProjectPage() {
       <div className="panel stack">
         <KeptStrip projectId={p.id} round={s.round} version={`${s.keep}-${s.round}`} />
         <DeckStats projectId={p.id} version={`${s.keep}-${s.round}`} />
-        {s.keep >= 20 && s.keep <= 99 && <button type="button" className="btn wide-btn" onClick={() => setHand(true)}>Test hands</button>}
+        {s.keep > 0 && <div className="kept-acts">
+          <button type="button" className="btn" onClick={() => setSheet('binder')}>Binder</button>
+          {s.keep > 1 && <button type="button" className="btn" onClick={() => setSheet('duel')}>Face-off</button>}
+          {s.keep >= 20 && s.keep <= 99 && <button type="button" className="btn" onClick={() => setHand(true)}>Test hands</button>}
+        </div>}
       </div>
+      {s.resolved && <div style={{ marginTop: 14 }}><RoundStoryCard project={p} /></div>}
+      {sheet === 'binder' && <Binder projectId={p.id} onChanged={load} onClose={() => setSheet(null)} />}
+      {sheet === 'duel' && <FaceOff projectId={p.id} onChanged={load} onClose={() => setSheet(null)} />}
       {hand && <TestHand projectId={p.id} onClose={() => setHand(false)} />}
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Rounds</h2>

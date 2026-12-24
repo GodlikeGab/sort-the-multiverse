@@ -6,6 +6,7 @@ import { api, DECISION_META, type Card, type Decision, type Project, type Projec
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { CardList, ExportBox, MoveButtons } from '../components/Shared';
+import { RoundStoryCard } from '../components/RoundStory';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
 
 type Phase = 'swipe' | 'maybe' | 'summary' | 'batchDone';
@@ -303,6 +304,8 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
           <button className="btn ghost sm" onClick={undo} disabled={!canUndo}>↶ Undo</button>
           {st.keep === 0 && <p className="muted small">Nothing was kept. Move cards back from the cut list below, or undo.</p>}
         </section>
+
+        <div style={{ marginTop: 14 }}><RoundStoryCard project={{ ...project, state: st }} /></div>
 
         {st.keep > 0 && (
           <div className="panel" style={{ marginTop: 14 }}>

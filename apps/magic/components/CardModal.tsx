@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { Trouble } from '../../../shared/bits';
 import type { Card, CardFace } from '../api';
+import { rulings } from '../scryfall';
 import { ManaCost, OracleText } from './Mana';
 
 export function CardImage({ card, back, size = 'normal' }: { card: Card; back?: boolean; size?: 'normal' | 'large' }) {
@@ -33,12 +35,31 @@ function Face({ f }: { f: CardFace }) {
   );
 }
 
+/** The card's official rulings, read when the fold is opened. */
+function Rulings({ card }: { card: Card }) {
+  const [rows, setRows] = useState<{ date: string; text: string }[] | 'wait' | 'failed' | null>(null);
+  if (!card.scryfallUri) return null;
+  const read = () => { setRows('wait'); rulings(card).then(setRows).catch(() => setRows('failed')); };
+  return (
+    <details className="fold rulings" onToggle={(e) => { if (e.currentTarget.open && (rows === null || rows === 'failed')) read(); }}>
+      <summary>Rulings</summary>
+      <div className="fold-body">
+        {rows === 'wait' || rows === null ? <span className="spinner" />
+          : rows === 'failed' ? <Trouble onRetry={read}>The rulings aren’t loading right now.</Trouble>
+          : !rows.length ? <p className="muted mid-line">No rulings for this card.</p>
+          : rows.map((r, i) => <p key={i}><span className="rule"><OracleText text={r.text} /></span><span className="small muted">{new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</span></p>)}
+      </div>
+    </details>
+  );
+}
+
 /** Oracle text for a card. Price and popularity are left out on purpose. */
 export function CardDetails({ card }: { card: Card }) {
   const faces: CardFace[] = card.faces?.length ? card.faces : [card];
   return (
     <>
       {faces.map((f, i) => <Face key={i} f={f} />)}
+      <Rulings key={card.id} card={card} />
       {card.scryfallUri && (
         <a className="small" href={card.scryfallUri} target="_blank" rel="noreferrer">View on Scryfall ↗</a>
       )}

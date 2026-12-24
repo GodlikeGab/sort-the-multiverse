@@ -68,6 +68,9 @@ export default function HelpPage() {
         <li><strong>Basic lands</strong> are not tracked here; add them in ManaBox.</li>
         <li><strong>Kept cards.</strong> How many cards you kept, lands kept, and counts by card type.</li>
         <li><strong>Test hands</strong> (from 20 to 99 kept cards): seven cards off the shuffled deck, with basic lands in the open slots. <em>New hand</em> shuffles again.</li>
+        <li><strong>Binder</strong>: your kept cards nine to a page, whole. Tap one to read it or move it.</li>
+        <li><strong>Face-off</strong>: two kept cards of the same type, paired at random. Tap the one that stays and the other is cut, or <em>Keep both</em>. <em>Undo</em> takes back the last one.</li>
+        <li><strong>The story of a round</strong>, once it is finished: what you looked at, cut and kept, one screen at a time.</li>
       </ul>
 
       <h2>5. Pick printings</h2>
@@ -96,6 +99,8 @@ export default function HelpPage() {
         <li><strong>Find a card</strong> (project page): type part of a name to see where any card of the project stands, and tap it to change its decision.</li>
         <li><strong>By card type:</strong> a ring per type with the cards left; tap one to swipe only that type.</li>
         <li><strong>Your pace:</strong> cards decided per day over the last two weeks, and the day the round ends at that pace (at the daily goal until there are three days to go by). Counted from this version on.</li>
+        <li><strong>Last decisions</strong> (project page): the last 30 cards you decided this round, to look at again or change.</li>
+        <li><strong>Rulings</strong> on a card’s sheet opens Wizards’ published rulings for it.</li>
       </ul>
 
       <h2>New cards</h2>

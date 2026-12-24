@@ -7,6 +7,7 @@ export function HelpCommon() {
       <h2>Getting around</h2>
       <ul>
         <li><strong>The logo</strong>, in the middle of the bar at the bottom, goes back to this app's home page.</li>
+        <li><strong>Quick menu.</strong> Hold the logo on any page, or tap it on Home, for shortcuts and a search of the whole app.</li>
         <li><strong>Tabs</strong> sit on both sides of it. <strong>?</strong> at the top right opens this guide; on an inner page, the arrow at the top left goes back.</li>
         <li><strong>Gestures.</strong> In the home-screen app, swipe from the left edge of the screen to go back. Pull a sheet down to close it. Tap the tab you're on to jump back to the top.</li>
         <li><strong>Five apps.</strong> Sort the Multiverse, Games, Sports, Health and Organization are separate home-screen apps, each with its own data and its own backups.</li>

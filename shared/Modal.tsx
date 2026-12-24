@@ -32,7 +32,11 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      // A sheet over a sheet: only the one on top closes.
+      const open = document.querySelectorAll('.backdrop');
+      if (open[open.length - 1] === back.current) close();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

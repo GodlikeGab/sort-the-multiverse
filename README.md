@@ -117,6 +117,12 @@ estimates the time left at your current pace.
 - **Start next round** makes the kept cards the new pool.
 - The project page keeps the **history of all rounds**, drawn as a funnel; open any round to see its lists.
 
+*Kept cards* also has a **binder** (nine whole cards to a page) and a **face-off** (two kept cards of
+one type, paired at random: tap the one that stays, the other is cut, undoable). A finished round can
+be played as a **story**. *Last decisions* on the project page lists the last 30 cards decided, and a
+card's sheet has its official **rulings**. Hold the logo (or tap it on Home) for shortcuts and a search
+of every project's cards.
+
 ### Basic lands
 
 Basic lands are not tracked in the app; add them in ManaBox after exporting.

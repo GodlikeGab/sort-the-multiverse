@@ -256,3 +256,73 @@ body::before {
 p.mid-line { display: block; text-align: center; text-wrap: balance; }
 .safe-ring svg { overflow: visible; }
 .modal .close { z-index: 3; }
+
+/* The quick menu (Quick.tsx): hold the logo, or tap it on Home. */
+.dock-home { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; position: relative; }
+.dock-home img, .dock-home svg { pointer-events: none; }
+.dock-find { position: absolute; right: -3px; top: -3px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #00191d; background: linear-gradient(180deg, #b6fbff, #11d9f1); box-shadow: 0 0 0 3px #000; font-size: 12px; transform: scale(0); transition: transform 0.35s var(--ease-spring); }
+.dock-home.active .dock-find { transform: scale(1); }
+.dock-find .ink { margin: 0; }
+.quick { display: grid; gap: 18px; padding-top: 34px; }
+.quick-find { position: relative; margin: 0; }
+.quick-find .ink { position: absolute; left: 18px; top: 50%; translate: 0 -50%; margin: 0; font-size: 18px; color: var(--accent); pointer-events: none; }
+.quick-find .input { width: 100%; box-sizing: border-box; min-height: 54px; padding-left: 48px; border-radius: 27px; font-size: 1.05rem; }
+.quick-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.quick-tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 96px; padding: 12px 6px; border-radius: 24px; text-align: center; font-size: 0.8rem; font-weight: 680; line-height: 1.15; border: 1px solid transparent; background: radial-gradient(100% 90% at 50% 0%, #0b2024, #070808 100%) padding-box, linear-gradient(155deg, #3a474a, #161819 45%, #111313) border-box; animation: quick-in 0.4s var(--ease-spring) backwards; transition: transform 0.22s var(--ease-spring); }
+.quick-tile .ink { margin: 0; font-size: 26px; color: var(--accent); filter: drop-shadow(0 0 7px rgba(0, 229, 255, 0.55)); }
+.quick-tile[data-pressed], .quick-hit[data-pressed] { transform: scale(0.95); }
+.quick-tile:focus-visible, .quick-hit:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+@keyframes quick-in { from { opacity: 0; transform: translateY(16px) scale(0.86); } }
+.quick-hits { display: grid; gap: 6px; }
+.quick-hit { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 62px; padding: 8px 12px; border-radius: 20px; background: #0b0d0e; box-shadow: inset 0 0 0 1px #1d2224; transition: transform 0.2s var(--ease-spring); }
+.quick-hit img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; object-position: 50% 20%; background: #111; }
+.quick-hit > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.quick-hit strong { font-weight: 720; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-hit .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; color: var(--accent); background: #0a1a1d; }
+.quick-ico .ink { margin: 0; }
+
+/* A story, one full screen at a time (Story.tsx). */
+.story { position: fixed; inset: 0; z-index: 80; height: calc(100% + var(--gap-fix, 0px)); background: #000; color: var(--text); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: calc(var(--top-pad, env(safe-area-inset-top)) + 12px) var(--gutter) calc(14px + env(safe-area-inset-bottom) + var(--gap-fix, 0px)); box-sizing: border-box; animation: story-in 0.32s var(--ease-out); }
+@keyframes story-in { from { opacity: 0; transform: scale(0.96); } }
+.story-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 46% at 50% 0%, color-mix(in srgb, var(--glow) 34%, transparent), transparent 72%), radial-gradient(80% 34% at 50% 104%, color-mix(in srgb, var(--glow) 20%, transparent), transparent 74%); }
+.story-art { position: absolute; inset: -12%; pointer-events: none; background: center / cover; filter: blur(46px) saturate(1.35); opacity: 0.42; animation: story-art 0.9s var(--ease-out); }
+@keyframes story-art { from { opacity: 0; } }
+.story-bars { position: relative; display: flex; gap: 5px; padding-right: 48px; height: 34px; align-items: center; }
+.story-bars i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.story-bars u { display: block; height: 100%; width: 0; border-radius: 4px; background: #fff; }
+.story-bars u.done { width: 100%; }
+.story-bars u.now { width: 100%; transform-origin: 0 50%; animation: story-bar 5.2s linear both; }
+.story.held .story-bars u.now { animation-play-state: paused; }
+@keyframes story-bar { from { transform: scaleX(0); } }
+.story-x { position: absolute; right: calc(var(--gutter) - 4px); top: calc(var(--top-pad, env(safe-area-inset-top)) + 8px); z-index: 2; background: rgba(0, 0, 0, 0.5); border: 0; color: #fff; width: 42px; height: 42px; }
+.story-body { position: relative; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; min-height: 0; }
+.story-body > * { animation: story-rise 0.6s var(--ease-out) backwards; }
+.story-body > :nth-child(2) { animation-delay: 0.09s; } .story-body > :nth-child(3) { animation-delay: 0.18s; } .story-body > :nth-child(4) { animation-delay: 0.27s; } .story-body > :nth-child(n + 5) { animation-delay: 0.36s; }
+@keyframes story-rise { from { opacity: 0; transform: translateY(26px); } }
+.story-big { font-size: clamp(5.4rem, 31vw, 9rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.075em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff 22%, var(--glow)); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 0.08em 0.04em 0; }
+.story-big.long { font-size: clamp(3.6rem, 19vw, 6rem); }
+.story h2 { margin: 0; font-size: clamp(1.9rem, 9vw, 2.7rem); font-weight: 870; letter-spacing: -0.05em; line-height: 1.02; text-wrap: balance; }
+.story p { margin: 0; font-size: 1.08rem; color: #c3cccf; text-wrap: balance; max-width: 30ch; }
+.story .btn { min-width: min(300px, 78vw); justify-content: center; }
+.story-list { display: grid; gap: 10px; width: min(100%, 400px); }
+.story-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 14px 18px; border-radius: 20px; background: rgba(8, 10, 11, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); text-align: left; }
+.story-list strong { white-space: nowrap; font-weight: 820; color: var(--glow); font-size: 1.15rem; }
+.story-nav { position: relative; display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; justify-items: center; font-size: 0.78rem; color: #96a1a4; font-variant-numeric: tabular-nums; }
+.story-nav button { all: unset; cursor: pointer; width: 52px; height: 48px; display: grid; place-items: center; font-size: 1.7rem; color: #dfe7e9; }
+.story-nav button:disabled { opacity: 0.22; }
+.story-nav button:focus-visible, .story-x:focus-visible { outline: 2px solid var(--glow); border-radius: 24px; }
+@media (max-height: 640px) { .story-body { gap: 9px; } .story-big { font-size: 5rem; } }
+@media (prefers-reduced-motion: reduce) { .story, .story-art, .story-body > *, .quick-tile { animation: none; } .dock-find { transition: none; } }
+/* A card that opens a story: a ring of light around its picture says there is something to watch. */
+.story-card-btn { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr) 20px; align-items: center; gap: 16px; padding: 14px 18px 14px 14px; border-radius: 28px; border: 1px solid transparent; background: radial-gradient(120% 160% at 0% 50%, color-mix(in srgb, var(--glow) 22%, #07090a), #070808 62%) padding-box, linear-gradient(120deg, color-mix(in srgb, var(--glow) 70%, #1a1e20), #171a1b 60%) border-box; transition: transform 0.22s var(--ease-spring); }
+.story-card-btn .sc-ring { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; color: #fff; background: radial-gradient(circle at 50% 30%, #15292d, #05080a) padding-box, conic-gradient(from 210deg, var(--glow), #fff, var(--keep), var(--glow)) border-box; border: 3px solid transparent; box-sizing: border-box; box-shadow: 0 0 24px -6px var(--glow); overflow: hidden; }
+.story-card-btn .sc-ring .ink { margin: 0; }
+.story-card-btn > span:nth-child(2) { display: grid; gap: 2px; }
+.story-card-btn strong { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.03em; }
+.story-card-btn > i { font-style: normal; font-size: 1.5rem; color: var(--text-dim); }
+.story-card-btn[data-pressed] { transform: scale(0.97); }
+.story-card-btn:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+
+/* A sheet never slides sideways, even when its light reaches past the edge. */
+.backdrop > .modal { overflow-x: hidden; }

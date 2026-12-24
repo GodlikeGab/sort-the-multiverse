@@ -55,6 +55,11 @@ const PATHS: Record<string, string> = {
   gear: D('<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6"/>'),
   tv: D('<rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M8.5 3.5L12 7l3.5-3.5"/>'),
   note: D('<path d="M6 4h12v11l-5 5H6z"/><path d="M18 15h-5v5M9 8.5h6M9 12h4"/>'),
+  stretch: D('<circle cx="14.500" cy="4.800" r="1.800"/><path d="M13 8.500c-2 2.500-3 4-3 6.500M13 8.500L18.500 6M12 10l5.500 1.500M10 15l-5 3.500M10 15l4 1.500 1 4"/>'),
+  target: D('<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>'),
+  versus: D('<rect x="3.500" y="6" width="7" height="12" rx="1.800"/><rect x="13.500" y="6" width="7" height="12" rx="1.800"/><path d="M7 3.500v0M17 20.500v0"/>'),
+  binder: D('<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/>'),
+  controller: D('<path d="M8 8h8a5 5 0 0 1 4.800 3.800l.7 3.200a2.300 2.300 0 0 1-4 2L15.500 15h-7l-2 2a2.300 2.300 0 0 1-4-2l.7-3.200A5 5 0 0 1 8 8z"/><path d="M8.500 10.500v2.500M7.200 11.800h2.600M15.500 11.800h.01"/>'),
   eye: D('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
 };
 
@@ -63,6 +68,15 @@ const HEADINGS: [RegExp, string][] = [
   [/^(other )?workouts?\b|^lifting/, 'dumbbell'],
   [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
   [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)|^(in )?(january|february|march|april|may|june|july|august|september|october|november|december)\b|^not dated|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/, 'calendar'],
+  [/^goals?\b/, 'target'],
+  [/^your players/, 'user'],
+  [/^career/, 'trophy'],
+  [/^(from the game|screenshots|pictures)/, 'eye'],
+  [/^more (from|by)/, 'library'],
+  [/^(his|her|their|last) (last )?\d* ?games/, 'history'],
+  [/^on your (tv|channels)/, 'tv'],
+  [/^(this season|season)/, 'chart'],
+  [/^just decided|^last decisions/, 'history'],
   [/^streaks?|^in a row|^most hyped/, 'flame'],
   [/^(around the league|scores|how it went|by period)/, 'shield'],
   [/^(scoring|key plays|latest plays)/, 'flag'],
@@ -95,6 +109,14 @@ const HEADINGS: [RegExp, string][] = [
 
 /** Buttons: the whole label, first match wins. Labels that start with a symbol (+ ↻ ✕ ‹ ›) already have one. */
 const BUTTONS: [RegExp, string][] = [
+  [/^stretch|^start stretching/, 'stretch'],
+  [/^(set a|change) goal/, 'target'],
+  [/^add (to|these games to) calendar/, 'calendar'],
+  [/^follow player/, 'heart'],
+  [/^face-?off/, 'versus'],
+  [/^binder/, 'binder'],
+  [/^rulings/, 'book'],
+  [/^(watch|play the|your year|see the)/, 'play'],
   [/^surprise|^spin|^another one/, 'dice'],
   [/^\d+ min$/, 'clock'],
   [/^warm-up/, 'flame'],
