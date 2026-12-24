@@ -171,3 +171,29 @@ html[data-tab='Data'] { --glow: #a78bff; }
 .builder > .section > summary { min-height: 56px; }
 .page > .panel > .filters { text-align: center; }
 .page > .panel > .filters .check { justify-content: center; }
+
+/* The next round (December 2026): decks flicked one at a time, printings as a wall, cards that light their sheet. */
+.deck-flick .project { display: flex; flex-direction: column; }
+.deck-flick .project .body { flex: 1; }
+.deck-flick .project .project-acts { margin-top: auto; }
+.deck-flick .project .art img { max-height: min(46vh, 400px); }
+.deck-flick .project { animation: none; }
+.card-hero { justify-items: center; }
+.card-hero .btn { min-width: 180px; justify-content: center; }
+.modal .details { text-align: center; }
+.modal .details .face > .row { justify-content: center !important; gap: 10px; }
+.modal .details .face h2 { font-size: 1.4rem; font-weight: 830; letter-spacing: -0.03em; }
+.move-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.move-row .btn { justify-content: center; min-height: 52px; }
+.print-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+@media (min-width: 640px) { .print-wall { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.print-cell { all: unset; box-sizing: border-box; cursor: pointer; display: grid; align-content: start; justify-items: center; gap: 5px; text-align: center; transition: transform 0.22s var(--ease-spring); }
+.print-cell img, .print-none { width: 100%; box-sizing: border-box; aspect-ratio: var(--card-ratio); object-fit: cover; border-radius: 4.75% / 3.4%; }
+.print-none { display: grid; place-items: center; padding: 8px; border: 1.5px dashed #2c3436; border-radius: 12px; background: #070909; font-size: 0.84rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.print-line { font-size: 0.74rem; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+.print-cell.got .print-line { color: var(--text-dim); }
+.print-cell b { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.print-cell[data-pressed] { transform: scale(0.95); }
+.print-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+.deck-flick .project:has(.no-art) .body { justify-content: center; }
+.deck-flick .project:has(.no-art) .project-acts { margin-top: 0; }

@@ -11,7 +11,7 @@ export function MoveButtons({ current, onMove }: { current: string; onMove: (d: 
   return (
     <div className="stack" style={{ gap: 8 }}>
       <span className="label">Move to</span>
-      <div className="row">
+      <div className="move-row">
         {(['keep', 'maybe', 'cut'] as Decision[]).filter((d) => d !== current).map((d) => (
           <button key={d} className={`btn tint ${d}`} onClick={() => onMove(d)}>{DECISION_META[d].label}</button>
         ))}

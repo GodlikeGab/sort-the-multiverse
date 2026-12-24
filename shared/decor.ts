@@ -58,7 +58,7 @@ const PATHS: Record<string, string> = {
 
 /** Section headings: first match wins (words are lower-case, without leading symbols). */
 const HEADINGS: [RegExp, string][] = [
-  [/^workouts?\b|^lifting/, 'dumbbell'],
+  [/^(other )?workouts?\b|^lifting/, 'dumbbell'],
   [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
   [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)|^(in )?(january|february|march|april|may|june|july|august|september|october|november|december)\b|^not dated|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/, 'calendar'],
   [/^streaks?|^in a row/, 'flame'],
@@ -66,7 +66,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^steps|^routine|^checklist/, 'list'],
   [/^ingredients/, 'basket'],
   [/^ideas|^suggest/, 'bulb'],
-  [/^earlier|^history|^past|^recent/, 'history'],
+  [/^earlier|^history|^past|^recent|^latest$/, 'history'],
   [/^grocery|^shopping|^to buy/, 'cart'],
   [/^favou?rites?/, 'heart'],
   [/^press|^in the news|^(magic |latest |game |team )?news|^headlines/, 'news'],

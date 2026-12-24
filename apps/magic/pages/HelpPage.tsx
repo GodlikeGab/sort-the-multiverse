@@ -1,9 +1,10 @@
+import { Guide } from '../../../shared/Guide';
 import { HelpCommon } from '../../../shared/HelpCommon';
 
 /** The in-app guide: what you can do and how everything works. */
 export default function HelpPage() {
   return (
-    <main className="page help" style={{ maxWidth: 760 }}>
+    <Guide>
       <div className="page-head"><h1>Magic guide</h1></div>
       <p className="muted" style={{ marginTop: 0 }}>
         Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left.
@@ -85,7 +86,7 @@ export default function HelpPage() {
       <h2>Managing projects</h2>
       <ul>
         <li><strong>Projects list.</strong> Tap a project's art or name to open it. Under the list, three totals: cards decided today across your projects, cards kept, and the days this week the daily goal was met.</li>
-        <li><strong>Priority order.</strong> Reorder on the projects list sets the order you work in; new projects go to the end, and the first one shows on the home screen.</li>
+        <li><strong>Priority order.</strong> Swipe sideways through your projects; <em>Reorder</em> sets the order you work in; new projects go to the end, and the first one shows on the home screen.</li>
         <li><strong>Project art.</strong> Change art on the project page picks any printing of the commander, or of another card by name.</li>
         <li><strong>Rename</strong> with the ✎ next to the project name.</li>
         <li><strong>Search and settings</strong> (bottom of the project page, tap to open): the saved search, the order of the cards still to review (takes effect at once; decided cards stay as they are), <em>New project from this search</em> and <em>Delete project</em>.</li>
@@ -119,6 +120,6 @@ export default function HelpPage() {
       </ul>
 
       <HelpCommon />
-    </main>
+    </Guide>
   );
 }

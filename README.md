@@ -263,3 +263,5 @@ icons/magic/        home-screen icons and favicon
 ```
 
 News opens on the next expansion with the days left, and a finished round is drawn as a funnel (December 2026).
+
+Projects are flicked one at a time, and the printing picker's Deck tab is a wall of cards. Guides and the Data page fold into sections (December 2026).

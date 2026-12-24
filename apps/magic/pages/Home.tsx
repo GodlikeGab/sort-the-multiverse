@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { useBackupStatus } from '../../../shared/autosave';
+import { Flick } from '../../../shared/Flick';
 import { DailyStrip, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from '../../../shared/BackupPage';
@@ -165,7 +166,9 @@ export default function Home() {
       {reordering && projects && <>
         <ReorderList projects={projects} onChange={setProjects} />
       </>}
-      {!reordering && !!projects?.length && <div className="projects">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>}
+      {!reordering && !!projects?.length && (projects.length > 1
+        ? <div className="deck-flick"><Flick label="Project">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</Flick></div>
+        : <div className="projects"><ProjectCard p={projects[0]} /></div>)}
       {(projects?.length ?? 0) > 0 && (
         <div className="row pair projects-acts">
           {!reordering && <Link className="btn" to="/magic/new">＋ New project</Link>}

@@ -59,35 +59,34 @@ export default function BackupPage() {
       : 'Connected. A backup already exists on GitHub; choose below what to do with it.';
   });
 
+  const cloudOk = !!st.cloud && !st.error && !st.conflict;
+  const trouble = !!st.cloud && !cloudOk;
+  const safe = 1 + Number(!!st.lastLocal) + Number(cloudOk);
   return (
     <main className="page" style={{ maxWidth: 760 }}>
-      <div className="page-head"><h1>Your data</h1></div>
-
-      <div className="panel stack">
-        <h2>How your progress is kept safe</h2>
-        <div className="safety">
-          <div className="ok">
-            <strong>1. On this phone, instantly</strong>
-            <span className="muted small">{MAGIC ? 'Every swipe is saved the moment you make it.' : 'Everything is saved the moment you enter it.'}</span>
-          </div>
-          <div className={st.lastLocal ? 'ok' : ''}>
-            <strong>2. Snapshots on this phone</strong>
-            <span className="muted small">Taken automatically. Last: {when(st.lastLocal)}.</span>
-          </div>
-          <div className={st.cloud && !st.error && !st.conflict ? 'ok' : 'warn'}>
-            <strong>3. Copy outside the phone</strong>
-            <span className="muted small">
-              {st.cloud ? `Uploaded automatically to your GitHub. Last: ${when(st.lastCloud)}.` : 'Not set up. A lost or reset phone would lose everything.'}
-            </span>
-          </div>
+      <div className={`safe-hero ${trouble ? 'bad' : safe === 3 ? '' : 'part'}`}>
+        <div className="safe-ring">
+          <svg viewBox="0 0 208 208" aria-hidden>
+            {[0, 1, 2].map((i) => <circle key={i} className={i < safe ? 'on' : ''} cx="104" cy="104" r="96" pathLength={300} strokeDasharray="82 218" strokeDashoffset={-(i * 100 + 9)} />)}
+          </svg>
+          <strong>{safe}/3</strong>
+          <span className="small muted">copies</span>
+        </div>
+        <h1>{trouble ? 'Backup needs a look' : safe === 3 ? 'Everything is safe' : st.cloud ? 'Almost there' : 'Only on this phone'}</h1>
+        <div className="safe-cols">
+          <div className="ok"><strong>This phone</strong><span className="muted">saved instantly</span></div>
+          <div className={st.lastLocal ? 'ok' : ''}><strong>Snapshots</strong><span className="muted">{when(st.lastLocal)}</span></div>
+          <div className={cloudOk ? 'ok' : ''}><strong>GitHub</strong><span className="muted">{st.cloud ? when(st.lastCloud) : 'not set up'}</span></div>
         </div>
         {st.busy && <span className="muted small">Backing up…</span>}
         {msg && <p className={msg.ok ? 'small' : 'small error'} style={{ margin: 0 }}>{msg.text}</p>}
         {progress && <p className="small muted" style={{ margin: 0 }}>{progress}</p>}
       </div>
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Automatic backup to GitHub</h2>
+      <div className="folds">
+      <details className="fold" open={trouble || undefined}>
+        <summary>Automatic backup to GitHub</summary>
+        <div className="fold-body stack">
         {!st.cloud ? <>
           <p className="muted" style={{ margin: 0 }}>
             {MAGIC
@@ -148,10 +147,12 @@ export default function BackupPage() {
             </>
           )}
         </>}
-      </div>
+        </div>
+      </details>
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Snapshots on this phone</h2>
+      <details className="fold">
+        <summary>Snapshots on this phone</summary>
+        <div className="fold-body stack">
         <p className="muted" style={{ margin: 0 }}>
           Kept automatically: the latest state and one per day for the last five days you used the app. Use one to go back
           after a mistake{MAGIC ? ', such as deleting a project' : ''}.
@@ -175,10 +176,12 @@ export default function BackupPage() {
             </div>
           ))}
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>Backup file</h2>
+      <details className="fold">
+        <summary>Backup file</summary>
+        <div className="fold-body stack">
         <p className="muted" style={{ margin: 0 }}>A complete copy in one file, to keep wherever you like or to move to another device by hand.</p>
         <div className="row pair">
           <button className="btn" disabled={busy} onClick={() => act(async () => { await exportBackup(); return 'Backup file saved to your downloads.'; })}>Save backup file</button>
@@ -198,16 +201,20 @@ export default function BackupPage() {
             {info.usedMb != null && ` ${info.usedMb.toFixed(1)} MB used.`}
           </span>
         )}
-      </div>
+        </div>
+      </details>
 
       <SoundsPanel />
 
-      <div className="panel stack" style={{ marginTop: 14 }}>
-        <h2>App version</h2>
+      <details className="fold">
+        <summary>App version</summary>
+        <div className="fold-body stack">
         <span className="version-line">{__APP_VERSION__}</span>
         <span className="muted small">Screen: {screenInfo()}</span>
         <span className="muted small">Your data is not affected by updating.</span>
         <div className="row pair"><button className="btn" onClick={() => void updateApp()}>Get the newest version</button></div>
+        </div>
+      </details>
       </div>
     </main>
   );
@@ -217,15 +224,12 @@ export default function BackupPage() {
 function SoundsPanel() {
   const [on, setOn] = useState(soundsOn());
   return (
-    <div className="panel stack" style={{ marginTop: 14 }}>
-      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-        <h2>Sounds</h2>
-        <div className="seg">
-          <button className={on ? 'on' : ''} onClick={() => { setSoundsOn(true); setOn(true); play('success'); }}>On</button>
-          <button className={on ? '' : 'on'} onClick={() => { setSoundsOn(false); setOn(false); }}>Off</button>
-        </div>
+    <div className="fold set-line">
+      <span>Sounds</span>
+      <div className="seg">
+        <button className={on ? 'on' : ''} onClick={() => { setSoundsOn(true); setOn(true); play('success'); }}>On</button>
+        <button className={on ? '' : 'on'} onClick={() => { setSoundsOn(false); setOn(false); }}>Off</button>
       </div>
-      <span className="muted small">Soft ticks on taps and a chime when you finish something. The phone's silent switch mutes them too.</span>
     </div>
   );
 }

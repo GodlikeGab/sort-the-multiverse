@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 export function HelpCommon() {
   return (
     <>
-      <p><Link className="btn" to="/data">Data and backups ›</Link></p>
       <h2>Getting around</h2>
       <ul>
         <li><strong>The logo</strong>, in the middle of the bar at the bottom, goes back to this app's home page.</li>
@@ -24,6 +23,7 @@ export function HelpCommon() {
         <li><strong>Backup file</strong> on the Data page: <em>Save backup file</em> keeps a copy by hand, <em>Restore from file</em> loads one (a backup of the old all-in-one app works too: each app takes only its own part).</li>
         <li><strong>Not backed up</strong> (fetched again when needed): news, scores, the exercise library and card images.</li>
       </ul>
+      <p><Link className="btn wide-btn" to="/data">Data and backups</Link></p>
     </>
   );
 }

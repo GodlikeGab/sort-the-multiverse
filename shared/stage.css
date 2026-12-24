@@ -209,3 +209,50 @@ body::before {
 .flick-dots button { all: unset; cursor: pointer; padding: 9px 3px; }
 .flick-dots i { display: block; width: 8px; height: 8px; border-radius: 8px; background: #343a3c; transition: width 0.3s var(--ease-out), background 0.3s; }
 .flick-dots .on i { width: 24px; background: var(--glow); box-shadow: 0 0 12px var(--glow); }
+
+/* The opening moment (launch.ts): the logo lights up, then drops into the dock. */
+.launch { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; pointer-events: none; }
+.launch > * { grid-area: 1 / 1; }
+.launch img { width: 128px; height: 128px; border-radius: 50%; }
+.launch i { width: 270px; height: 270px; border-radius: 50%; background: radial-gradient(circle, rgba(0, 229, 255, 0.5), rgba(0, 229, 255, 0.12) 45%, transparent 68%); }
+
+/* Folded sections: the guides (Guide.tsx) and the Data page. */
+.folds { display: grid; gap: 10px; }
+.fold { border-radius: 22px; border: 1px solid transparent; background: linear-gradient(180deg, #0c0e0f, #060707) padding-box, linear-gradient(155deg, #30363a, #15181a 45%, #101213) border-box; }
+.fold > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 24px 1fr 24px; align-items: center; gap: 8px; min-height: 58px; padding: 6px 16px; box-sizing: border-box; font-size: 1.02rem; font-weight: 740; letter-spacing: -0.015em; text-align: center; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ''; }
+.fold > summary::after { content: ''; justify-self: center; width: 8px; height: 8px; margin-top: -4px; border: solid #7d898c; border-width: 0 2px 2px 0; border-radius: 1px; transform: rotate(45deg); transition: transform 0.3s var(--ease-spring), border-color 0.2s; }
+.fold[open] > summary::after { transform: translateY(4px) rotate(225deg); border-color: var(--glow); }
+.fold[open] { background: radial-gradient(110% 200px at 50% 0%, color-mix(in srgb, var(--glow) 13%, #080a0b), #060707 100%) padding-box, linear-gradient(180deg, color-mix(in srgb, var(--glow) 55%, #14181a), #121415 55%) border-box; }
+.fold-body { padding: 2px 18px 20px; animation: fold-in 0.35s var(--ease-out) backwards; }
+.fold-body > :first-child { margin-top: 0; }
+.fold-body > :last-child { margin-bottom: 0; }
+.fold-body.stack > .row .btn { flex: 1 1 0; justify-content: center; }
+@keyframes fold-in { from { opacity: 0; transform: translateY(-6px); } }
+.fold > summary:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; border-radius: 22px; }
+.help > p { text-align: center; text-wrap: balance; }
+
+/* The Data page: three layers of safety as three arcs around one word. */
+.safe-hero { display: grid; justify-items: center; gap: 16px; text-align: center; margin: 4px 0 24px; --safe: var(--keep); }
+.safe-hero.part { --safe: var(--maybe); }
+.safe-hero.bad { --safe: var(--cut); }
+.safe-ring { position: relative; width: 208px; height: 208px; display: grid; place-content: center; justify-items: center; gap: 2px; }
+.safe-ring::before { content: ''; position: absolute; inset: -34px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--safe) 26%, transparent), transparent 66%); pointer-events: none; }
+.safe-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.safe-ring circle { fill: none; stroke: #1a1e20; stroke-width: 9; stroke-linecap: round; }
+.safe-ring circle.on { stroke: var(--safe); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--safe) 70%, transparent)); }
+.safe-ring strong { position: relative; font-size: 3.4rem; font-weight: 880; letter-spacing: -0.06em; line-height: 0.95; }
+.safe-ring span { position: relative; }
+.safe-hero h1 { margin: 0; font-size: 1.6rem; }
+.safe-cols { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.safe-cols > div { display: grid; gap: 3px; align-content: start; padding: 0 6px; font-size: 0.78rem; }
+.safe-cols > div + div { border-left: 1px solid #1d2122; }
+.safe-cols strong { font-size: 0.86rem; color: #7d898c; }
+.safe-cols .ok strong { color: var(--keep); }
+.set-line { display: grid; grid-template-columns: 1fr minmax(0, 150px); align-items: center; gap: 12px; padding: 10px 12px 10px 20px; font-weight: 740; }
+.set-line .seg { width: 100%; }
+.set-line .seg button { flex: 1; }
+p.mid-line { display: block; text-align: center; text-wrap: balance; }
+.safe-ring svg { overflow: visible; }
+.modal .close { z-index: 3; }

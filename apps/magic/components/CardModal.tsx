@@ -53,7 +53,8 @@ export function CardModal({ card, onClose, actions }: { card: Card; onClose: () 
   const [back, setBack] = useState(false);
   return (
     <Modal onClose={onClose}>
-      <div className="stack" style={{ gap: 10 }}>
+      <div className="stack sheet-hero card-hero" style={{ gap: 10 }}>
+        {card.images.normal && <span className="sheet-light" style={{ backgroundImage: `url("${card.images.normal}")` }} aria-hidden />}
         <CardImage card={card} back={back} size="large" />
         {card.backImages && (
           <button className="btn sm" onClick={() => setBack((b) => !b)}>↻ Show {back ? 'front' : 'back'}</button>

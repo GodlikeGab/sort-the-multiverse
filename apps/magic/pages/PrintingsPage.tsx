@@ -197,23 +197,17 @@ export default function PrintingsPage() {
             </p>
           )}
 
-          <div className="deck-rows">
+          <div className="print-wall">
             {deck.cards.map((c, i) => {
               const pk = picks[c.id];
               const price = allPicked && prices ? prices.lines[c.id] : undefined;
               return (
-                <div key={c.id} className="deck-row">
-                  <button className="deck-row-main" onClick={() => { setIndex(i); setTab('pick'); }}>
-                    {pk?.image ? <img src={pk.image} alt="" /> : <span className="thumb-empty" />}
-                    <span className="deck-row-text">
-                      <span className="name">{c.name}</span>
-                      <span className="small muted">
-                        {pk ? `${pk.setName} · ${pk.set.toUpperCase()} #${pk.number}${pk.labels.length ? ` · ${pk.labels.join(', ')}` : ''}${pk.foil ? ' · foil' : ''}` : 'No printing yet'}
-                      </span>
-                    </span>
-                  </button>
-                  {price !== undefined && <span className="deck-row-price">{price == null ? '—' : usd(price)}</span>}
-                </div>
+                <button key={c.id} type="button" className={`print-cell ${pk ? 'got' : ''}`} onClick={() => { setIndex(i); setTab('pick'); }}
+                  aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}` : 'no printing yet'}`}>
+                  {pk?.image ? <img src={pk.image} alt="" loading="lazy" /> : <span className="print-none">{c.name}</span>}
+                  <span className="print-line">{pk ? `${pk.set.toUpperCase()} #${pk.number}${pk.foil ? ' ✦' : ''}` : 'Pick one'}</span>
+                  {price !== undefined && <b>{price == null ? '—' : usd(price)}</b>}
+                </button>
               );
             })}
           </div>
