@@ -83,7 +83,7 @@ export default function MagicNews() {
           </a>
         ))}
       </div>
-      {!allNews && (news.data?.length ?? 0) > HEADLINES && <button className="btn ghost sm" onClick={() => setAllNews(true)}>Show all {news.data!.length}</button>}
+      {!allNews && (news.data?.length ?? 0) > HEADLINES && <button className="btn wide-btn" onClick={() => setAllNews(true)}>Show all {news.data!.length}</button>}
 
       <h2 className="news-head">Upcoming sets</h2>
       {!all.data && !all.error && <div className="spinner" />}

@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Stage (the rebuild, December 2026: "make every app look and feel better,
+   call it something else than a polishing pass"). Loaded after finish.css,
+   identical in the four app repositories.
+
+   One rule decides every layout: the screen has a centre line. The header, the
+   dock, headings, heroes and tiles are symmetrical around it; only lists of
+   things to read start at the left, always 16 px from the edge.
+   ========================================================================== */
+:root {
+  --gutter: 16px;
+  --dock-h: 64px;
+  --dock-b: max(10px, calc(env(safe-area-inset-bottom) - 12px));
+  --dock-space: calc(var(--dock-h) + var(--dock-b) + 34px);
+}
+
+/* A home page lit from the top lets its light through the header until the page scrolls. */
+html:not(.scrolled) .app:has(.shelf, .next-up, .deck-hero) .top-bar { background: none; }
+
+/* ---------- header: the app's name between two equal buttons ---------- */
+.top-bar { position: sticky; top: 0; z-index: 20; padding: var(--top-pad) var(--gutter) 0; background: linear-gradient(#000 82%, rgba(0, 0, 0, 0)); }
+.top-bar-in { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; height: 58px; max-width: 760px; margin: 0 auto; }
+.wordmark {
+  text-align: center; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.34em; text-indent: 0.34em; text-transform: uppercase; white-space: nowrap;
+  background: linear-gradient(100deg, #7d8a8d 20%, #fff 45%, #8ff3ff 52%, #7d8a8d 80%) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.round {
+  position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: #a9b4b6; border: 1px solid transparent;
+  background: linear-gradient(180deg, #121516, #060707) padding-box, linear-gradient(155deg, #414a4d, #1b1e1f 45%, #131515) border-box;
+  transition: color 0.2s, transform 0.25s var(--ease-spring);
+}
+.round::after, .page .back-link::after { content: ''; position: absolute; inset: -6px; }
+.round.active { color: var(--accent); box-shadow: 0 0 18px -5px var(--accent); }
+.app:has(.back-link) .round.corner { visibility: hidden; }
+.app:has(.swipe-page) :is(.top-bar, .dock), .app:has(.footer-bar) .dock { display: none; }
+
+/* A page's way back takes the header's left slot, the mirror image of the guide button. */
+.page .back-link {
+  position: fixed; z-index: 21; top: calc(var(--top-pad) + 9px); left: max(var(--gutter), calc(50vw - 380px)); margin: 0; padding: 0; min-height: 0; animation: none;
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; font-size: 0; color: #e9f0f1; border: 1px solid transparent;
+  background: linear-gradient(180deg, #121516, #060707) padding-box, linear-gradient(155deg, #414a4d, #1b1e1f 45%, #131515) border-box;
+}
+.page .back-link::before { content: ''; width: 10px; height: 10px; margin-left: 4px; border: solid currentColor; border-width: 0 0 2.2px 2.2px; border-radius: 1px; transform: rotate(45deg); }
+.page > :has(.back-link) { animation: none !important; }
+
+/* ---------- the dock ---------- */
+.dock {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(var(--dock-b) - var(--gap-fix, 0px)); padding: 0 10px; pointer-events: none;
+}
+.dock-row {
+  pointer-events: auto; display: grid; align-items: stretch; height: var(--dock-h); max-width: 520px; margin: 0 auto; padding: 5px; border-radius: 26px; border: 1px solid transparent;
+  background: linear-gradient(180deg, #111516, #070809) padding-box, linear-gradient(180deg, #4a5558, #1f2425 40%, #15181a) border-box;
+  box-shadow: 0 18px 40px -8px #000, 0 0 44px -20px rgba(0, 229, 255, 0.55);
+}
+.dock-row a {
+  position: relative; isolation: isolate; display: grid; align-content: center; justify-items: center; gap: 4px; min-width: 0; border-radius: 20px;
+  color: #8b9698; font-weight: 650; text-decoration: none; transition: color 0.2s, transform 0.25s var(--ease-spring);
+}
+.dock-row .tab-label { font-size: 0.68rem; line-height: 1; letter-spacing: 0.005em; }
+.dock-row .tab-ico { width: 21px; height: 21px; }
+.dock-row a.active { color: #dffbff; }
+.dock-row a.active .tab-ico { color: var(--accent); filter: drop-shadow(0 0 7px rgba(0, 229, 255, 0.75)); animation: dock-hop 0.45s var(--ease-spring); }
+@keyframes dock-hop { 40% { transform: translateY(-4px) scale(1.08); } }
+.dock-row a::before { content: none; }
+.dock-row a.active::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.24), rgba(0, 229, 255, 0.07)); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.dock-row .dock-home {
+  align-self: center; justify-self: center; width: 60px; height: 60px; margin-top: -20px; border-radius: 50%; border: 1px solid transparent;
+  background: radial-gradient(circle at 50% 25%, #1c2325, #070909 72%) padding-box, linear-gradient(180deg, #6b7a7e, #20282a) border-box;
+  box-shadow: 0 10px 22px -6px #000, 0 0 0 5px #000;
+}
+.dock-row .dock-home.active {
+  background: radial-gradient(circle at 50% 25%, #0c4149, #04161a 74%) padding-box, linear-gradient(180deg, #8df4ff, #007c8c) border-box;
+  box-shadow: 0 10px 22px -6px #000, 0 0 0 5px #000, 0 0 30px 2px rgba(0, 229, 255, 0.5);
+}
+.dock-row .dock-home.active::before { background: none; box-shadow: none; }
+html .dock-row a[data-pressed], html .round[data-pressed] { transform: scale(0.92); }
+@media (hover: hover) { .dock-row a:active, .round:active { transform: scale(0.92); } .dock-row a:hover, .round:hover { color: #fff; } }
+/* Six tabs (Health): a little less letter, so no word touches its capsule. */
+.dock-row:has(> :nth-child(7)) .tab-label { font-size: 0.63rem; letter-spacing: -0.01em; }
+@media (max-width: 370px) { .dock { padding: 0 6px; } .dock-row { padding: 5px 4px; } .dock-row .tab-label { font-size: 0.64rem; } }
+
+/* The page dissolves behind the dock instead of being cut by it. */
+.page { padding: 10px var(--gutter) var(--dock-space); }
+.page.has-footer { padding-bottom: 140px; }
+body::after { bottom: calc(-1 * var(--gap-fix, 0px)); height: calc(var(--dock-h) + var(--dock-b) + 44px); background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.82) 45%, #000 82%); }
+.toast { bottom: calc(var(--dock-space) - 12px); }
+
+/* ---------- headings on the centre line ---------- */
+.sec-head, .news-head, .cal-month h2, .help h2 {
+  position: relative; display: flex; justify-content: center; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 34px auto 14px; padding: 0 44px;
+  font-size: 0.8rem; font-weight: 780; letter-spacing: 0.13em; text-transform: uppercase; color: #c9d3d5; text-align: center;
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0), rgba(0, 229, 255, 0.5)) left center / 32px 1px no-repeat, linear-gradient(270deg, rgba(0, 229, 255, 0), rgba(0, 229, 255, 0.5)) right center / 32px 1px no-repeat;
+}
+.help h2 { text-transform: none; letter-spacing: -0.01em; font-size: 1.1rem; color: #fff; }
+.sec-head::after, .news-head::after, .cal-month h2::after, .help h2::after { content: none; }
+.sec-head:not([data-ico])::before, .news-head:not([data-ico])::before { content: none; }
+.page > :first-child:is(.sec-head, .news-head) { margin-top: 8px; }
+
+/* Heading with something beside it: the heading stays in the middle of the screen. */
+.row:has(> .sec-head) { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0; margin: 34px 0 14px !important; }
+.row > .sec-head { grid-column: 2; margin: 0; }
+.row:has(> .sec-head) > :not(.sec-head) { grid-column: 3; justify-self: end; margin: 0; }
+.row:has(> .sec-head) > .btn { padding-inline: 10px; }
+/* "All ›" links: the whole heading is the link, with a chevron after its name. */
+.home-sec { position: relative; }
+.home-sec > .link-btn { position: absolute; inset: -8px 0; font-size: 0; z-index: 1; padding: 0; background: none; }
+.home-sec:has(> .link-btn) > .sec-head::after { content: ''; flex: none; width: 6px; height: 6px; margin: 0 2px 0 -1px; border: solid var(--accent); border-width: 1.8px 1.8px 0 0; background: none; transform: rotate(45deg); }
+
+/* ---------- greeting, page titles ---------- */
+.home-hello { text-align: center; margin: 0 0 16px; }
+.home-hello h1 { font-size: 1.9rem; font-weight: 840; letter-spacing: -0.035em; line-height: 1.1; margin-top: 3px; }
+.home-date { font-size: 0.74rem; letter-spacing: 0.14em; }
+.page-head { justify-content: center; text-align: center; margin: 4px 0 18px; }
+.page-head > div { flex: 1 1 100%; }
+.page > h1 { text-align: center; margin: 4px 0 6px; font-size: 1.9rem; font-weight: 830; letter-spacing: -0.035em; line-height: 1.12; }
+.page > h1 + p.small { text-align: center; margin-bottom: 14px; }
+
+/* Panels and sheets: their title in the middle, their buttons across. */
+.panel > h2:first-child, .modal h2, .modal .stack > h2 { text-align: center; }
+.panel.stack > .btn { width: 100%; justify-content: center; min-height: 46px; align-self: stretch !important; }
+
+/* ---------- the hero: one big, centred thing per home page ---------- */
+.home-hero { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 22px 18px 18px; border-radius: 28px; }
+.home-hero > .btn, .hero-go { width: 100%; justify-content: center; min-height: 52px; margin-top: 10px; font-size: 1.05rem; }
+.home-hero-title { font-size: 1.75rem; font-weight: 840; letter-spacing: -0.035em; line-height: 1.1; }
+.home-hero .label { letter-spacing: 0.14em; }
+.panel, .team-card, .project { border-radius: 24px; }
+.home-row { border-radius: 20px; }
+
+/* ---------- choices fill the row, every one the same size ---------- */
+.page .seg:not(.wrap), .modal .seg:not(.wrap) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.seg button { justify-content: center; text-align: center; padding-inline: 6px; }
+.segs { display: grid; gap: 8px; margin-bottom: 14px; }
+
+/* ---------- numbers ---------- */
+.stat-tile .cap { display: block; }
+.group-head { text-align: center; }
+.big-tile, .stat-tile, .stat { text-align: center; justify-items: center; align-items: center; }
+.wide-btn { display: flex; width: 100%; justify-content: center; margin-top: 12px; min-height: 48px; }
+.add-tile {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 22px; border: 1.5px dashed #2b3335; color: #9fb0b3; font-weight: 700; background: none; text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) { .dock-row a.active .tab-ico { animation: none; } }
+html.scrolling .wordmark { animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) { .wordmark { animation: sheen 9s ease-in-out infinite; } }
+@keyframes sheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }

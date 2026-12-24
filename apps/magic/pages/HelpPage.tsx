@@ -11,7 +11,7 @@ export default function HelpPage() {
 
       <h2>Home</h2>
       <ul>
-        <li>The app opens on <strong>Home</strong> (the logo brings you back): your top project with today's count toward the daily goal, the week's goal days and its swipe buttons; your other projects; the next set and the latest Commander ban-list change. Every project is on the <em>Projects</em> tab.</li>
+        <li>The app opens on <strong>Home</strong> (the logo in the middle of the bottom bar brings you back): your top project with today's count toward the daily goal, the week's goal days and its swipe buttons; your other projects; the next set and the latest Commander ban-list change. Every project is on the <em>Projects</em> tab, and the ＋ at the top left starts a new one.</li>
       </ul>
       <h2>1. Create a project</h2>
       <ul>

@@ -11,7 +11,7 @@ import RoundPage from './pages/RoundPage';
 import Start from './pages/Start';
 import Swipe from './pages/Swipe';
 
-export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/news', 'News']];
+export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/news', 'News'], ['/data', 'Data']];
 export const MAGIC_HOME = '/magic';
 export const MAGIC_HELP = '/magic/help';
 

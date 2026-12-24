@@ -45,9 +45,9 @@ app's data.
 
 ## Using it
 
-The app opens on **Home** (December 2026): the top project's daily goal as a ring with its swipe buttons,
+The app opens on **Home** (December 2026): the top project's card, its daily goal and its swipe buttons,
 the other projects, the next set and the latest ban-list change; every project is on the
-*Projects* tab, and the logo comes back to Home.
+*Projects* tab, and the logo in the middle of the bottom bar comes back to Home.
 
 Screens stay simple (owner request, December 2026; the earlier version is on the `before-simplify`
 branch): explanations live in the in-app guide, the project page folds *Decklist export* and

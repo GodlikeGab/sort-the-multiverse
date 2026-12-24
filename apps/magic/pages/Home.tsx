@@ -154,12 +154,6 @@ export default function Home() {
 
   return (
     <main className="page">
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        {(projects?.length ?? 0) > 1
-          ? <button className={`btn sm ${reordering ? 'primary' : ''}`} onClick={() => setReordering((r) => !r)}>{reordering ? 'Done' : 'Reorder'}</button>
-          : <span />}
-        {!reordering && <Link className="btn primary sm" to="/magic/new">＋ New project</Link>}
-      </div>
       {error && <p className="error">Can't reach the server: {error}</p>}
       {!projects && !error && <div className="spinner" />}
       {projects?.length === 0 && (
@@ -168,11 +162,17 @@ export default function Home() {
           <Link className="btn primary" to="/magic/new">Create your first project</Link>
         </div>
       )}
-      {!!projects?.length && <BackupLine projects={projects} />}
       {reordering && projects && <>
         <ReorderList projects={projects} onChange={setProjects} />
       </>}
       {!reordering && !!projects?.length && <div className="projects">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>}
+      {(projects?.length ?? 0) > 0 && (
+        <div className="row pair projects-acts">
+          {!reordering && <Link className="btn" to="/magic/new">＋ New project</Link>}
+          {projects!.length > 1 && <button className={`btn ${reordering ? 'primary' : ''}`} onClick={() => setReordering((r) => !r)}>{reordering ? 'Done' : 'Reorder'}</button>}
+        </div>
+      )}
+      {!!projects?.length && <BackupLine projects={projects} />}
       {!reordering && !!projects?.length && <Totals projects={projects} />}
     </main>
   );

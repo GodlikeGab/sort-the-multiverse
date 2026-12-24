@@ -9,20 +9,6 @@ import { BackupLine, Totals } from './Home';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-/** Today's decisions as a ring that closes at the goal. */
-function GoalRing({ n, goal, done }: { n: number; goal: number; done: boolean }) {
-  const f = Math.min(1, n / Math.max(1, goal));
-  return (
-    <div className={`goal-ring goal-line ${done ? 'met' : ''}`} role="img" aria-label={`${n} of ${goal} decided today`}>
-      <svg viewBox="0 0 100 100" aria-hidden>
-        <circle cx="50" cy="50" r="43" className="ring-track" />
-        <circle cx="50" cy="50" r="43" className="ring-fill" pathLength={100} strokeDasharray={`${f * 100} 100`} style={f ? undefined : { opacity: 0 }} />
-      </svg>
-      <span className="ring-text"><strong>{n}</strong><span>of {goal}</span></span>
-    </div>
-  );
-}
-
 /**
  * Home (owner request, December 2026: open on a useful page, not straight on a tab): the top
  * project's daily goal with its buttons, the other projects in one line each, the next set and
@@ -48,6 +34,7 @@ export default function Start() {
   if (!projects) return <main className="page"><div className="spinner" /></main>;
   const [top, ...rest] = projects;
   const s = top?.state;
+  const art = top && projectCardImage(top);
   const change = bans?.changes[0];
   return (
     <main className="page home-page">
@@ -63,25 +50,20 @@ export default function Start() {
           <span className="btn primary">＋ New project</span>
         </Link>
       ) : (
-        <article className="panel home-hero magic-hero">
-          <div className="magic-hero-top">
-            {projectCardImage(top) && <Link to={`/magic/projects/${top.id}`} className="magic-hero-art" aria-label={top.name}><img src={projectCardImage(top)!} alt="" /></Link>}
-            <div className="magic-hero-body">
-              <span className="label">{s?.today.done ? '✓ Daily goal done' : 'Today'}</span>
-              <Link to={`/magic/projects/${top.id}`} className="home-hero-title">{top.name}</Link>
-              <span className="small muted">{formatName(top.format)}{top.commander && <> · {top.commander.name}</>}</span>
-              {top.status === 'loading' && <span className="small muted">Fetching cards from Scryfall… {top.load.fetched}/{top.load.total || '?'}</span>}
-            </div>
-          </div>
+        <article className="deck-hero">
+          {art && <div className="deck-light" aria-hidden style={{ backgroundImage: `url("${art}")` }} />}
+          {art && <Link to={`/magic/projects/${top.id}`} className="deck-card" aria-label={top.name}><i /><i /><img src={art} alt="" /></Link>}
+          <Link to={`/magic/projects/${top.id}`} className="home-hero-title">{top.name}</Link>
+          <span className="small muted">{formatName(top.format)}{top.commander && <> · {top.commander.name}</>}</span>
+          {top.status === 'loading' && <span className="small muted">Fetching cards from Scryfall… {top.load.fetched}/{top.load.total || '?'}</span>}
           {s && <>
-            <div className="goal-row">
-              <GoalRing n={s.today.n} goal={s.today.goal} done={s.today.done} />
-              <div className="goal-side">
-                <DailyStrip s={s} />
-                <span className="muted small">{s.reviewed.toLocaleString()} of {s.total.toLocaleString()} reviewed</span>
-              </div>
+            <div className={`goal-big goal-line ${s.today.done ? 'met' : ''}`} role="img" aria-label={`${s.today.n} of ${s.today.goal} decided today`}>
+              <span className="goal-count"><strong>{s.today.n}</strong> {s.today.done ? 'today · goal met' : `of ${s.today.goal} today`}</span>
+              <span className="goal-track"><i style={{ width: `${Math.min(100, (s.today.n / Math.max(1, s.today.goal)) * 100)}%` }} /></span>
             </div>
+            <DailyStrip s={s} />
             <div className="magic-hero-actions"><SwipeButtons projectId={top.id} s={s} /></div>
+            <span className="muted small">{s.reviewed.toLocaleString()} of {s.total.toLocaleString()} reviewed in round {s.round}</span>
           </>}
         </article>
       )}

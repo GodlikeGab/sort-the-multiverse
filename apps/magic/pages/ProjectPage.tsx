@@ -61,7 +61,7 @@ export default function ProjectPage() {
     <div className="page-head">
       <div style={{ minWidth: 0 }}>
         <Link to="/magic/projects" className="back-link">‹ Projects</Link>
-        <h1>{p.name} <button className="btn ghost sm" onClick={rename} aria-label="Rename project">✎</button></h1>
+        <h1 className="named">{p.name} <button className="btn ghost sm" onClick={rename} aria-label="Rename project">✎</button></h1>
         <div className="muted small">
           {formatName(p.format)}{p.commander && <> · {p.commander.name}</>}
         </div>
@@ -110,9 +110,7 @@ export default function ProjectPage() {
       {pickingArt && <ArtPicker project={p} onSaved={setP} onClose={() => setPickingArt(false)} />}
 
       <div className="panel stack">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="round-pill">Round {s.round}</span>
-        </div>
+        <div className="mid-line"><span className="round-pill">Round {s.round}</span></div>
         <div className="progress"><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
         <div className="stats">
           <span><strong>{s.reviewed.toLocaleString()}</strong> of {s.total.toLocaleString()} reviewed</span>
@@ -129,10 +127,8 @@ export default function ProjectPage() {
       </div>
 
       <div className="panel stack" style={{ marginTop: 14 }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 style={{ margin: 0 }}>New cards</h2>
-          {s.newCount > 0 && <span className="new-pill">{s.newCount} to review</span>}
-        </div>
+        <h2>New cards</h2>
+        {s.newCount > 0 && <div className="mid-line"><span className="new-pill">{s.newCount} to review</span></div>}
         {p.lastAdded && (
           <span className="small">
             <span className="muted">Last added ({when(p.lastAdded.at)}): </span>
@@ -141,9 +137,9 @@ export default function ProjectPage() {
             {p.lastAdded.count > p.lastAdded.names.length && ` and ${p.lastAdded.count - p.lastAdded.names.length} more`}
           </span>
         )}
-        <div className="row">
-          <span className="small muted" style={{ flex: 1 }}>{checkMsg ?? `Checked ${when(p.scannedAt)}`}</span>
-          <button className="btn sm" disabled={checking} onClick={checkNew}>{checking ? 'Checking…' : 'Check now'}</button>
+        <div className="check-now">
+          <span className="small muted">{checkMsg ?? `Checked ${when(p.scannedAt)}`}</span>
+          <button className="btn wide-btn" disabled={checking} onClick={checkNew}>{checking ? 'Checking…' : 'Check now'}</button>
         </div>
       </div>
 

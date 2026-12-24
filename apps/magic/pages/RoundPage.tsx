@@ -40,9 +40,8 @@ export default function RoundPage() {
             {active ? 'tap a card to move it' : 'closed'}
           </div>
         </div>
-        <span className="spacer" />
-        {active && <Link className="btn primary" to={`/magic/projects/${pid}/swipe`}>Back to swiping</Link>}
       </div>
+      {active && <Link className="btn primary wide-btn back-swipe" to={`/magic/projects/${pid}/swipe`}>Back to swiping</Link>}
 
       {rounds.length > 1 && (
         <div className="tabs">
@@ -52,7 +51,7 @@ export default function RoundPage() {
           ))}
         </div>
       )}
-      <div className="tabs">
+      <div className="tabs lists round-lists">
         {LISTS.map((l) => (
           <button key={l} className={`tab ${l} ${list === l ? 'on' : ''}`} onClick={() => setList(l)}>
             {DECISION_META[l].label} <span className="count">{round[l]}</span>
@@ -60,7 +59,7 @@ export default function RoundPage() {
         ))}
         {round.undecided + round.hidden > 0 && (
           <button className={`tab ${list === 'undecided' ? 'on' : ''}`} onClick={() => setList('undecided')}>
-            Not reviewed <span className="count">{round.undecided + round.hidden}</span>
+            Left <span className="count">{round.undecided + round.hidden}</span>
           </button>
         )}
       </div>

@@ -8,6 +8,9 @@ import type { ReactElement } from 'react';
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
 const ICONS: Record<string, ReactElement> = {
+  data: <><path d="M7.5 18.5a4 4 0 0 1-.6-7.95 5.3 5.3 0 0 1 10.3-1.1 4.6 4.6 0 0 1-.4 9.05z" /><path d="M12 16.5v-5M9.8 13.4L12 11.2l2.2 2.2" /></>,
+  plus: <><path d="M12 5.5v13M5.5 12h13" /></>,
+  help: <><path d="M9 9.2a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.5" /><path d="M12 17.8h.01" strokeWidth={2.6} /></>,
   dumbbell: <><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></>,
   shoe: <><path d="M3.5 16.5c0-3.2.9-7.2 2-9.5l3.2 1.1c.2 1.9 1.9 3 4 3 3 0 6.3 2 7.3 5.4z" /><path d="M3.5 19h17" /></>,
   bowl: <><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z" /><path d="M9 8c0-1.4 1-1.6 1-3M13 8c0-1.4 1-1.6 1-3" /></>,
@@ -30,6 +33,7 @@ const TAB_ICONS: Record<string, string> = {
   Library: 'library', Calendar: 'calendar', News: 'news', Setup: 'setup',
   Teams: 'shield', Stats: 'bars', Bets: 'ticket',
   Projects: 'cards', Shuffle: 'shuffle',
+  Data: 'data', New: 'plus',
 };
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {

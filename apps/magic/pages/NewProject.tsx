@@ -162,7 +162,7 @@ export default function NewProject() {
         </div>
       </div>
 
-      <h2 className="sec-head" style={{ margin: '22px 0 10px' }}>Search</h2>
+      <h2 className="sec-head" style={{ margin: '26px auto 12px' }}>Search</h2>
       <SearchBuilder value={builder} onChange={setBuilder} />
 
       <div className="panel" style={{ marginTop: 14 }}>

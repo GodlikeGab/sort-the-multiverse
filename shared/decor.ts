@@ -149,7 +149,7 @@ function decorate() {
     seen.set(el, t);
     const p = plain(t);
     const isEmpty = el.children.length === 0 && t.length < 80 && (EMPTY.test(p) || el.matches('.empty h2'));
-    if (!isEmpty || el.closest('.btn, .section-bar, .modal .close')) { set(el, 'data-empty', undefined); set(el, 'data-ico', undefined); return; }
+    if (!isEmpty || el.closest('.btn, .modal .close')) { set(el, 'data-empty', undefined); set(el, 'data-ico', undefined); return; }
     set(el, 'data-empty', el.matches('.empty h2') || (el.matches('.empty p') && !el.parentElement?.querySelector('h2')) ? 'big' : 'line');
     // What is missing is often named by the button beside the line ("Nothing here yet." + "Add a game").
     const around = el.closest('.empty') ? plain(words(el.closest('.empty')!)) : p;

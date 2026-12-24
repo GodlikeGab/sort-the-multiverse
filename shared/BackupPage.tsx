@@ -101,8 +101,8 @@ export default function BackupPage() {
             </li>
             <li>Copy the token GitHub shows you and paste it here.</li>
           </ol>
-          <div className="row">
-            <input className="input" style={{ flex: 1, minWidth: 200 }} type="password" autoComplete="off" autoCapitalize="none"
+          <div className="stack">
+            <input className="input" type="password" autoComplete="off" autoCapitalize="none"
               spellCheck={false} placeholder="Paste the token (starts with ghp_)" aria-label="GitHub access token"
               value={token} onChange={(e) => setToken(e.target.value)} />
             <button className="btn primary" onClick={connect} disabled={busy || !token.trim()}>Connect</button>
@@ -207,7 +207,7 @@ export default function BackupPage() {
         <span className="version-line">{__APP_VERSION__}</span>
         <span className="muted small">Screen: {screenInfo()}</span>
         <span className="muted small">Your data is not affected by updating.</span>
-        <div><button className="btn sm" onClick={() => void updateApp()}>Get the newest version</button></div>
+        <div className="row pair"><button className="btn" onClick={() => void updateApp()}>Get the newest version</button></div>
       </div>
     </main>
   );

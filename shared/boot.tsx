@@ -10,6 +10,7 @@ import './styles.css';
 import './polish.css';
 import './premium.css';
 import './finish.css';
+import './stage.css';
 
 /** Starts an app: offline shell, screen-size fixes, automatic backups, the app's own start-up work, then the page. */
 export function boot(app: ReactElement, inits: (() => void)[] = []) {
@@ -106,9 +107,9 @@ function initFeel() {
     ripple(el, e.clientX || sx, e.clientY || sy);
     tick();
     // Tapping the tab you're already on scrolls its page back to the top, as in native apps.
-    const href = el.matches('.section-bar a') ? el.getAttribute('href') : null;
+    const href = el.matches('.dock-row a') ? el.getAttribute('href') : null;
     if (href && href === location.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
-    play(el.matches('.chip, .seg button, .tab, .load-tabs button, .section-bar a') ? 'toggle' : 'tap');
+    play(el.matches('.chip, .seg button, .tab, .load-tabs button, .dock-row a, .round') ? 'toggle' : 'tap');
   });
 }
 
@@ -130,8 +131,8 @@ function ripple(el: HTMLElement, x: number, y: number) {
 }
 
 /** Everything that gives way under a finger (a wider set than what ripples and ticks). */
-const TOUCHABLE = '.btn, .run-btn, .section-bar .home-link, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate, .log-row, .lift-row, .grocery-item, .weight-btn';
-const PRESSABLE = '.btn, .chip, .seg button, .section-bar a, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .log-row, .lift-row, .grocery-item';
+const TOUCHABLE = '.btn, .run-btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate, .log-row, .lift-row, .grocery-item, .weight-btn, .poster';
+const PRESSABLE = '.btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .poster, .shelf-item.on, .log-row, .lift-row, .grocery-item';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
   if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }

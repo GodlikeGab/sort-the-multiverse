@@ -481,7 +481,6 @@ html { overscroll-behavior-y: contain; }
 
 /* Swiping gets the whole screen: no navigation bar (the ‹ arrow leads back), and the
    real screen height, including the strip iPhone web apps otherwise leave unused. */
-.app:has(.swipe-page) .section-bar { display: none; }
 .swipe-page {
   height: var(--app-h, 100dvh);
   padding: calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
@@ -851,32 +850,9 @@ textarea.input { font: inherit; resize: vertical; }
 @media (display-mode: standalone) { :root { --top-pad: calc(env(safe-area-inset-top) + 14px); } }
 /* One bar per section: its logo (back to the hub), its tabs, and Data. Solid black,
    no see-through blur. */
-.section-bar {
-  position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: 6px;
-  padding: calc(6px + var(--top-pad)) 10px 6px;
-  background: #000; border-bottom: 1px solid var(--line);
-}
-.section-bar .home-link { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
-.section-bar .home-link:active { background: #111; }
-.section-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.section-tabs::-webkit-scrollbar { display: none; }
 /* Tabs, Data included, share the bar's width equally (no gap, all the same length);
    a tab whose word is longer than its share keeps its full width. */
-.section-bar .section-tabs a:not(.home-link) { flex: 1 1 0; min-width: fit-content; justify-content: center; }
-.section-bar a:not(.home-link) {
-  flex: none; padding: 8px 12px; min-height: 38px; display: inline-flex; align-items: center;
-  border-radius: 999px; color: var(--text-dim); font-weight: 600; font-size: 0.92rem; white-space: nowrap;
-}
-.section-bar a.active:not(.home-link) { background: color-mix(in srgb, var(--accent) 14%, #000); color: var(--accent); }
-@media (max-width: 400px) { .section-bar a:not(.home-link) { padding: 8px 10px; font-size: 0.88rem; } }
 /* Narrow phones: the logo, up to six tabs and ? must fit without scrolling. */
-@media (max-width: 400px) {
-  .section-bar { gap: 4px; padding-left: 6px; padding-right: 8px; }
-  .section-tabs { gap: 0; }
-  .section-bar .section-tabs:has(> a:nth-child(5)) a { padding: 8px 6px; font-size: 0.82rem; }
-  .section-bar .section-tabs:has(> a:nth-child(6)) a { padding: 8px 5px; font-size: 0.8rem; }
-}
 
 /* The hub's home: a banner with the app's logo and name, Data on the right. */
 .hub-page { padding-top: calc(12px + var(--top-pad)); }
@@ -953,7 +929,6 @@ a.cal-row { color: inherit; }
 @media (max-width: 400px) { .news-pic { width: 84px; height: 56px; } }
 
 /* ? in every section bar: the section's guide. A fixed round button after the tabs. */
-.section-bar a.help-link { flex: none; width: 34px; min-height: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); font-weight: 750; }
 .hub-banner .help-btn { width: 34px; padding: 0; justify-content: center; font-weight: 750; }
 
 /* Magic news */
@@ -1122,7 +1097,6 @@ span.set-icon { filter: none; border-radius: 50%; background: #111; }
 .home-row.cover img { width: 40px; height: 53px; border-radius: 8px; }
 .home-row .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .home-row .grow > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.home-link.active { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent)); }
 
 /* Magic home: the top project's card beside its name, then the goal, the week and the buttons across. */
 .magic-hero { gap: 12px; }

@@ -1,21 +1,5 @@
 /* Sort the Multiverse's own part of the finish layer (sixteenth pass, December 2026). Loaded last. */
 
-/* ---------- home: the day's goal as a ring beside the week ---------- */
-.goal-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; margin: 8px 0 4px; }
-.goal-ring { position: relative; display: block; width: 96px; height: 96px; margin: 0; }
-.goal-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-.goal-ring circle { fill: none; stroke-width: 8; }
-.ring-track { stroke: #141718; }
-.ring-fill { stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.75)); transition: stroke-dasharray 0.8s var(--ease-out), stroke 0.4s; animation: ring-in 1.1s var(--ease-out); }
-@keyframes ring-in { from { stroke-dasharray: 0 100; } }
-.goal-ring.met .ring-fill { stroke: var(--keep); filter: drop-shadow(0 0 7px rgba(57, 255, 20, 0.7)); }
-.ring-text { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; line-height: 1.05; }
-.ring-text strong { font-size: 1.75rem; font-weight: 850; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.ring-text > span { font-size: 0.72rem; color: var(--text-dim); font-weight: 600; }
-.goal-side { display: grid; gap: 9px; min-width: 0; }
-.goal-side .daily { gap: 6px; }
-.goal-side .daily-today { display: none; }
-.goal-side .daily-days { width: 100%; justify-content: space-between; }
 .magic-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .magic-hero-actions .btn { min-height: 48px; margin: 0; justify-content: center; padding-inline: 10px; }
 .magic-hero-actions .btn:only-child { grid-column: 1 / -1; }
@@ -43,12 +27,58 @@
 .project-acts.even .btn:only-child { grid-column: 1 / -1; }
 .project-acts.even .btn:nth-child(2):last-child { grid-column: auto; }
 @media (max-width: 370px) { .project-acts .btn, .magic-hero-actions .btn { font-size: 0.92rem; padding-inline: 6px; } }
-.goal-side { grid-template-columns: minmax(0, 1fr); }
-.goal-side .daily, .goal-side .daily-days { min-width: 0; gap: 4px; }
-.goal-side .daily-day { flex: 1 1 0; min-width: 0; }
-.goal-side .daily-day .dot { width: min(24px, 100%); height: auto; aspect-ratio: 1; box-sizing: border-box; }
+
+/* ==========================================================================
+   The rebuild (December 2026): the deck you are building stands in the middle of
+   Home, lit by its own card, with the day's goal and the week under it.
+   ========================================================================== */
+.home-page .home-hello { position: relative; z-index: 1; margin-bottom: 4px; }
+.deck-hero { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; margin: 0 0 26px; }
+.deck-hero > .muted { max-width: 100%; }
+.deck-light { position: absolute; z-index: -1; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); top: -150px; height: 640px; background: center 20% / cover; filter: blur(50px) saturate(1.6); opacity: 0.55; -webkit-mask-image: linear-gradient(#000 45%, transparent 96%); mask-image: linear-gradient(#000 45%, transparent 96%); }
+.deck-card { position: relative; display: block; width: min(52vw, 220px); aspect-ratio: 0.716; margin: 18px 0 18px; }
+.deck-card > i, .deck-card > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.75% / 3.4%; }
+.deck-card > img { object-fit: contain; box-shadow: 0 28px 50px -18px #000, 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.deck-card > i { background: linear-gradient(160deg, #12272c, #04090b 60%); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.45), 0 18px 34px -16px #000; transform-origin: 50% 100%; animation: fan 0.75s var(--ease-spring) both; }
+.deck-card > i:nth-child(1) { --r: -9deg; }
+.deck-card > i:nth-child(2) { --r: 9deg; }
+@keyframes fan { from { transform: rotate(0); } to { transform: rotate(var(--r)); } }
+.deck-card[data-pressed] { transform: scale(0.97); }
+.deck-hero .home-hero-title { color: #fff; font-size: 1.85rem; }
+.goal-big { display: grid; justify-items: center; gap: 9px; width: 100%; margin: 8px 0 4px; }
+.goal-count { font-weight: 650; color: #b9c4c6; }
+.goal-count strong { font-size: 2.6rem; font-weight: 870; letter-spacing: -0.05em; line-height: 1; color: #fff; margin-right: 3px; font-variant-numeric: tabular-nums; }
+.goal-track { display: block; width: 100%; height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+.goal-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0090a8, var(--accent)); box-shadow: 0 0 16px rgba(0, 229, 255, 0.8); transition: width 0.8s var(--ease-out); }
+.goal-big.met strong { color: var(--keep); }
+.goal-big.met .goal-track i { background: linear-gradient(90deg, #1fae3b, var(--keep)); box-shadow: 0 0 16px rgba(57, 255, 20, 0.7); }
+.deck-hero .daily-today { display: none; }
+.magic-hero-actions { margin: 6px 0 2px; }
+.magic-hero-actions .btn { min-height: 54px; }
+
+/* the week: seven equal columns across the card, today's count under them */
+.daily { display: grid; grid-template-columns: 100%; justify-items: center; gap: 10px; width: 100%; }
+.daily-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; gap: 4px; }
+.daily-day { min-width: 0; justify-self: center; }
+.daily-day .dot { width: 32px; height: 32px; box-sizing: border-box; }
+
+/* projects on the centre line */
+.project { text-align: center; }
+.project .body { align-items: stretch; }
+.projects-acts { margin: 16px 0; }
+.projects-acts .btn { min-height: 48px; }
+.mid-line { display: flex; justify-content: center; }
+.page-head h1.named { position: relative; width: fit-content; max-width: calc(100% - 76px); margin: 0 auto; }
+h1.named .btn { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); }
+.stats { justify-content: center; text-align: center; }
+.back-swipe { margin: 0 0 14px; }
+.round-lists { margin-bottom: 14px; }
+.round-lists .tab.keep.on { color: var(--keep); } .round-lists .tab.maybe.on { color: var(--maybe); } .round-lists .tab.cut.on { color: var(--cut); }
 @media (max-width: 380px) {
-  .goal-row { grid-template-columns: 84px minmax(0, 1fr); gap: 13px; }
-  .goal-ring { width: 84px; height: 84px; }
   .magic-hero-actions .btn.primary::before, .project-acts.even .btn.primary::before { display: none; }
 }
+
+.check-now { display: grid; text-align: center; }
+.magic-hero-actions .btn::before, .project-acts.even .btn::before { display: none; }
+.print-grid { justify-content: center; }
+.print-grid:has(> :only-child) { grid-template-columns: min(60%, 240px); }
