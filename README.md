@@ -115,7 +115,7 @@ estimates the time left at your current pace.
   sorted A–Z, with a search box to find a card by name. In the current round, tap any card to
   move it to another list.
 - **Start next round** makes the kept cards the new pool.
-- The project page keeps the **history of all rounds**; open any round to see its lists.
+- The project page keeps the **history of all rounds**, drawn as a funnel; open any round to see its lists.
 
 ### Basic lands
 

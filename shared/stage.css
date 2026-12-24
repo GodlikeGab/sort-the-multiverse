@@ -8,14 +8,16 @@
    things to read start at the left, always 16 px from the edge.
    ========================================================================== */
 :root {
+  --glow: #00e5ff;
+  --from: 0px;
   --gutter: 16px;
   --dock-h: 64px;
   --dock-b: max(10px, calc(env(safe-area-inset-bottom) - 12px));
   --dock-space: calc(var(--dock-h) + var(--dock-b) + 34px);
 }
 
-/* A home page lit from the top lets its light through the header until the page scrolls. */
-html:not(.scrolled) .app:has(.shelf, .next-up, .deck-hero) .top-bar { background: none; }
+/* The page's light comes through the header until the page scrolls. */
+html:not(.scrolled) .app .top-bar { background: none; }
 
 /* ---------- header: the app's name between two equal buttons ---------- */
 .top-bar { position: sticky; top: 0; z-index: 20; padding: var(--top-pad) var(--gutter) 0; background: linear-gradient(#000 82%, rgba(0, 0, 0, 0)); }
@@ -45,7 +47,7 @@ html:not(.scrolled) .app:has(.shelf, .next-up, .deck-hero) .top-bar { background
 
 /* ---------- the dock ---------- */
 .dock {
-  position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(var(--dock-b) - var(--gap-fix, 0px)); padding: 0 10px; pointer-events: none;
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: max(8px, calc(var(--dock-b) - var(--gap-fix, 0px))); padding: 0 10px; pointer-events: none;
 }
 .dock-row {
   pointer-events: auto; display: grid; align-items: stretch; height: var(--dock-h); max-width: 520px; margin: 0 auto; padding: 5px; border-radius: 26px; border: 1px solid transparent;
@@ -92,7 +94,7 @@ body::after { bottom: calc(-1 * var(--gap-fix, 0px)); height: calc(var(--dock-h)
 .sec-head, .news-head, .cal-month h2, .help h2 {
   position: relative; display: flex; justify-content: center; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 34px auto 14px; padding: 0 44px;
   font-size: 0.8rem; font-weight: 780; letter-spacing: 0.13em; text-transform: uppercase; color: #c9d3d5; text-align: center;
-  background: linear-gradient(90deg, rgba(0, 229, 255, 0), rgba(0, 229, 255, 0.5)) left center / 32px 1px no-repeat, linear-gradient(270deg, rgba(0, 229, 255, 0), rgba(0, 229, 255, 0.5)) right center / 32px 1px no-repeat;
+  background: linear-gradient(90deg, transparent, var(--glow)) left center / 32px 1px no-repeat, linear-gradient(270deg, transparent, var(--glow)) right center / 32px 1px no-repeat;
 }
 .help h2 { text-transform: none; letter-spacing: -0.01em; font-size: 1.1rem; color: #fff; }
 .sec-head::after, .news-head::after, .cal-month h2::after, .help h2::after { content: none; }
@@ -148,3 +150,50 @@ body::after { bottom: calc(-1 * var(--gap-fix, 0px)); height: calc(var(--dock-h)
 html.scrolling .wordmark { animation-play-state: paused; }
 @media (prefers-reduced-motion: no-preference) { .wordmark { animation: sheen 9s ease-in-out infinite; } }
 @keyframes sheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
+
+/* ==========================================================================
+   The deeper stage (December 2026, owner: "keep doing that, but much deeper").
+   Each tab has a light of its own (--glow, set per app in look.css from
+   html[data-tab]): the sky behind the page, the lines beside headings and the
+   lit tab. Moving between tabs slides the page in from that tab's side (--from).
+   ========================================================================== */
+/* --gap-fix stretches backgrounds only; what you read and tap stays above the reported edge. */
+.footer-bar { padding-bottom: calc(12px + max(env(safe-area-inset-bottom), var(--gap-fix, 0px))); }
+@media (max-width: 700px) { .modal { padding-bottom: calc(20px + env(safe-area-inset-bottom) + var(--gap-fix, 0px)); } }
+
+html { overflow-x: clip; }
+.app { overflow-x: clip; }
+body::before {
+  background:
+    radial-gradient(40% 44% at 30% 36%, color-mix(in srgb, var(--glow) 19%, transparent), transparent 70%),
+    radial-gradient(34% 38% at 74% 26%, color-mix(in srgb, var(--glow) 11%, rgba(0, 110, 255, 0.05)), transparent 70%),
+    radial-gradient(26% 30% at 52% 58%, color-mix(in srgb, var(--glow) 8%, transparent), transparent 70%);
+}
+@keyframes rise-in { from { opacity: 0; transform: translate(var(--from, 0px), 10px); } }
+.dock-row a.active:not(.dock-home) { color: color-mix(in srgb, var(--glow) 22%, #fff); }
+.dock-row a.active:not(.dock-home) .tab-ico { color: var(--glow); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 75%, transparent)); }
+.dock-row a.active:not(.dock-home)::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glow) 25%, transparent), color-mix(in srgb, var(--glow) 7%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.dock-row { box-shadow: 0 18px 40px -8px #000, 0 0 44px -20px color-mix(in srgb, var(--glow) 60%, transparent); }
+.sec-head::before { color: var(--glow); }
+
+/* Counted choices: equal tiles, the number over its name, the chosen one lit. */
+.pick-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.pick-tile {
+  all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 74px; padding: 10px 4px; border-radius: 20px; text-align: center; border: 1px solid transparent; --tint: var(--glow);
+  background: linear-gradient(180deg, #0d0f10, #060707) padding-box, linear-gradient(155deg, #33393b, #161819 45%, #111313) border-box; transition: transform 0.22s var(--ease-spring);
+}
+.pick-tile b { font-size: 1.55rem; font-weight: 850; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.pick-tile span { font-size: 0.72rem; font-weight: 650; color: var(--text-dim); }
+.pick-tile.on { background: radial-gradient(110% 100% at 50% 0%, color-mix(in srgb, var(--tint) 27%, #06090a), #060808 100%) padding-box, linear-gradient(180deg, var(--tint), color-mix(in srgb, var(--tint) 22%, #101314)) border-box; box-shadow: 0 14px 30px -20px var(--tint); }
+.pick-tile.on b { color: var(--tint); }
+.pick-tile.on span { color: #e9f3f5; }
+.pick-tile[data-pressed] { transform: scale(0.95); }
+.pick-tile:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+
+/* A sheet led by a picture: its own light fills the top of the sheet. */
+.sheet-hero { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; padding: 6px 0 4px; isolation: isolate; }
+.sheet-light { position: absolute; z-index: -1; inset: -60px -40px -30px; background: center 25% / cover; filter: blur(38px) saturate(1.6) brightness(0.8); opacity: 0.6; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { :root { --from: 0px !important; } }

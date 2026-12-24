@@ -1,7 +1,7 @@
 /**
  * Works out the real usable screen height and publishes it to CSS.
  *
- * An installed iPhone web app whose page extends under the status bar reports
+ * An installed iPhone web app whose page extends under the status bar can report
  * a viewport that is too short by the status bar's height, which leaves an
  * unused strip at the bottom of the screen. CSS alone cannot see that, so this
  * measures it and sets two variables:
@@ -10,6 +10,12 @@
  *   --gap-fix  how far below the reported bottom edge the screen really ends
  *
  * Everywhere else both come out as the normal viewport height and 0.
+ *
+ * iOS often corrects the height a moment after launch, or on coming back to the
+ * app, without telling the page (owner report, December 2026: the dock was
+ * sometimes half below the screen). So it is measured again at those moments,
+ * a gap counts only when it is exactly the status bar, and the CSS lets
+ * --gap-fix stretch backgrounds only: a control never goes below the reported edge.
  */
 function safeTop(): number {
   const probe = document.createElement('div');
@@ -21,6 +27,8 @@ function safeTop(): number {
 }
 
 function measure() {
+  // With the keyboard up the height says nothing about the screen.
+  if (document.activeElement?.matches('input, textarea, select')) return;
   const reported = window.innerHeight;
   const standalone =
     (navigator as { standalone?: boolean }).standalone === true ||
@@ -28,8 +36,8 @@ function measure() {
   const portrait = window.innerHeight >= window.innerWidth;
   let full = reported;
   if (standalone && portrait) {
-    // Never beyond the physical screen, and never more than the status bar's height extra.
-    full = Math.max(reported, Math.min(screen.height, reported + safeTop()));
+    const top = safeTop();
+    if (top > 0 && Math.abs(screen.height - reported - top) <= 2) full = screen.height;
   }
   const root = document.documentElement.style;
   root.setProperty('--app-h', `${full}px`);
@@ -38,6 +46,11 @@ function measure() {
 
 export function initViewport() {
   measure();
+  const again = () => { measure(); for (const ms of [120, 400, 1200]) window.setTimeout(measure, ms); };
+  again();
   window.addEventListener('resize', measure);
-  window.addEventListener('orientationchange', () => setTimeout(measure, 300));
+  window.addEventListener('orientationchange', again);
+  window.addEventListener('pageshow', again);
+  window.addEventListener('focusout', () => window.setTimeout(measure, 350));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') again(); });
 }

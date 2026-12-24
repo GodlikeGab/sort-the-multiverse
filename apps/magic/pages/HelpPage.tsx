@@ -59,7 +59,7 @@ export default function HelpPage() {
         <li><strong>Summary.</strong> Pool size → kept count for the round.</li>
         <li><strong>This round's lists</strong> (any time, from the project page): every card of the round sorted into Keep, Maybe, Cut and Not reviewed, grouped by card type. Search by name, and tap a card to change your decision, e.g. to rescue a card you cut by mistake before the next round. <em>In progress</em> means the round is still going.</li>
         <li><strong>Start the next round.</strong> The kept cards become the new pool; cut cards are gone from it. Repeat as many rounds as you like.</li>
-        <li><strong>History.</strong> Every round's lists stay available from the project page.</li>
+        <li><strong>History.</strong> The project page draws the rounds as a funnel down to the cards you kept; tap a round for its lists.</li>
       </ul>
 
       <h2>4. Kept cards</h2>

@@ -138,7 +138,13 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
   const hint = leaving ?? (drag ? directionOf(drag.x, drag.y) : null);
   const strength = leaving ? 1 : drag ? Math.min(Math.hypot(drag.x, drag.y) / THRESHOLD, 1) : 0;
 
+  // The card's own colours light the screen behind it; the edge you drag toward answers in its colour.
+  const lit = (flipped ? top.backImages : null) ?? top.images;
+  const glow = lit.large ?? lit.normal;
   return (
+    <>
+    <span className="deck-aura" aria-hidden>{glow && <i key={glow} style={{ backgroundImage: `url("${glow}")` }} />}</span>
+    {allowed.map((d) => <span key={d} className={`deck-edge ${d}`} aria-hidden style={{ opacity: hint === d ? strength : 0 }} />)}
     <div className="deck-stack">
       {cards[1] && (
         <div key={cards[1].id} className={`swipe-card under ${leaving ? 'rising' : ''}`}>
@@ -165,5 +171,6 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
         {top.isNew && <span className={`new-tag ${top.unbanned ? 'unbanned' : ''}`}>{top.unbanned ? 'Unbanned' : 'New'}</span>}
       </div>
     </div>
+    </>
   );
 });

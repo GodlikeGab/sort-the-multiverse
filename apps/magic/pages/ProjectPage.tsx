@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, formatName, projectCardImage, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
-import { DailyStrip, DeckStats, ExportBox, SwipeButtons } from '../components/Shared';
+import { DailyStrip, DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { when } from '../../../shared/BackupPage';
 
@@ -103,19 +103,24 @@ export default function ProjectPage() {
     <main className="page" style={{ maxWidth: 860 }}>
       {head}
 
-      <div className="project-art" style={projectArt ? ({ '--art': `url("${projectArt}")` } as CSSProperties) : undefined}>
-        {projectArt && <img src={projectArt} alt="" />}
-        <button className="btn sm" onClick={() => setPickingArt(true)}>Change art</button>
+      <div className="deck-hero project-hero">
+        {projectArt && <span className="deck-light" style={{ backgroundImage: `url("${projectArt}")` }} aria-hidden />}
+        {projectArt && <button type="button" className="deck-card" aria-label="Change art" onClick={() => setPickingArt(true)}><i /><i /><img src={projectArt} alt="" /></button>}
+        <button className="btn ghost sm" onClick={() => setPickingArt(true)}>Change art</button>
       </div>
       {pickingArt && <ArtPicker project={p} onSaved={setP} onClose={() => setPickingArt(false)} />}
 
       <div className="panel stack">
-        <div className="mid-line"><span className="round-pill">Round {s.round}</span></div>
+        <div className="project-now">
+          <span className="label">Round {s.round}</span>
+          <strong>{s.remaining.toLocaleString()}</strong>
+          <span className="small muted">{s.remaining ? 'cards left to decide' : s.maybe ? 'left; the maybes come next' : 'left: this round is decided'}</span>
+        </div>
         <div className="progress"><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
-        <div className="stats">
-          <span><strong>{s.reviewed.toLocaleString()}</strong> of {s.total.toLocaleString()} reviewed</span>
-          <span style={{ color: 'var(--keep)' }}><strong>{s.keep.toLocaleString()}</strong> kept</span>
-          {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
+        <div className="project-tally">
+          <span style={{ color: 'var(--keep)' }}><b>{s.keep.toLocaleString()}</b>kept</span>
+          <span style={{ color: 'var(--maybe)' }}><b>{s.maybe.toLocaleString()}</b>maybe</span>
+          <span style={{ color: 'var(--cut)' }}><b>{s.cut.toLocaleString()}</b>cut</span>
         </div>
         {p.load.warning && <div className="notice">{p.load.warning}</div>}
         {p.dailyGoal && <DailyStrip s={s} />}
@@ -145,22 +150,13 @@ export default function ProjectPage() {
 
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Kept cards</h2>
+        <KeptStrip projectId={p.id} round={s.round} version={`${s.keep}-${s.round}`} />
         <DeckStats projectId={p.id} version={`${s.keep}-${s.round}`} />
       </div>
 
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>Rounds</h2>
-        <div className="rounds">
-          {rounds.map((r) => (
-            <Link key={r.number} to={`/magic/projects/${p.id}/rounds/${r.number}`} className="log-row">
-              <span className="leaf"><i>Round</i><b>{r.number}</b></span>
-              <span className="main">
-                <strong>{(r.pool - r.hidden).toLocaleString()} <span className="muted">→</span> <span style={{ color: 'var(--keep)' }}>{r.keep.toLocaleString()} kept</span></strong>
-                <span className="small muted">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.status === 'active' ? 'in progress' : 'closed'].filter(Boolean).join(' · ')}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
+        <Funnel projectId={p.id} rounds={rounds} />
       </div>
 
       <details className="panel fold" style={{ marginTop: 14 }}>

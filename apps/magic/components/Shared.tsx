@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, DECISION_META, type Card, type Decision, type ProjectState } from '../api';
+import { api, DECISION_META, type Card, type RoundInfo, type Decision, type ProjectState } from '../api';
 import { categoryOf } from '../cards';
 import { copyText, useDebounced } from '../../../shared/hooks';
 import { download, GOAL_FROM } from '../store';
@@ -129,6 +129,50 @@ export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectSt
 }
 
 /** Numbers about the kept cards: how many, lands, and counts by card type. */
+/** The cards kept so far, standing in a row you can slide through; tapping one opens the lists. */
+export function KeptStrip({ projectId, round, version }: { projectId: number | string; round: number; version: unknown }) {
+  const [cards, setCards] = useState<Card[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    api.roundCards(projectId, round, 'keep').then((r) => !cancelled && setCards(r.cards.slice(0, 60))).catch(() => {});
+    return () => { cancelled = true; };
+  }, [projectId, round, version]);
+  if (!cards.length) return null;
+  return (
+    <div className="kept-strip">
+      {cards.map((c) => {
+        const src = c.images.normal ?? c.images.large;
+        return <Link key={c.id} to={`/magic/projects/${projectId}/rounds/${round}`} aria-label={c.name}>{src ? <img src={src} alt="" loading="lazy" /> : <span>{c.name}</span>}</Link>;
+      })}
+    </div>
+  );
+}
+
+/** The rounds as a funnel: each as wide as its pool, narrowing to the cards kept in the last one. */
+export function Funnel({ projectId, rounds }: { projectId: number | string; rounds: RoundInfo[] }) {
+  if (!rounds.length) return null;
+  const pools = rounds.map((r) => r.pool - r.hidden);
+  const last = rounds[rounds.length - 1];
+  const max = Math.max(1, ...pools);
+  const wide = (n: number) => 16 + (n / max) * 84; // % of the row; the smallest still reads as a piece
+  return (
+    <div className="funnel">
+      {rounds.map((r, i) => {
+        const a = wide(pools[i]) / 2, b = wide(i + 1 < rounds.length ? pools[i + 1] : last.keep) / 2;
+        return (
+          <Link key={r.number} to={`/magic/projects/${projectId}/rounds/${r.number}`} className={`funnel-step ${r.status === 'active' ? 'now' : ''}`}>
+            <i aria-hidden style={{ clipPath: `polygon(${50 - a}% 0, ${50 + a}% 0, ${50 + b}% 100%, ${50 - b}% 100%)` }} />
+            <span className="label">Round {r.number}</span>
+            <strong>{pools[i].toLocaleString()}</strong>
+            <span className="small">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.undecided ? `${r.undecided.toLocaleString()} left` : ''].filter(Boolean).join(' · ')}</span>
+          </Link>
+        );
+      })}
+      <div className="funnel-end"><strong>{last.keep.toLocaleString()}</strong><span>kept</span></div>
+    </div>
+  );
+}
+
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
 
@@ -150,13 +194,9 @@ export function DeckStats({ projectId, version }: { projectId: number | string; 
 
       <div>
         <div className="label" style={{ marginBottom: 8 }}>By card type</div>
-        <div className="type-rows">
+        <div className="type-bars">
           {d.byType.map((t) => (
-            <Fragment key={t.type}>
-              <span>{t.type}</span>
-              <span className="track"><span className="fill" style={{ width: `${(t.count / maxType) * 100}%` }} /></span>
-              <span className="v">{t.count}</span>
-            </Fragment>
+            <div key={t.type}><i style={{ width: `${(t.count / maxType) * 100}%` }} aria-hidden /><span><b>{t.count}</b> {t.type}</span></div>
           ))}
         </div>
       </div>
