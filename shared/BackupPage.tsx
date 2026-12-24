@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { APP_ID } from './app';
 import { play, setSoundsOn, soundsOn } from './sound';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
@@ -7,6 +8,9 @@ import {
 } from './autosave';
 
 const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Sort%20the%20Multiverse%20backup';
+
+/** Only Sort the Multiverse has projects, swipes and decisions; the other apps say it plainly. */
+const MAGIC = APP_ID === 'magic';
 
 export function when(iso: string | null) {
   if (!iso) return 'never';
@@ -30,7 +34,7 @@ export default function BackupPage() {
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => { storageInfo().then(setInfo); }, []);
-  useEffect(() => { listLocalSnapshots().then(setSnaps); }, [st.lastLocal]);
+  useEffect(() => { listLocalSnapshots().then((s) => setSnaps([...s].sort((a, b) => Number(b.id === 'latest') - Number(a.id === 'latest')))); }, [st.lastLocal]);
 
   /** Runs an action with a busy state and a result message. */
   const act = async (fn: () => Promise<string>) => {
@@ -45,7 +49,7 @@ export default function BackupPage() {
     setProgress(null);
   };
   const onProgress = (done: number, total: number) => setProgress(`Re-downloading cards… ${done.toLocaleString()} of ${total.toLocaleString()}`);
-  const restored = (r: { projects: number }) => `Restored ${r.projects} project${r.projects === 1 ? '' : 's'}.`;
+  const restored = (r: { projects: number }) => (MAGIC ? `Restored ${r.projects} project${r.projects === 1 ? '' : 's'}.` : 'Restored.');
 
   const connect = () => act(async () => {
     const r = await connectCloud(token);
@@ -64,7 +68,7 @@ export default function BackupPage() {
         <div className="safety">
           <div className="ok">
             <strong>1. On this phone, instantly</strong>
-            <span className="muted small">Every swipe is saved the moment you make it.</span>
+            <span className="muted small">{MAGIC ? 'Every swipe is saved the moment you make it.' : 'Everything is saved the moment you enter it.'}</span>
           </div>
           <div className={st.lastLocal ? 'ok' : ''}>
             <strong>2. Snapshots on this phone</strong>
@@ -86,8 +90,9 @@ export default function BackupPage() {
         <h2>Automatic backup to GitHub</h2>
         {!st.cloud ? <>
           <p className="muted" style={{ margin: 0 }}>
-            Your progress is uploaded to a secret gist in your own GitHub account a few seconds after you stop
-            swiping. It is free, and only decisions and card names are stored there.
+            {MAGIC
+              ? 'Your progress is uploaded to a secret gist in your own GitHub account a few seconds after you stop swiping. It is free, and only decisions and card names are stored there.'
+              : 'Your data is uploaded to a secret gist in your own GitHub account a few seconds after your last change. It is free, and only you can see it.'}
           </p>
           <ol className="steps">
             <li>
@@ -149,20 +154,21 @@ export default function BackupPage() {
         <h2>Snapshots on this phone</h2>
         <p className="muted" style={{ margin: 0 }}>
           Kept automatically: the latest state and one per day for the last five days you used the app. Use one to go back
-          after a mistake, such as deleting a project.
+          after a mistake{MAGIC ? ', such as deleting a project' : ''}.
         </p>
-        {!snaps.length && <span className="muted small">None yet. The first one is taken shortly after your first swipes.</span>}
-        <div className="rounds">
+        {!snaps.length && <span className="muted small">None yet. The first one is taken shortly after you start using the app.</span>}
+        <div>
           {snaps.map((s) => (
-            <div key={s.id} className="round-row">
-              <span className="num">
-                {s.id === 'latest' ? 'Latest' : new Date(s.savedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
-                {s.id.startsWith('safety:') && <span className="muted small"> · before a delete or restore</span>}
-              </span>
-              <span className="muted small">
-                {new Date(s.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · {s.projects} project{s.projects === 1 ? '' : 's'} · {s.reviewed.toLocaleString()} decisions
-              </span>
-              <button className="btn sm" style={{ marginLeft: 'auto' }} disabled={busy}
+            <div key={s.id} className="snap-row">
+              <div>
+                <strong>{s.id === 'latest' ? 'Latest' : new Date(s.savedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
+                <span className="muted small">
+                  {[new Date(s.savedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
+                    MAGIC && `${s.projects} project${s.projects === 1 ? '' : 's'} · ${s.reviewed.toLocaleString()} decisions`,
+                    s.id.startsWith('safety:') && 'before a delete or restore'].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+              <button className="btn sm" disabled={busy}
                 onClick={() => confirm('Replace everything on this phone with this snapshot?') && act(async () => restored(await restoreLocal(s.id, onProgress)))}>
                 Restore
               </button>
@@ -198,9 +204,9 @@ export default function BackupPage() {
 
       <div className="panel stack" style={{ marginTop: 14 }}>
         <h2>App version</h2>
-        <span className="small"><code>{__APP_VERSION__}</code></span>
+        <span className="version-line">{__APP_VERSION__}</span>
         <span className="muted small">Screen: {screenInfo()}</span>
-        <span className="muted small">Your projects and data are not affected by updating.</span>
+        <span className="muted small">Your data is not affected by updating.</span>
         <div><button className="btn sm" onClick={() => void updateApp()}>Get the newest version</button></div>
       </div>
     </main>

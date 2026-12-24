@@ -45,7 +45,7 @@ app's data.
 
 ## Using it
 
-The app opens on **Home** (December 2026): the top project's daily goal with its swipe buttons,
+The app opens on **Home** (December 2026): the top project's daily goal as a ring with its swipe buttons,
 the other projects, the next set and the latest ban-list change; every project is on the
 *Projects* tab, and the logo comes back to Home.
 

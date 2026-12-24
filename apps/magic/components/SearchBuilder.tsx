@@ -224,7 +224,7 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
 
       <Section title="Raw Scryfall query" count={n(b.raw)}>
         <Field label="Added to the criteria above" wide hint="Any Scryfall syntax, e.g. otag:ramp or (o:treasure or o:clue)">
-          <textarea className="input" rows={2} value={b.raw} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          <textarea className="input mono" rows={2} value={b.raw} autoCapitalize="none" autoCorrect="off" spellCheck={false}
             placeholder="otag:removal -is:reserved" onChange={(e) => set('raw', e.target.value)} />
         </Field>
       </Section>

@@ -373,7 +373,8 @@ export const api = {
     recs.sort(byPriority);
     // Report each project's place in the list as its priority (1 = first).
     const top = recs[0]?.id ?? null;
-    return Promise.all(recs.map((p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state : null, top)));
+    // A project saved without its numbers (an old record) gets them worked out here.
+    return Promise.all(recs.map(async (p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state ?? await freshState(p) : null, top)));
   },
 
   async project(id: number | string): Promise<Project> {

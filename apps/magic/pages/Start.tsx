@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CountPill } from '../../../shared/bits';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { DailyStrip, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
@@ -7,6 +8,20 @@ import { banList, nextSet, type BanState, type MtgSet } from '../news';
 import { BackupLine, Totals } from './Home';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+/** Today's decisions as a ring that closes at the goal. */
+function GoalRing({ n, goal, done }: { n: number; goal: number; done: boolean }) {
+  const f = Math.min(1, n / Math.max(1, goal));
+  return (
+    <div className={`goal-ring goal-line ${done ? 'met' : ''}`} role="img" aria-label={`${n} of ${goal} decided today`}>
+      <svg viewBox="0 0 100 100" aria-hidden>
+        <circle cx="50" cy="50" r="43" className="ring-track" />
+        <circle cx="50" cy="50" r="43" className="ring-fill" pathLength={100} strokeDasharray={`${f * 100} 100`} style={f ? undefined : { opacity: 0 }} />
+      </svg>
+      <span className="ring-text"><strong>{n}</strong><span>of {goal}</span></span>
+    </div>
+  );
+}
 
 /**
  * Home (owner request, December 2026: open on a useful page, not straight on a tab): the top
@@ -59,12 +74,13 @@ export default function Start() {
             </div>
           </div>
           {s && <>
-            <div className={`goal-line ${s.today.done ? 'met' : ''}`}>
-              <strong>{s.today.n}</strong><span className="muted">/{s.today.goal} today</span>
-              <span className="muted small" style={{ marginLeft: 'auto' }}>{s.reviewed.toLocaleString()} of {s.total.toLocaleString()} reviewed</span>
+            <div className="goal-row">
+              <GoalRing n={s.today.n} goal={s.today.goal} done={s.today.done} />
+              <div className="goal-side">
+                <DailyStrip s={s} />
+                <span className="muted small">{s.reviewed.toLocaleString()} of {s.total.toLocaleString()} reviewed</span>
+              </div>
             </div>
-            <div className="progress" aria-hidden><span style={{ width: `${Math.min(100, (s.today.n / Math.max(1, s.today.goal)) * 100)}%`, background: s.today.done ? 'var(--keep)' : 'var(--accent)' }} /></div>
-            <DailyStrip s={s} />
             <div className="magic-hero-actions"><SwipeButtons projectId={top.id} s={s} /></div>
           </>}
         </article>
@@ -90,6 +106,7 @@ export default function Start() {
             <Link className="panel home-row" to="/magic/news">
               {set.icon ? <img className="set-icon" src={set.icon} alt="" style={{ objectFit: 'contain', background: 'none' }} /> : <span className="home-thumb" />}
               <span className="grow"><strong>{set.name}</strong><span className="small muted">Next set · {fmtDay(set.date)}{set.cards ? ` · ${set.cards} cards revealed` : ''}</span></span>
+              <CountPill date={set.date} />
             </Link>
           )}
           {change && (

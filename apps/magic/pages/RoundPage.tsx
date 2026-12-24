@@ -37,7 +37,7 @@ export default function RoundPage() {
           <h1>Round {round.number}</h1>
           <div className="muted small">
             {(round.pool - round.hidden).toLocaleString()} cards → {round.keep.toLocaleString()} kept ·{' '}
-            {active ? 'in progress — tap a card to move it to another list' : 'closed'}
+            {active ? 'tap a card to move it' : 'closed'}
           </div>
         </div>
         <span className="spacer" />

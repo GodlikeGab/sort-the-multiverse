@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, formatName, projectCardImage, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
@@ -103,7 +103,7 @@ export default function ProjectPage() {
     <main className="page" style={{ maxWidth: 860 }}>
       {head}
 
-      <div className="project-art">
+      <div className="project-art" style={projectArt ? ({ '--art': `url("${projectArt}")` } as CSSProperties) : undefined}>
         {projectArt && <img src={projectArt} alt="" />}
         <button className="btn sm" onClick={() => setPickingArt(true)}>Change art</button>
       </div>
@@ -121,7 +121,7 @@ export default function ProjectPage() {
         </div>
         {p.load.warning && <div className="notice">{p.load.warning}</div>}
         {p.dailyGoal && <DailyStrip s={s} />}
-        <div className="row">
+        <div className="project-acts">
           <SwipeButtons projectId={p.id} s={s} />
           {s.resolved && s.keep > 0 && <Link className="btn" to={`/magic/projects/${p.id}/printings`}>Pick printings</Link>}
           <Link className="btn" to={`/magic/projects/${p.id}/rounds/${s.round}`}>This round's lists</Link>
@@ -156,15 +156,11 @@ export default function ProjectPage() {
         <h2>Rounds</h2>
         <div className="rounds">
           {rounds.map((r) => (
-            <Link key={r.number} to={`/magic/projects/${p.id}/rounds/${r.number}`} className="round-row">
-              <span className="num">Round {r.number}</span>
-              <span className="flow-sm">
-                {(r.pool - r.hidden).toLocaleString()} <span className="muted">→</span>{' '}
-                <span style={{ color: 'var(--keep)' }}>{r.keep.toLocaleString()}</span>
-              </span>
-              <span className="muted small">cut {r.cut}{r.maybe ? ` · maybe ${r.maybe}` : ''}</span>
-              <span className={`small ${r.status === 'active' ? '' : 'faint'}`} style={{ marginLeft: 'auto' }}>
-                {r.status === 'active' ? 'in progress' : 'closed'} ›
+            <Link key={r.number} to={`/magic/projects/${p.id}/rounds/${r.number}`} className="log-row">
+              <span className="leaf"><i>Round</i><b>{r.number}</b></span>
+              <span className="main">
+                <strong>{(r.pool - r.hidden).toLocaleString()} <span className="muted">→</span> <span style={{ color: 'var(--keep)' }}>{r.keep.toLocaleString()} kept</span></strong>
+                <span className="small muted">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.status === 'active' ? 'in progress' : 'closed'].filter(Boolean).join(' · ')}</span>
               </span>
             </Link>
           ))}

@@ -126,7 +126,7 @@ export interface Headline { title: string; url: string; date: string; source: st
 
 const ABOUT_BANS = /\b(ban|bans|banned|banning|unban|unbans|unbanned|unbanning|banned list|ban list|banlist|game changers?)\b/i;
 const ABOUT_COMMANDER = /\b(commander|edh|cedh)\b/i;
-const PRICE = /\$|\bprices?\b|\bspik(e|es|ed|ing)\b|\bvalue\b|\bworth\b|\bcheap|\bexpensive\b|\bbuyout\b|\bcosts?\b/i;
+const PRICE = /\$|\bprices?\b|\bspik(e|es|ed|ing)\b|\bvalue\b|\bworth\b|\bcheap|\bexpensive\b|\bbuyout\b|\bcosts?\b|\bsoar(s|ed|ing)?\b|\bsurg(e|es|ed|ing)\b|\bsky-?rocket|\d\s?%/i;
 
 /** Ban and unban news about Commander from the last 120 days, newest first. */
 export function banNews(force = false): Promise<Headline[]> {

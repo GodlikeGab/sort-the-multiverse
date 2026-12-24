@@ -22,7 +22,7 @@ function ProjectCard({ p }: { p: Project }) {
   const pct = s && s.total ? (s.reviewed / s.total) * 100 : 0;
   return (
     <article className="project">
-      <Link to={`/magic/projects/${p.id}`} className="art" aria-label={p.name}>{art && <img src={art} alt="" loading="lazy" />}</Link>
+      <Link to={`/magic/projects/${p.id}`} className={`art ${art ? '' : 'no-art'}`} aria-label={p.name}>{art && <img src={art} alt="" loading="lazy" />}</Link>
       <div className="body">
         <div>
           <Link to={`/magic/projects/${p.id}`} className="title">{p.name}</Link>
@@ -49,10 +49,8 @@ function ProjectCard({ p }: { p: Project }) {
           </div>
           {p.dailyGoal && <DailyStrip s={s} />}
         </>}
-        <div className="row" style={{ marginTop: 4 }}>
-          {s && <SwipeButtons projectId={p.id} s={s} />}
-          <span className="faint small" style={{ marginLeft: 'auto' }}>{ago(p.lastActivityAt)}</span>
-        </div>
+        {s && <div className="project-acts even"><SwipeButtons projectId={p.id} s={s} /></div>}
+        {p.lastActivityAt && <span className="faint small">Last decision {ago(p.lastActivityAt)}</span>}
       </div>
     </article>
   );

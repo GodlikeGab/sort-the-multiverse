@@ -124,7 +124,7 @@ export default function PrintingsPage() {
       <div className="progress" style={{ marginBottom: 12 }} aria-hidden>
         <span style={{ width: `${deck.cards.length ? (done / deck.cards.length) * 100 : 0}%`, background: 'var(--accent)' }} />
       </div>
-      <div className="seg" style={{ marginBottom: 14 }}>
+      <div className="seg full" style={{ marginBottom: 14 }}>
         <button className={tab === 'pick' ? 'on' : ''} onClick={() => setTab('pick')}>Pick</button>
         <button className={tab === 'deck' ? 'on' : ''} onClick={() => setTab('deck')}>Deck{allPicked ? ' & price' : ''}</button>
       </div>

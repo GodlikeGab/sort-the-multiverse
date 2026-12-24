@@ -1,5 +1,6 @@
 import { AppFrame } from '../../shared/AppFrame';
 import { boot } from '../../shared/boot';
+import './look.css';
 import { initNewCards } from './newcards';
 import { initMagicNews } from './news';
 import { magicRoutes, MAGIC_HELP, MAGIC_HOME, MAGIC_TABS } from './routes';

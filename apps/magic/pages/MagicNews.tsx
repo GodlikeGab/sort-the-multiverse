@@ -1,25 +1,24 @@
 import { useEffect, useState } from 'react';
+import { CountPill, daysTo, Trouble } from '../../../shared/bits';
 import { banList, banNews, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-const daysUntil = (d: string) => {
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  return Math.round((new Date(`${d}T00:00:00`).getTime() - t.getTime()) / 86400_000);
-};
 
 function useLoad<T>(load: (force?: boolean) => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [go, setGo] = useState(0);
   useEffect(() => {
     let alive = true;
+    setError(null);
     load().then((d) => alive && setData(d)).catch((e) => alive && setError(e?.message ?? 'Could not load'));
     return () => { alive = false; };
-  }, [load]);
-  return { data, error };
+  }, [load, go]);
+  return { data, error, retry: () => setGo((n) => n + 1) };
 }
 
 function SetRow({ s }: { s: MtgSet }) {
-  const n = daysUntil(s.date);
+  const n = daysTo(s.date);
   const extras = [...new Set(s.extras.map((x) => (/commander/i.test(x) ? 'Commander decks' : x)))];
   return (
     <a className="news-set-row" href={s.url} target="_blank" rel="noreferrer">
@@ -29,10 +28,13 @@ function SetRow({ s }: { s: MtgSet }) {
         <span className="small muted">{TYPE_LABEL[s.type] ?? s.type}{extras.length ? ` · with ${extras.join(', ')}` : ''}</span>
         <span className="small faint">{fmtDay(s.date)}{n > 0 && s.cards ? ` · ${s.cards} card${s.cards === 1 ? '' : 's'} revealed` : ''}</span>
       </span>
-      <span className={`set-when ${n <= 0 ? 'out' : ''}`}>{n > 1 ? `${n} days` : n === 1 ? 'Tomorrow' : n === 0 ? 'Today' : 'Out'}</span>
+      {n >= 0 ? <CountPill date={s.date} /> : <span className="count-pill far">Out</span>}
     </a>
   );
 }
+
+/** Headlines shown before *Show all*, so the coming sets stay close. */
+const HEADLINES = 4;
 
 /** Magic news: Commander ban-list changes and headlines, and upcoming sets. */
 export default function MagicNews() {
@@ -40,6 +42,7 @@ export default function MagicNews() {
   const news = useLoad<Headline[]>(banNews);
   const all = useLoad<MtgSet[]>(sets);
   const [showList, setShowList] = useState(false);
+  const [allNews, setAllNews] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = (all.data ?? []).filter((s) => s.date > today);
   const recent = (all.data ?? []).filter((s) => s.date <= today).reverse();
@@ -49,7 +52,7 @@ export default function MagicNews() {
       <h2 className="news-head">Commander bans and unbans</h2>
       <section className="panel stack" style={{ gap: 12 }}>
         {!bans.data && !bans.error && <div className="spinner" style={{ margin: '12px auto' }} />}
-        {bans.error && !bans.data && <p className="small error" style={{ margin: 0 }}>{bans.error}</p>}
+        {bans.error && !bans.data && <Trouble onRetry={bans.retry}>The ban list isn’t loading right now.</Trouble>}
         {bans.data && <>
           {bans.data.changes.length === 0
             ? <p className="small muted" style={{ margin: 0 }}>No change since {fmtDay(bans.data.since ?? bans.data.checkedAt)}.</p>
@@ -70,20 +73,21 @@ export default function MagicNews() {
 
       <h2 className="news-head">In the news</h2>
       {!news.data && !news.error && <div className="spinner" />}
-      {news.error && !news.data && <p className="small error">{news.error}</p>}
+      {news.error && !news.data && <Trouble onRetry={news.retry}>The headlines aren’t loading right now.</Trouble>}
       {news.data && news.data.length === 0 && <p className="small muted">No ban or unban news in the last four months.</p>}
       <div className="news-list">
-        {(news.data ?? []).map((n) => (
+        {(allNews ? news.data ?? [] : (news.data ?? []).slice(0, HEADLINES)).map((n) => (
           <a key={n.url} className="news-item" href={n.url} target="_blank" rel="noreferrer">
             <span className="news-title">{n.title}</span>
             <span className="small faint">{n.source} · {fmtDay(n.date)}</span>
           </a>
         ))}
       </div>
+      {!allNews && (news.data?.length ?? 0) > HEADLINES && <button className="btn ghost sm" onClick={() => setAllNews(true)}>Show all {news.data!.length}</button>}
 
       <h2 className="news-head">Upcoming sets</h2>
       {!all.data && !all.error && <div className="spinner" />}
-      {all.error && !all.data && <p className="small error">{all.error}</p>}
+      {all.error && !all.data && <Trouble onRetry={all.retry}>The set list isn’t loading right now.</Trouble>}
       {all.data && upcoming.length === 0 && <p className="small muted">No upcoming paper set listed yet.</p>}
       {upcoming.length > 0 && <div className="set-list">{upcoming.map((s) => <SetRow key={s.code} s={s} />)}</div>}
       {recent.length > 0 && <>
