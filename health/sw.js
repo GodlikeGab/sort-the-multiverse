@@ -5,14 +5,16 @@
 // Every app has its own copy of this file (the build fills in APP and SKIP). The app at
 // the site root must leave the other apps' folders alone, since they sit inside its scope.
 const APP = "health";
-const CACHE = `stm-shell-${APP}-v3`;
+const CACHE = `stm-shell-${APP}-v4`;
 const SKIP = []; // folders under this scope that belong to other apps
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
 
+// 'reload': straight from the server. Without it the browser's own older copy could be saved here for good
+// (the Magic app kept showing the old hub logo that way, December 2026).
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './favicon.svg', './manifest.webmanifest'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './favicon.svg', './manifest.webmanifest'].map((u) => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -48,7 +50,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Scripts, styles, icons: file names change with every build, so cached copies are always right.
+  // Scripts and styles: file names change with every build, so cached copies are always right.
+  // Icons keep their names: bump CACHE when one changes.
   e.respondWith(
     caches.match(req).then(
       (hit) =>
