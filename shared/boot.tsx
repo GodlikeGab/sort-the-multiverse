@@ -132,7 +132,7 @@ function ripple(el: HTMLElement, x: number, y: number) {
 
 /** Everything that gives way under a finger (a wider set than what ripples and ticks). */
 const TOUCHABLE = '.pick-tile, .btn, .run-btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate, .log-row, .lift-row, .grocery-item, .weight-btn, .poster';
-const PRESSABLE = '.pick-tile, .btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .poster, .shelf-item.on, .log-row, .lift-row, .grocery-item';
+const PRESSABLE = '.pick-tile, .wall-lead, .set-hero, .meal-slot.full, .plan-item-head, .btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .poster, .shelf-item.on, .log-row, .lift-row, .grocery-item';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
   if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }

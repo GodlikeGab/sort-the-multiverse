@@ -261,3 +261,5 @@ shared/             storage engine (store.ts, db.ts), backups (autosave.ts), app
                     logos, styles, sw.js
 icons/magic/        home-screen icons and favicon
 ```
+
+News opens on the next expansion with the days left, and a finished round is drawn as a funnel (December 2026).

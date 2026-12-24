@@ -1,3 +1,4 @@
+import { burst } from '../../../shared/burst';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { play } from '../../../shared/sound';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -150,6 +151,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     // The card that reaches today's goal gets a moment of celebration.
     if (!from && project?.dailyGoal && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
       setCelebrate(true);
+      burst(['#39ff14', '#00e5ff', '#ffffff']);
       play('success');
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
@@ -274,34 +276,27 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   );
 
   if (phase === 'summary') {
+    const endWide = (14 + (st.keep / Math.max(1, st.total)) * 86) / 2; // half the funnel's mouth, in %
     return (
       <main className="page" style={{ maxWidth: 760 }}>
         {header}
-        <div className="panel stack summary">
-          <div>
-            <div className="label">Round {st.round} finished</div>
-            <div className="flow">
-              <span>{st.total.toLocaleString()}</span>
-              <span className="arrow">→</span>
-              <span style={{ color: 'var(--keep)' }}>{st.keep.toLocaleString()}</span>
-              <span className="cap">pool → kept</span>
-            </div>
+        <section className="round-end">
+          <span className="label">Round {st.round} finished</span>
+          <div className="round-funnel" role="img" aria-label={`${st.total} cards in, ${st.keep} kept`}>
+            <i style={{ clipPath: `polygon(0 0, 100% 0, ${50 + endWide}% 100%, ${50 - endWide}% 100%)` }} />
+            <strong>{st.total.toLocaleString()}</strong>
+            <span className="small">{st.cut.toLocaleString()} cut</span>
           </div>
-          <div className="pile-counts">
-            <span><span className="dot" style={{ background: 'var(--keep)' }} />Kept {st.keep}</span>
-            <span><span className="dot" style={{ background: 'var(--cut)' }} />Cut {st.cut}</span>
-          </div>
+          <div className="funnel-end"><strong>{st.keep.toLocaleString()}</strong><span>kept</span></div>
           {error && <p className="error small">{error}</p>}
-          <div className="row">
-            <button className="btn primary" disabled={st.keep === 0 || starting} onClick={nextRound}>
-              Start round {st.round + 1} with {st.keep.toLocaleString()} cards
-            </button>
-            {st.keep > 0 && <Link className="btn" to={`/magic/projects/${pid}/printings`}>Pick printings</Link>}
-            <button className="btn" onClick={undo} disabled={!canUndo}>↶ Undo</button>
-            <Link className="btn ghost" to={`/magic/projects/${pid}/rounds/${st.round}`}>Review all lists</Link>
+          <button className="btn primary" disabled={st.keep === 0 || starting} onClick={nextRound}>Start round {st.round + 1}</button>
+          <div className="round-acts">
+            <Link className="btn" to={`/magic/projects/${pid}/rounds/${st.round}`}>All lists</Link>
+            {st.keep > 0 && <Link className="btn" to={`/magic/projects/${pid}/printings`}>Printings</Link>}
           </div>
+          <button className="btn ghost sm" onClick={undo} disabled={!canUndo}>↶ Undo</button>
           {st.keep === 0 && <p className="muted small">Nothing was kept. Move cards back from the cut list below, or undo.</p>}
-        </div>
+        </section>
 
         {st.keep > 0 && (
           <div className="panel" style={{ marginTop: 14 }}>

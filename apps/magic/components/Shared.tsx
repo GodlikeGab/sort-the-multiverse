@@ -230,7 +230,7 @@ export function ExportBox({ projectId, version }: { projectId: number | string; 
       <span className="muted small">
         {data.count} card{data.count === 1 ? '' : 's'}
       </span>
-      <div className="row">
+      <div className="round-acts stacked">
         <button className="btn primary" disabled={!data.text}
           onClick={() => download(data.fileName, data.text, 'text/plain')}>
           Export to ManaBox (.txt)

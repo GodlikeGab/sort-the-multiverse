@@ -195,5 +195,17 @@ body::before {
 
 /* A sheet led by a picture: its own light fills the top of the sheet. */
 .sheet-hero { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; padding: 6px 0 4px; isolation: isolate; }
-.sheet-light { position: absolute; z-index: -1; inset: -60px -40px -30px; background: center 25% / cover; filter: blur(38px) saturate(1.6) brightness(0.8); opacity: 0.6; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.sheet-light { pointer-events: none; position: absolute; z-index: -1; inset: -60px -40px -30px; background: center 25% / cover; filter: blur(38px) saturate(1.6) brightness(0.8); opacity: 0.6; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
 @media (prefers-reduced-motion: reduce) { :root { --from: 0px !important; } }
+
+/* The burst of light on an accomplishment (burst.ts). */
+.burst { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+
+/* A row of large cards, one at a time, flicked sideways; its dots sit under it. */
+.flick { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 4px 7% 14px; scroll-padding: 0 7%; overscroll-behavior-x: contain; }
+.flick::-webkit-scrollbar { display: none; }
+.flick > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; box-sizing: border-box; }
+.flick-dots { display: flex; justify-content: center; gap: 7px; margin: 0 0 6px; }
+.flick-dots button { all: unset; cursor: pointer; padding: 9px 3px; }
+.flick-dots i { display: block; width: 8px; height: 8px; border-radius: 8px; background: #343a3c; transition: width 0.3s var(--ease-out), background 0.3s; }
+.flick-dots .on i { width: 24px; background: var(--glow); box-shadow: 0 0 12px var(--glow); }

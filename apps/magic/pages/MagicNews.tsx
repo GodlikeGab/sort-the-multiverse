@@ -45,10 +45,21 @@ export default function MagicNews() {
   const [allNews, setAllNews] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = (all.data ?? []).filter((s) => s.date > today);
+  const first = upcoming.find((s) => TYPE_LABEL[s.type] === 'Expansion') ?? upcoming[0];
+  const later = upcoming.filter((s) => s !== first);
   const recent = (all.data ?? []).filter((s) => s.date <= today).reverse();
 
   return (
     <main className="page" style={{ maxWidth: 760 }}>
+      {first && (
+        <a className="set-hero" href={first.url} target="_blank" rel="noreferrer">
+          {first.icon && <img src={first.icon} alt="" />}
+          <span className="label">Next set</span>
+          <strong>{first.name}</strong>
+          <span className="set-wait"><b>{daysTo(first.date)}</b>day{daysTo(first.date) === 1 ? '' : 's'}</span>
+          <span className="small muted">{fmtDay(first.date)}{first.cards ? ` · ${first.cards} card${first.cards === 1 ? '' : 's'} revealed` : ''}</span>
+        </a>
+      )}
       <h2 className="news-head">Commander bans and unbans</h2>
       <section className="panel stack" style={{ gap: 12 }}>
         {!bans.data && !bans.error && <div className="spinner" style={{ margin: '12px auto' }} />}
@@ -85,11 +96,11 @@ export default function MagicNews() {
       </div>
       {!allNews && (news.data?.length ?? 0) > HEADLINES && <button className="btn wide-btn" onClick={() => setAllNews(true)}>Show all {news.data!.length}</button>}
 
-      <h2 className="news-head">Upcoming sets</h2>
+      {(!all.data || upcoming.length === 0 || later.length > 0) && <h2 className="news-head">{first ? 'Sets after that' : 'Upcoming sets'}</h2>}
       {!all.data && !all.error && <div className="spinner" />}
       {all.error && !all.data && <Trouble onRetry={all.retry}>The set list isn’t loading right now.</Trouble>}
       {all.data && upcoming.length === 0 && <p className="small muted">No upcoming paper set listed yet.</p>}
-      {upcoming.length > 0 && <div className="set-list">{upcoming.map((s) => <SetRow key={s.code} s={s} />)}</div>}
+      {later.length > 0 && <div className="set-list">{later.map((s) => <SetRow key={s.code} s={s} />)}</div>}
       {recent.length > 0 && <>
         <h2 className="news-head">Just released</h2>
         <div className="set-list">{recent.map((s) => <SetRow key={s.code} s={s} />)}</div>

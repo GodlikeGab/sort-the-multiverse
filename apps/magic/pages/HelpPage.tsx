@@ -108,7 +108,7 @@ export default function HelpPage() {
         <li><strong>Commander bans and unbans.</strong> The ban list is read from Scryfall twice a day; each change it sees is listed with the date (banned in red, unbanned in green). Changes count from the first check on this phone; <em>Current ban list</em> shows the whole list.</li>
         <li><strong>Sources.</strong> Bans: Scryfall's Commander legality. Headlines: Bing News, ban and unban stories only. Sets: Scryfall.</li>
         <li><strong>In the news.</strong> Headlines about Commander ban announcements from the last four months. Price stories are left out.</li>
-        <li><strong>Upcoming sets.</strong> Paper sets not out yet, soonest first, with their Commander decks, release date, cards revealed so far and a countdown; recent sets follow under <em>Just released</em>. Tap one to open it on Scryfall. The next expansion also shows under <em>Coming up</em> on the hub's home screen.</li>
+        <li><strong>Upcoming sets.</strong> The next expansion opens the page with the days left. Paper sets not out yet, soonest first, with their Commander decks, release date, cards revealed so far and a countdown; recent sets follow under <em>Just released</em>. Tap one to open it on Scryfall. The next set also shows on Home.</li>
       </ul>
 
       <h2>Good to know</h2>
