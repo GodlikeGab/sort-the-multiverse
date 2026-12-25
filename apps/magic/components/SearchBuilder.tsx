@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Switch } from '../../../shared/bits';
 import { FORMATS, formatName } from '../api';
 import type { AnyAll, Builder, ColorMode, LegalityCrit, NumCrit, Op } from '../query';
 import { ColorPicker } from './Mana';
@@ -32,7 +33,7 @@ function Chips({ options, value, onChange }: {
   options: (string | string[])[]; value: string[]; onChange: (v: string[]) => void;
 }) {
   return (
-    <div className="row">
+    <div className="chips">
       {options.map((o) => {
         const [v, label] = Array.isArray(o) ? o : [o, o];
         const on = value.includes(v);
@@ -112,15 +113,15 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
   return (
     <div className="builder">
       <Section title="Text" count={n(b.name, b.oracle, b.flavor, b.keywords)}>
-        <Field label="Name"><Text value={b.name} onChange={(v) => set('name', v)} placeholder="e.g. dragon" /></Field>
+        <Field label="Name"><Text value={b.name} onChange={(v) => set('name', v)} placeholder="dragon" /></Field>
         <Field label="Keywords" hint="Comma-separated">
           <Text value={b.keywords} onChange={(v) => set('keywords', v)} placeholder="flying, lifelink" />
         </Field>
         <Field label="Oracle text" wide>
-          <Text value={b.oracle} onChange={(v) => set('oracle', v)} placeholder="e.g. draw a card" />
+          <Text value={b.oracle} onChange={(v) => set('oracle', v)} placeholder="draw a card" />
         </Field>
         <Field label="Flavor text" wide>
-          <Text value={b.flavor} onChange={(v) => set('flavor', v)} placeholder="e.g. Jaya Ballard" />
+          <Text value={b.flavor} onChange={(v) => set('flavor', v)} placeholder="Jaya Ballard" />
         </Field>
       </Section>
 
@@ -173,7 +174,7 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
           <Text value={b.sets} onChange={(v) => set('sets', v)} placeholder="mh3, ltr" />
         </Field>
         <Field label="Release year"><Num value={b.year} onChange={(v) => set('year', v)} /></Field>
-        <Field label="Artist"><Text value={b.artist} onChange={(v) => set('artist', v)} placeholder="e.g. Rebecca Guay" /></Field>
+        <Field label="Artist"><Text value={b.artist} onChange={(v) => set('artist', v)} placeholder="Rebecca Guay" /></Field>
       </Section>
 
       <Section title="Format legality" count={b.legalities.filter((l) => l.format).length}>
@@ -191,39 +192,29 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
                 <option value="">Choose format…</option>
                 {FORMATS.map((f) => <option key={f} value={f}>{formatName(f)}</option>)}
               </select>
-              <button type="button" className="btn ghost sm" aria-label="Remove"
-                onClick={() => set('legalities', b.legalities.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" className="round" aria-label="Remove this rule"
+                onClick={() => set('legalities', b.legalities.filter((_, j) => j !== i))}><i className="ink" data-ico="cross" aria-hidden /></button>
             </div>
           ))}
-          <div>
-            <button type="button" className="btn sm"
-              onClick={() => set('legalities', [...b.legalities, { status: 'legal', format: '' }])}>
-              ＋ Add legality rule
-            </button>
-          </div>
+          <button type="button" className="add-tile" onClick={() => set('legalities', [...b.legalities, { status: 'legal', format: '' }])}>Add a rule</button>
         </div>
       </Section>
 
       <Section title="Price" count={n(b.usd, b.eur)}>
         <Field label="USD"><Num value={b.usd} onChange={(v) => set('usd', v)} prefix="$" /></Field>
         <Field label="EUR"><Num value={b.eur} onChange={(v) => set('eur', v)} prefix="€" /></Field>
-        <span className="hint wide">Scryfall has no CAD prices, so only USD and EUR are available.</span>
+        <span className="hint wide">Scryfall has no Canadian prices</span>
       </Section>
 
-      <Section title="Flags" count={n(b.isCommander, b.games)}>
-        <Field label="Commander">
-          <label className="check">
-            <input type="checkbox" checked={b.isCommander} onChange={(e) => set('isCommander', e.target.checked)} />
-            Can be a commander
-          </label>
-        </Field>
+      <Section title="More" count={n(b.isCommander, b.games)}>
+        <Switch on={b.isCommander} onChange={(v) => set('isCommander', v)}>Can be a commander</Switch>
         <Field label="Available in">
           <Chips options={GAMES} value={b.games} onChange={(v) => set('games', v)} />
         </Field>
       </Section>
 
-      <Section title="Raw Scryfall query" count={n(b.raw)}>
-        <Field label="Added to the criteria above" wide hint="Any Scryfall syntax, e.g. otag:ramp or (o:treasure or o:clue)">
+      <Section title="In Scryfall’s own words" count={n(b.raw)}>
+        <Field label="Added to the criteria above" wide hint="Anything Scryfall understands">
           <textarea className="input mono" rows={2} value={b.raw} autoCapitalize="none" autoCorrect="off" spellCheck={false}
             placeholder="otag:removal -is:reserved" onChange={(e) => set('raw', e.target.value)} />
         </Field>

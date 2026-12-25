@@ -2,13 +2,12 @@ import type { Fresh } from '../../shared/Fresh';
 
 /** What the latest large update added (shared/Fresh.tsx). A new list needs a new `id`. */
 export const magicFresh: Fresh = {
-  id: '2027-01',
+  id: 'redesign-2026-12',
   items: [
-    { ico: 'crown', title: 'Life counter', text: 'The whole pod on one screen: life, commander damage, poison, dice, and a record of your games.', to: '/magic/play' },
-    { ico: 'table', title: 'Playtest', text: 'With 20 cards kept, put a deck on the table: draw, play, tap, make tokens.', to: '/magic/play' },
-    { ico: 'image', title: 'First look', text: 'Every card revealed for the next set, and which ones fit your commander.', to: '/magic/news' },
-    { ico: 'search', title: 'Swipe by theme', text: 'Find a card now reads the words on them: “landfall”, then swipe just those.', to: '/magic/projects' },
-    { ico: 'note', title: 'Notes', text: 'Tap a card and write why it matters. The note is there when the card comes back.', to: '/magic/projects' },
-    { ico: 'book', title: 'Card words', text: 'Over 200 rules words in one plain sentence each, offline.', to: '/magic/words' },
+    { ico: 'sparkle', title: 'A new look', text: 'Every screen is redrawn around the card, in the light of your commander.', to: '/magic' },
+    { ico: 'cards', title: 'Your projects on a shelf', text: 'Flick through the decks. The first one has the daily goal: Order says which.', to: '/magic/projects' },
+    { ico: 'target', title: 'While you swipe', text: 'What is left of each type, about how long it takes, and today’s count in a ring.', to: '/magic/projects' },
+    { ico: 'hand', title: 'Kept cards, side by side', text: 'In a project, tap one to read it, write a note or move it.', to: '/magic/projects' },
+    { ico: 'table', title: 'The table', text: 'The playtest has a real table now, and the life counter shows the pod as it sits.', to: '/magic/play' },
   ],
 };

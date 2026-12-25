@@ -1,11 +1,11 @@
 /**
- * Sliding highlight (sixteenth pass, December 2026): when another tab, segment or list is chosen,
- * the lit capsule travels from the old one to the new one instead of jumping, as in native iPhone
- * controls. finish.css draws the capsule in the chosen control's ::before; this measures where the
+ * Sliding highlight (December 2026): when another tab, segment or list is chosen,
+ * the glass lens travels from the old one to the new one instead of jumping, as in native iPhone
+ * controls. ui.css draws the lens in the chosen control's ::before; this measures where the
  * previous one sat and animates the pseudo-element's edges from there. Nothing is added to the
  * page, and phones set to reduce motion simply get the jump.
  */
-const GROUPS = '.seg, .dock-row, .load-tabs, .tabs.lists';
+const GROUPS = '.seg, .dock-row, .pick-tiles, .load-tabs, .tabs.lists';
 const isOn = (el: Element) => el.classList.contains('on') || el.classList.contains('active');
 
 export function initGlide() {
@@ -23,7 +23,7 @@ export function initGlide() {
       now.animate([
         { left: `${a.left - b.left}px`, right: `${b.right - a.right}px`, top: `${a.top - b.top}px`, bottom: `${b.bottom - a.bottom}px` },
         { left: '0px', right: '0px', top: '0px', bottom: '0px' },
-      ], { duration: 380, easing: 'cubic-bezier(0.3, 1.25, 0.4, 1)', pseudoElement: '::before' });
+      ], { duration: 420, easing: 'cubic-bezier(0.3, 1.18, 0.4, 1)', pseudoElement: '::before' });
     } catch { /* an older browser: the highlight just jumps */ }
   };
   const all = (root: ParentNode) => root.querySelectorAll(GROUPS).forEach((g) => { if (!last.has(g)) look(g); });

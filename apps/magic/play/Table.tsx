@@ -9,7 +9,7 @@ import { bare } from '../../../shared/Quick';
 import { ask, askText, say } from '../../../shared/say';
 import { play } from '../../../shared/sound';
 import { api, type Card } from '../api';
-import { CardDetails, CardNote } from '../components/CardModal';
+import { CardDetails, CardFoot } from '../components/CardModal';
 import { OracleText } from '../components/Mana';
 import { moveCard } from '../components/Shared';
 import { DiceSheet } from './Dice';
@@ -31,7 +31,7 @@ function Look({ p, deck }: { p: Piece; deck: Deck }) {
   const c = deck.by.get(p.c);
   const src = c && (p.over ? c.backImages?.normal : deck.art.get(c.id) ?? c.images.normal);
   if (src) return <img src={src} alt="" draggable={false} />;
-  return <span className={`plain-card ${p.token ? 'token' : c ? '' : 'basic'}`}>{p.token ?? c?.name ?? deck.basic}</span>;
+  return <span className={`plain-card ${p.token ? 'token' : c ? '' : 'basic'}`} data-land={p.token || c ? undefined : deck.basic}>{p.token ?? c?.name ?? deck.basic}</span>;
 }
 const nameOf = (p: Piece, deck: Deck) => p.token ?? deck.by.get(p.c)?.name ?? deck.basic;
 
@@ -124,10 +124,10 @@ function PieceSheet({ p, zone, tax, due, pid, deck, act, onClose }: { p: Piece; 
   const src = c && (over ? c.backImages?.large ?? c.backImages?.normal : deck.art.get(c.id) ?? c.images.large ?? c.images.normal);
   return (
     <Modal onClose={onClose}>
-      <div className="solo-card">
+      <div className="solo-card card-sheet">
         <h2 className="sr-only">{name}</h2>
         <div className={`solo-pic ${src ? '' : 'small-pic'}`}>{src ? <img src={src} alt={name} /> : <Look p={{ ...p, over }} deck={deck} />}</div>
-        {back && zone !== 'field' && <button type="button" className="btn sm" onClick={() => setOver(!over)}>↻ Turn over</button>}
+        {back && zone !== 'field' && <button type="button" className="btn sm no-ico" onClick={() => setOver(!over)}><i className="ink" data-ico="refresh" aria-hidden />Turn over</button>}
         <button type="button" className="btn primary wide-btn" onClick={main[1]}><OracleText text={main[0]} /></button>
         {zone === 'field' && (
           <div className="solo-count"><button type="button" className="btn" aria-label="One counter less" onClick={() => act((s) => change(s, p.k, (x) => ({ ...x, n: (x.n ?? 0) - 1 })))}>−</button>
@@ -138,10 +138,10 @@ function PieceSheet({ p, zone, tax, due, pid, deck, act, onClose }: { p: Piece; 
           {more.map(([t, ico, f]) => <button type="button" className="quick-tile" key={t} onClick={f}><i className="ink" data-ico={ico} />{t}</button>)}
           {back && zone === 'field' && <button type="button" className="quick-tile" onClick={() => { onClose(); act((s) => change(s, p.k, (x) => ({ ...x, over: !x.over }))); }}><i className="ink" data-ico="swap" />Turn over</button>}
         </div>}
-        {c && <div className="details"><CardDetails card={c} />
-          <CardNote pid={pid} card={c} />
-          {c.id !== deck.commander && deck.ids.includes(c.id) && <button type="button" className="btn danger wide-btn" onClick={cut}>Cut it from the deck</button>}
-        </div>}
+        {c && <><CardDetails card={c} />
+          <CardFoot card={c} pid={pid} />
+          {c.id !== deck.commander && deck.ids.includes(c.id) && <button type="button" className="btn ghost danger" onClick={cut}>Cut it from the deck</button>}
+        </>}
       </div>
     </Modal>
   );
@@ -164,7 +164,8 @@ function PileSheet({ zone, s, deck, act, onOpen, onClose }: { zone: Zone; s: Sol
   return (
     <Modal onClose={leave}>
       <div className={`solo-pile ${searching ? 'searching' : ''}`}>
-        <h2>{ZONE_NAMES[zone]} <span className="muted">{list.length}</span></h2>
+        <h2>{ZONE_NAMES[zone]}</h2>
+        <p className="small muted mid-line">{list.length} card{list.length === 1 ? '' : 's'}</p>
         {lib && !searching && !top && (
           <div className="quick-tiles">
             <button type="button" className="quick-tile" onClick={() => { onClose(); act(draw); }}><i className="ink" data-ico="hand" />Draw</button>
@@ -176,10 +177,10 @@ function PileSheet({ zone, s, deck, act, onOpen, onClose }: { zone: Zone; s: Sol
           </div>
         )}
         {searching && <label className="quick-find"><i className="ink" data-ico="search" /><input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="A name, or a type" aria-label="Find a card" /></label>}
-        {searching && !wall.length && <p className="muted mid-line">No “{q.trim()}” left in the library.</p>}
-        {!lib && !list.length && <p className="muted mid-line">Nothing here yet.</p>}
+        {searching && !wall.length && <p className="muted mid-line none">No “{q.trim()}” left in the library</p>}
+        {!lib && !list.length && <p className="muted mid-line none">Nothing here yet</p>}
         {wall.length > 0 && <div className="solo-wall">
-          {wall.map((p) => <button type="button" key={p.k} className="wall-card" aria-label={nameOf(p, deck)} onClick={() => onOpen(p)}><Look p={p} deck={deck} />{!p.c && !p.token && basics > 1 && <b className="laid-n">×{basics}</b>}</button>)}
+          {wall.map((p) => <button type="button" key={p.k} className="wall-card" aria-label={nameOf(p, deck)} onClick={() => onOpen(p)}><Look p={p} deck={deck} />{!p.c && !p.token && basics > 1 && <b className="laid-n">{basics}</b>}</button>)}
         </div>}
         {lib && top > 0 && <div className="row pair">
           <button type="button" className="btn" disabled={top >= list.length} onClick={() => setTop(top + 1)}>One more</button>
@@ -223,7 +224,7 @@ export function Table() {
       setDeck(made);
       if (goes) setS(was); else fresh();
       if (goes && !same) say('Your deck has changed since this game began.', fresh, { label: 'Start over' });
-      if (!localStorage.getItem(lsKey('soloSeen'))) { localStorage.setItem(lsKey('soloSeen'), '1'); say('Flick a card up to play it. Hold any card to read or move it.', undefined, { ms: 6500 }); }
+      if (!localStorage.getItem(lsKey('soloSeen'))) { localStorage.setItem(lsKey('soloSeen'), '1'); say('Hold any card to read it or move it', undefined, { ms: 6500 }); }
     }).catch((e) => setFailed((e as Error).message));
   }, [id]);
   useEffect(load, [load]);
@@ -259,15 +260,15 @@ export function Table() {
   return (
     <main className="full-page solo-page" onContextMenu={(e) => e.preventDefault()}>
       <header className="solo-top">
-        <button type="button" className="round" aria-label="Leave the table" onClick={() => nav(-1)}><i className="solo-back" /></button>
+        <button type="button" className="round" aria-label="Leave the table" onClick={() => nav(-1)}><i className="back-arrow" aria-hidden /></button>
         <span><h1>{s.turn ? `Turn ${s.turn}` : 'Opening hand'}</h1><small>{deck.name}</small></span>
         <button type="button" className="round" aria-label="Tokens, dice and starting over" onClick={() => setOpen('menu')}><i className="ink" data-ico="list" /></button>
       </header>
 
       <section className="solo-field" aria-label="Battlefield">
         {!s.zones.field.length && (s.turn ? <p className="muted">Flick a card up to play it</p>
-          : <div className="solo-open"><b>{inHand}</b><span>land{inHand === 1 ? '' : 's'} in hand</span>
-            <small className="muted">{due ? `Tap ${due === 1 ? 'a card' : `${due} cards`} to put on the bottom` : `${deck.ids.length} kept cards${deck.ids.length < 99 ? ` and ${99 - deck.ids.length} basic lands` : ''}`}</small></div>)}
+          : <div className="solo-open"><b className="figure">{inHand}</b><span>land{inHand === 1 ? '' : 's'} in hand</span>
+            <small className="muted">{due ? `Tap ${due === 1 ? 'a card' : `${due} cards`} to put on the bottom` : `${deck.ids.length} kept cards${deck.ids.length < 99 ? `, ${99 - deck.ids.length} basics` : ''}`}</small></div>)}
         {row(others, 'solo-row')}
         {row(lands, 'solo-row lands')}
       </section>
@@ -316,9 +317,9 @@ export function Table() {
         <Modal narrow onClose={() => setOpen(null)}>
           <div className="table-menu">
             <h2>Make a token</h2>
-            <div className="quick-tiles">
-              {TOKENS.map((t) => <button type="button" key={t} className="quick-tile token-tile" onClick={() => { play('toggle'); act((x) => token(x, t)); setOpen(null); }}>{t}</button>)}
-              <button type="button" className="quick-tile token-tile" onClick={() => { setOpen(null); void askText('Which token?', { label: 'Token', yes: 'Make it' }).then((t) => { if (t) act((x) => token(x, t)); }); }}>Another…</button>
+            <div className="token-tiles no-ico">
+              {TOKENS.map((t) => <button type="button" key={t} className="btn" onClick={() => { play('toggle'); act((x) => token(x, t)); setOpen(null); }}>{t}</button>)}
+              <button type="button" className="btn" onClick={() => { setOpen(null); void askText('Which token?', { label: 'Token', yes: 'Make it' }).then((t) => { if (t) act((x) => token(x, t)); }); }}>Another</button>
             </div>
           </div>
         </Modal>

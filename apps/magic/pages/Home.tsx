@@ -1,99 +1,44 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { needsLook, useBackupStatus } from '../../../shared/autosave';
-import { Flick } from '../../../shared/Flick';
-import { DailyStrip, SwipeButtons } from '../components/Shared';
-import { onProjectsChanged } from '../newcards';
 import { when } from '../../../shared/BackupPage';
+import { Modal } from '../../../shared/Modal';
+import { Light, Stack, useBehind } from '../components/Deck';
+import { SwipeButtons, Tally } from '../components/Shared';
+import { onProjectsChanged } from '../newcards';
 
-function ago(iso: string | null) {
-  if (!iso) return '';
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  const d = Math.floor(s / 86400);
-  return d === 1 ? 'yesterday' : d < 60 ? `${d} days ago` : `${Math.floor(d / 30)} months ago`;
-}
-
-function ProjectCard({ p }: { p: Project }) {
-  const s = p.state;
-  const art = projectCardImage(p);
-  const pct = s && s.total ? (s.reviewed / s.total) * 100 : 0;
-  return (
-    <article className="project">
-      <Link to={`/magic/projects/${p.id}`} className={`art ${art ? '' : 'no-art'}`} aria-label={p.name}>{art && <img src={art} alt="" loading="lazy" />}</Link>
-      <div className="body">
-        <div>
-          <Link to={`/magic/projects/${p.id}`} className="title">{p.name}</Link>
-          <div className="muted small">
-            {formatName(p.format)}{p.commander && <> · {p.commander.name}</>}
-          </div>
-        </div>
-        {p.status === 'loading' && <div className="muted small">Fetching cards from Scryfall… {p.load.fetched}/{p.load.total || '?'}</div>}
-        {p.status === 'error' && <div className="error small">{p.load.error}</div>}
-        {s && <>
-          <div>
-            <div className="row small" style={{ justifyContent: 'space-between', marginBottom: 5 }}>
-              <span>
-                <span className="round-pill">Round {s.round}</span>{' '}
-                <strong>{s.reviewed.toLocaleString()}</strong> <span className="muted">of {s.total.toLocaleString()}</span>
-              </span>
-              <span className="pile-counts" style={{ margin: 0 }}>
-                <span style={{ color: 'var(--keep)' }}>{s.keep.toLocaleString()} kept</span>
-                {s.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{s.maybe} maybe</span>}
-                {s.newCount > 0 && <span className="new-pill">{s.newCount} new</span>}
-              </span>
-            </div>
-            <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
-          </div>
-          {p.dailyGoal && <DailyStrip s={s} />}
-        </>}
-        {s && <div className="project-acts even"><SwipeButtons projectId={p.id} s={s} /></div>}
-        {p.lastActivityAt && <span className="faint small">Last decision {ago(p.lastActivityAt)}</span>}
-      </div>
-    </article>
-  );
-}
+/** Under a deck's name: who leads it, or its format when the deck is named after them. */
+export const underName = (p: Project) => (p.commander && p.commander.name !== p.name ? p.commander.name : formatName(p.format));
 
 /** One line that says whether progress is safely backed up, and shouts when it is not. */
 export function BackupLine({ projects }: { projects: Project[] }) {
   const st = useBackupStatus();
   const reviewed = projects.reduce((n, p) => n + (p.state?.reviewed ?? 0), 0);
-  if (needsLook(st)) {
+  const look = needsLook(st);
+  if (look || (!st.cloud && reviewed >= 50)) {
     return (
-      <div className="reminder bad">
-        <span style={{ flex: 1, minWidth: 180 }}>
-          <strong>Backup needs attention.</strong>{' '}
-          <span className="muted">{st.conflict?.shrunk ? 'This phone holds much less than its copy on GitHub.' : st.conflict ? 'GitHub holds a different backup.' : st.error}</span>
+      <Link className={`slip backup ${look ? 'bad' : ''}`} to="/data">
+        <i className="ink" data-ico="cloud" aria-hidden />
+        <span>
+          <strong>{look ? 'The backup needs a look' : 'Only on this phone'}</strong>
+          <span className="small muted">{!look ? 'Turn on the automatic backup, so that losing the phone doesn’t lose your progress.'
+            : st.conflict?.shrunk ? 'This phone holds much less than its copy on GitHub.' : st.conflict ? 'GitHub holds a different backup.' : st.error}</span>
         </span>
-        <Link className="btn sm primary" to="/data">Fix</Link>
-      </div>
-    );
-  }
-  if (!st.cloud && reviewed >= 50) {
-    return (
-      <div className="reminder">
-        <span style={{ flex: 1, minWidth: 180 }}>
-          <strong>Your progress exists only on this phone.</strong>{' '}
-          <span className="muted">Turn on automatic backup so a lost or reset phone cannot erase it.</span>
-        </span>
-        <Link className="btn sm primary" to="/data">Set up</Link>
-      </div>
+        <i className="go" aria-hidden />
+      </Link>
     );
   }
   if (!st.cloud) return null;
   return (
-    <p className="backup-line">
-      <span className="dot" style={{ background: 'var(--keep)' }} />
-      {st.busy ? 'Backing up…' : st.pending ? (st.soft ? 'Changes will be backed up when you are online' : 'Changes will be backed up in a moment') : `Backed up to GitHub ${when(st.lastCloud)}`}
+    <p className="small faint backup-line">
+      {st.busy ? 'Backing up…' : st.pending ? (st.soft ? 'Changes are backed up once you are online' : 'Changes are backed up in a moment') : `Backed up ${when(st.lastCloud)}`}
     </p>
   );
 }
 
-/** Priority order: move projects up and down; saved on every move. */
-function ReorderList({ projects, onChange }: { projects: Project[]; onChange: (ps: Project[]) => void }) {
+/** The order of the projects, changed one place at a time and saved with every move. */
+function Order({ projects, onChange, onClose }: { projects: Project[]; onChange: (ps: Project[]) => void; onClose: () => void }) {
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= projects.length) return;
@@ -103,43 +48,83 @@ function ReorderList({ projects, onChange }: { projects: Project[]; onChange: (p
     void api.setPriorities(next.map((p) => p.id));
   };
   return (
-    <div className="reorder-list">
-      {projects.map((p, i) => {
-        const art = projectThumb(p);
-        return (
-          <div key={p.id} className="reorder-row">
-            <span className="rank">{i + 1}</span>
-            {art ? <img src={art} alt="" /> : <span className="thumb-empty" />}
-            <span className="reorder-name">{p.name}</span>
-            <button className="btn sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${p.name} up`}>↑</button>
-            <button className="btn sm" onClick={() => move(i, 1)} disabled={i === projects.length - 1} aria-label={`Move ${p.name} down`}>↓</button>
-          </div>
-        );
-      })}
-    </div>
+    <Modal narrow onClose={onClose}>
+      <div className="order">
+        <h2>Order of your projects</h2>
+        <p className="small muted mid-line">The first one has the daily goal and stands on Home.</p>
+        <div className="rows">
+          {projects.map((p, i) => (
+            <div key={p.id} className="deck-row">
+              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" /> : <span className="thumb-empty" />}
+              <span><strong>{p.name}</strong><span className="small muted">{i ? `Number ${i + 1}` : 'First'}</span></span>
+              <span className="updown">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${p.name} up`}><i className="chev up" /></button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === projects.length - 1} aria-label={`Move ${p.name} down`}><i className="chev" /></button>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
   );
 }
 
-/** All projects at a glance: decisions today, cards kept, days the daily goal was met this week. */
-export function Totals({ projects }: { projects: Project[] }) {
-  const st = projects.map((p) => p.state).filter((x): x is NonNullable<Project['state']> => !!x);
-  const top = projects.find((p) => p.dailyGoal)?.state;
-  const tiles: [string, string][] = [
-    [st.reduce((n, s) => n + s.today.n, 0).toLocaleString(), 'decided today'],
-    [st.reduce((n, s) => n + s.keep, 0).toLocaleString(), 'cards kept'],
-    [top ? `${top.week.filter((w) => w.done).length}/7` : '–', 'goal days'],
-  ];
+/**
+ * The projects as a row of decks to flick through: the one in the middle stands up, its neighbours
+ * turn away, and its card lights the page. `--d` is each deck's distance from the middle, in decks.
+ */
+function Shelf({ projects, at, setAt }: { projects: Project[]; at: number; setAt: (i: number) => void }) {
+  const nav = useNavigate();
+  const row = useRef<HTMLDivElement>(null);
+  const now = useRef(at);
+  const lay = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const mid = el.scrollLeft + el.clientWidth / 2;
+    let best = 0, near = Infinity;
+    [...el.children].forEach((c, i) => {
+      const k = c as HTMLElement;
+      const d = (k.offsetLeft + k.offsetWidth / 2 - mid) / k.offsetWidth;
+      k.style.setProperty('--d', Math.max(-1.6, Math.min(1.6, d)).toFixed(3));
+      k.style.setProperty('--a', Math.min(1.6, Math.abs(d)).toFixed(3));
+      if (Math.abs(d) < near) { near = Math.abs(d); best = i; }
+    });
+    if (best !== now.current) { now.current = best; setAt(best); }
+  }, [setAt]);
+  useLayoutEffect(lay, [lay, projects.length]);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    let raf = 0;
+    const move = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(lay); };
+    el.addEventListener('scroll', move, { passive: true });
+    window.addEventListener('resize', move);
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', move); window.removeEventListener('resize', move); };
+  }, [lay]);
+  const go = (i: number) => {
+    const el = row.current, k = el?.children[i] as HTMLElement | undefined;
+    if (el && k) el.scrollTo({ left: k.offsetLeft + k.offsetWidth / 2 - el.clientWidth / 2, behavior: 'smooth' });
+  };
+  const behind = useBehind(projects[at]?.status === 'ready' ? projects[at].id : null);
   return (
-    <div className="big-tiles" style={{ marginTop: 16 }}>
-      {tiles.map(([v, cap]) => <div key={cap} className="big-tile"><span className="big">{v}</span><span className="cap">{cap}</span></div>)}
-    </div>
+    <>
+      <div className={`shelf-row ${projects.length === 1 ? 'one' : ''}`} ref={row}>
+        {projects.map((p, i) => (
+          <button key={p.id} type="button" className={`shelf-item ${i === at ? 'on' : ''}`} aria-label={i === at ? `Open ${p.name}` : `Show ${p.name}`} onClick={() => (i === at ? nav(`/magic/projects/${p.id}`) : go(i))}>
+            <Stack art={projectCardImage(p)} behind={i === at ? behind : []} />
+          </button>
+        ))}
+      </div>
+      {projects.length > 1 && <div className="flick-dots">{projects.map((p, i) => <button key={p.id} type="button" className={i === at ? 'on' : ''} aria-label={`Show ${p.name}`} onClick={() => go(i)}><i /></button>)}</div>}
+    </>
   );
 }
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [reordering, setReordering] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const [at, setAt] = useState(0);
 
   useEffect(() => {
     let timer = 0;
@@ -153,30 +138,47 @@ export default function Home() {
     return () => { clearTimeout(timer); off(); };
   }, []);
 
+  if (error) return <main className="page"><div className="empty"><h2>Your projects could not be read</h2><p>{error}</p></div></main>;
+  if (!projects) return <main className="page"><div className="spinner" /></main>;
+  if (!projects.length) return <main className="page"><div className="empty"><h2>No projects yet</h2><Link className="btn primary" to="/magic/new">New project</Link></div></main>;
+
+  const p = projects[Math.min(at, projects.length - 1)];
+  const s = p.state;
+  const st = projects.flatMap((x) => (x.state ? [x.state] : []));
+  const monday = st[0]?.week[0]?.date ?? '';
   return (
-    <main className="page">
-      {error && <p className="error">Your projects could not be read: {error}</p>}
-      {!projects && !error && <div className="spinner" />}
-      {projects?.length === 0 && (
-        <div className="empty">
-          <h2>No projects yet</h2>
-          <Link className="btn primary" to="/magic/new">Create your first project</Link>
+    <main className="page projects-page">
+      <Light src={projectCardImage(p)} />
+      <Shelf projects={projects} at={at} setAt={setAt} />
+      <section className="lead" key={p.id}>
+        <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link></h1>
+        <p className="muted">{underName(p)}</p>
+        {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
+        {p.status === 'error' && <p className="small error">{p.load.error}</p>}
+        {s && <>
+          <div className="standing">
+            <div className="progress" aria-hidden><span style={{ width: `${s.total ? (s.reviewed / s.total) * 100 : 0}%` }} /></div>
+            <p className="small muted">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
+          </div>
+          <Tally projectId={p.id} s={s} />
+          <SwipeButtons projectId={p.id} s={s} />
+        </>}
+      </section>
+      <div className="quick-tiles acts">
+        <Link className="quick-tile" to="/magic/new"><i className="ink" data-ico="plus" aria-hidden />New project</Link>
+        <Link className="quick-tile" to={`/magic/projects/${p.id}`}><i className="ink" data-ico="cards" aria-hidden />Open</Link>
+        {projects.length > 1 && <button type="button" className="quick-tile" onClick={() => setOrdering(true)}><i className="ink" data-ico="swap" aria-hidden />Order</button>}
+      </div>
+      {projects.length > 1 && <>
+        <h2 className="sec-head">All projects</h2>
+        <div className="stat-tiles">
+          <div className="stat-tile"><span className="big">{st.reduce((n, x) => n + x.days.reduce((m, d) => m + (d.date >= monday ? d.n : 0), 0), 0).toLocaleString()}</span><span className="cap">decided this week</span></div>
+          <div className="stat-tile"><span className="big">{st.reduce((n, x) => n + x.keep, 0).toLocaleString()}</span><span className="cap">kept</span></div>
+          <div className="stat-tile"><span className="big">{st.reduce((n, x) => n + x.remaining, 0).toLocaleString()}</span><span className="cap">left to decide</span></div>
         </div>
-      )}
-      {reordering && projects && <>
-        <ReorderList projects={projects} onChange={setProjects} />
       </>}
-      {!reordering && !!projects?.length && (projects.length > 1
-        ? <div className="deck-flick"><Flick label="Project">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</Flick></div>
-        : <div className="projects"><ProjectCard p={projects[0]} /></div>)}
-      {(projects?.length ?? 0) > 0 && (
-        <div className="row pair projects-acts">
-          {!reordering && <Link className="btn" to="/magic/new">＋ New project</Link>}
-          {projects!.length > 1 && <button className={`btn ${reordering ? 'primary' : ''}`} onClick={() => setReordering((r) => !r)}>{reordering ? 'Done' : 'Reorder'}</button>}
-        </div>
-      )}
-      {!!projects?.length && <BackupLine projects={projects} />}
-      {!reordering && !!projects?.length && <Totals projects={projects} />}
+      <BackupLine projects={projects} />
+      {ordering && <Order projects={projects} onChange={(ps) => { setProjects(ps); }} onClose={() => setOrdering(false)} />}
     </main>
   );
 }

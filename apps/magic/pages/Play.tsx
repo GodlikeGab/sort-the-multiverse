@@ -17,17 +17,20 @@ import { gameDay, gameTime, PlayedSheet, wonBy } from '../play/Played';
  * a deck in progress tried on the table, the words on cards, and the games you have played.
  */
 
-/** The table seen from above, one lit tile a seat, in the places the panels will have. */
+/** Where a player's own edge is, from the way the panel is turned: the seat is lit from there. */
+const EDGE: Record<number, string> = { 0: '50% 100%', 180: '50% 0%', 90: '0% 50%', [-90]: '100% 50%' };
+
+/** The table seen from above: a seat for each player, in its place, lit from where that player sits. */
 function SeatMap({ seats, around, onSeat }: { seats: { name: string; hue: number; life?: number; out?: boolean }[]; around: boolean; onSeat?: (i: number) => void }) {
-  const { rows } = seating(seats.length, around);
+  const { rows, turn } = seating(seats.length, around);
   return (
     <div className={`seat-map r${rows.length}`}>
       {rows.map((r, k) => (
         <div key={k}>
           {r.map((i) => {
             const s = seats[i];
-            const inside = <>{s.life != null && <b>{s.life}</b>}<span>{s.name}</span></>;
-            const style = { '--c': HUES[s.hue] } as CSSProperties;
+            const inside = <>{s.life != null && <b className="figure">{s.life}</b>}<span>{s.name}</span></>;
+            const style = { '--c': HUES[s.hue], '--at': EDGE[turn[i]] } as CSSProperties;
             return onSeat
               ? <button type="button" key={i} style={style} onClick={() => onSeat(i)} aria-label={`${s.name}: change the name`}>{inside}</button>
               : <div key={i} className={s.out ? 'out' : ''} style={style}>{inside}</div>;
@@ -45,7 +48,7 @@ function DeckChoice({ value, decks, onPick }: { value: Deck | null; decks: Proje
     if (name != null) onPick(name ? { id: null, name } : null);
   };
   return (
-    <div className="deck-chips">
+    <div className="chips">
       {decks.map((p) => <button type="button" key={p.id} className={`chip ${value?.id === p.id ? 'on' : ''}`} aria-pressed={value?.id === p.id} onClick={() => onPick(value?.id === p.id ? null : { id: p.id, name: p.name })}>{p.name}</button>)}
       <button type="button" className={`chip ${mine ? 'on' : ''}`} onClick={() => void other()}>{mine ? mine.name : 'Another deck'}</button>
     </div>
@@ -62,8 +65,8 @@ function AddResult({ date, deck }: { date: string; deck: Deck | null }) {
   };
   return (
     <div className="add-result">
-      <button type="button" className="btn tint keep" onClick={() => save(true)}>I won</button>
-      <button type="button" className="btn tint cut" onClick={() => save(false)}>I lost</button>
+      <button type="button" className="btn primary" onClick={() => save(true)}>I won</button>
+      <button type="button" className="btn" onClick={() => save(false)}>I lost</button>
       <button type="button" className="btn" onClick={() => save(null)}>No winner</button>
     </div>
   );
@@ -95,23 +98,24 @@ function Record({ games, onOpen }: { games: Played[]; onOpen: (g: Played) => voi
   const shown = all ? list : list.slice(0, 5);
   return (
     <>
-      <div className="stat-tiles games-tiles">
+      <div className="stat-tiles">
         <div className="stat-tile"><span className="big">{list.length}</span><span className="cap">{list.length === 1 ? 'game' : 'games'}</span></div>
         <div className="stat-tile"><span className="big">{won}</span><span className="cap">won</span></div>
-        {mean != null && <div className="stat-tile"><span className="big">{mean}</span><span className="cap">min a game</span></div>}
+        {mean != null && <div className="stat-tile"><span className="big">{mean}</span><span className="cap">{mean === 1 ? 'minute' : 'minutes'} a game</span></div>}
       </div>
       {decks.length > 0 && <ul className="deck-tally">
         {decks.map((d) => <li key={d.id ?? d.deck}><strong>{d.deck}</strong><span className="small muted">{d.won} of {d.games} won</span><i aria-hidden>{Array.from({ length: Math.min(20, d.games) }, (_, k) => <u key={k} className={k < Math.round((d.won / d.games) * Math.min(20, d.games)) ? 'on' : ''} />)}</i></li>)}
       </ul>}
-      <div className="home-rows">
+      <div className="rows">
         {shown.map((g) => (
-          <button type="button" key={g.id} className="panel home-row game-line" onClick={() => onOpen(g)}>
-            <span className={`game-mark ${g.won ? 'won' : g.won === false ? 'lost' : ''}`}><i className="ink" data-ico={g.won ? 'crown' : 'swords'} /></span>
-            <span className="grow"><strong>{wonBy(g)}</strong><span className="small muted">{[gameDay(g.date), g.deck?.name, gameTime(g.minutes)].filter(Boolean).join(' · ')}</span></span>
+          <button type="button" key={g.id} className="deck-row" onClick={() => onOpen(g)}>
+            <span className={`game-mark ${g.won ? 'won' : ''}`}><i className="ink" data-ico={g.won ? 'crown' : 'swords'} aria-hidden /></span>
+            <span><strong>{wonBy(g)}</strong><span className="small muted">{[gameDay(g.date), g.deck?.name, gameTime(g.minutes)].filter(Boolean).join(', ')}</span></span>
+            <i className="go" aria-hidden />
           </button>
         ))}
       </div>
-      {list.length > 5 && !all && <button type="button" className="btn wide-btn" onClick={() => setAll(true)}>Show all {list.length} games</button>}
+      {list.length > 5 && !all && <button type="button" className="btn ghost wide-btn" onClick={() => setAll(true)}>All {list.length} games</button>}
     </>
   );
 }
@@ -150,48 +154,48 @@ export default function Play() {
 
   return (
     <main className="page play-page">
-      <section className="table-lead">
+      <h1 className="sr-only">Play</h1>
+      <section className="table-lead no-ico">
         {open && st ? <>
-          <span className="label">On the table</span>
           <SeatMap seats={open.seats.map((s, i) => ({ ...s, life: st[i].life, out: !!st[i].out }))} around={open.around} />
-          <button type="button" className="btn primary hero-go" onClick={() => nav('/magic/play/game')}>Back to the game</button>
+          <button type="button" className="btn primary wide-btn" onClick={() => nav('/magic/play/game')}>Back to the game</button>
           <button type="button" className="btn ghost sm" onClick={() => void drop()}>Drop this game</button>
         </> : <>
           <SeatMap seats={Array.from({ length: set.n }, (_, i) => ({ name: seatName(set, i), hue: i }))} around={set.around} onSeat={(i) => void rename(i)} />
-          <div className="seg wide" role="group" aria-label="Players">{[2, 3, 4, 5, 6].map((n) => <button type="button" key={n} className={set.n === n ? 'on' : ''} aria-pressed={set.n === n} onClick={() => change({ n })}>{n}</button>)}</div>
-          <button type="button" className="btn primary hero-go" onClick={start}>Start a game</button>
-          <details className="fold table-set">
-            <summary>{set.life} life{deck ? ` · ${deck.name}` : ''}</summary>
-            <div className="fold-body stack">
-              <div className="field"><span className="label">Starting life</span><div className="seg wide">{LIVES.map((n) => <button type="button" key={n} className={set.life === n ? 'on' : ''} aria-pressed={set.life === n} onClick={() => change({ life: n })}>{n}</button>)}</div></div>
-              {set.n > 2 && <div className="field"><span className="label">Players sit</span><div className="seg wide"><button type="button" className={set.around ? 'on' : ''} aria-pressed={set.around} onClick={() => change({ around: true })}>Along the sides</button><button type="button" className={set.around ? '' : 'on'} aria-pressed={!set.around} onClick={() => change({ around: false })}>At both ends</button></div></div>}
+          <div className="seg" role="group" aria-label="Players">{[2, 3, 4, 5, 6].map((n) => <button type="button" key={n} className={set.n === n ? 'on' : ''} aria-pressed={set.n === n} aria-label={`${n} players`} onClick={() => change({ n })}>{n}</button>)}</div>
+          <button type="button" className="btn primary wide-btn" onClick={start}>Start a game</button>
+          <details className="tuck table-set">
+            <summary>{set.life} life{deck ? `, ${deck.name}` : ''}</summary>
+            <div className="stack">
+              <div className="field"><span className="label">Starting life</span><div className="seg">{LIVES.map((n) => <button type="button" key={n} className={set.life === n ? 'on' : ''} aria-pressed={set.life === n} onClick={() => change({ life: n })}>{n}</button>)}</div></div>
+              {set.n > 2 && <div className="field"><span className="label">Players sit</span><div className="seg"><button type="button" className={set.around ? 'on' : ''} aria-pressed={set.around} onClick={() => change({ around: true })}>Along the sides</button><button type="button" className={set.around ? '' : 'on'} aria-pressed={!set.around} onClick={() => change({ around: false })}>At both ends</button></div></div>}
               <div className="field"><span className="label">Your deck</span><DeckChoice value={deck} decks={decks} onPick={(d) => change({ deck: d })} /></div>
             </div>
           </details>
         </>}
       </section>
 
-      <div className="row pair play-tools">
-        <button type="button" className="btn" onClick={() => setSheet('dice')}>Roll a die</button>
-        <Link className="btn" to="/magic/words">Card words</Link>
+      <div className="quick-tiles acts">
+        <button type="button" className="quick-tile" onClick={() => setSheet('dice')}><i className="ink" data-ico="dice" aria-hidden />Dice</button>
+        <Link className="quick-tile" to="/magic/words"><i className="ink" data-ico="book" aria-hidden />Card words</Link>
+        <button type="button" className="quick-tile" onClick={() => setSheet('add')}><i className="ink" data-ico="plus" aria-hidden />Add a game</button>
       </div>
 
       {ready.length > 0 && <>
         <h2 className="sec-head">Try your deck</h2>
-        <div className="home-rows">
+        <div className="rows">
           {ready.map((p) => (
-            <Link key={p.id} className="panel home-row" to={`/magic/projects/${p.id}/table`}>
-              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" loading="lazy" /> : <span className="home-thumb" />}
-              <span className="grow"><strong>{p.name}</strong><span className="small muted">{p.state!.keep} kept cards{p.state!.keep < 99 ? ` and ${99 - p.state!.keep} basic lands` : ''}, played alone</span></span>
-              <span className="plan-go" aria-hidden><i className="ink" data-ico="play" /></span>
+            <Link key={p.id} className="deck-row" to={`/magic/projects/${p.id}/table`}>
+              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" loading="lazy" /> : <span className="thumb-empty" />}
+              <span><strong>{p.name}</strong><span className="small muted">{p.state!.keep} kept cards{p.state!.keep < 99 ? `, ${99 - p.state!.keep} basics` : ''}</span></span>
+              <i className="go" aria-hidden />
             </Link>
           ))}
         </div>
       </>}
 
       <h2 className="sec-head">Your games</h2>
-      {games && (games.length > 0 ? <Record games={games} onOpen={(g) => { params.set('game', g.id); setParams(params, { replace: true }); }} /> : <p className="muted mid-line">Finished games and your record go here.</p>)}
-      <button type="button" className="btn wide-btn" onClick={() => setSheet('add')}>Add a game</button>
+      {games && (games.length > 0 ? <Record games={games} onOpen={(g) => { params.set('game', g.id); setParams(params, { replace: true }); }} /> : <p className="muted mid-line none">Finished games and your record go here</p>)}
 
       {sheet === 'add' && <AddGame decks={decks} first={deck} onClose={() => setSheet(null)} />}
       {sheet === 'dice' && <DiceSheet onClose={() => { setSheet(null); if (params.has('dice')) clear('dice'); }} />}

@@ -60,7 +60,11 @@ function hold(freq: number, dur: number, gain: number, type: OscillatorType) {
   o.stop(t + dur + 0.02);
 }
 
+let last = 0;
+/** Whether a sound was asked for a moment ago (boot.tsx: the usual tap stays quiet then). */
+export const justPlayed = () => performance.now() - last < 250;
 export function play(s: Sound) {
+  last = performance.now();
   if (!soundsOn()) return;
   unlockAudio();
   if (!ctx || ctx.state !== 'running') return;

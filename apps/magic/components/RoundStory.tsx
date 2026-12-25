@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Story, type Page } from '../../../shared/Story';
 import { api, projectCardImage, type Card, type Project, type RoundInfo } from '../api';
+import { one } from './Shared';
 
 interface Told { cards: Card[]; types: { type: string; count: number }[]; rounds: RoundInfo[] }
 const nice = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -22,7 +23,7 @@ export function RoundStoryCard({ project }: { project: Project }) {
       <button type="button" className="story-card-btn" disabled={busy} onClick={open}>
         <span className="sc-ring"><span className="ink" data-ico="play" aria-hidden /></span>
         <span><strong>The story of round {s.round}</strong><span className="small muted">{s.total.toLocaleString()} cards down to {s.keep.toLocaleString()}</span></span>
-        <i aria-hidden>›</i>
+        <i className="go" aria-hidden />
       </button>
       {told && <RoundStory project={project} told={told} onClose={() => setTold(null)} />}
     </>
@@ -39,14 +40,14 @@ function RoundStory({ project, told, onClose }: { project: Project; told: Told; 
   const [wall] = useState(() => [...told.cards].sort(() => Math.random() - 0.5).slice(0, 12));
   const most = Math.max(1, ...told.types.map((t) => t.count));
   const pages: Page[] = [
-    { key: 'open', art, ms: 4400, body: <>{art && <img className="rs-card" src={art} alt="" />}<span className="label">Round {s.round} finished</span><h2>{project.name}</h2></> },
+    { key: 'open', art, ms: 4400, body: <>{art && <img className="rs-card" src={art} alt="" />}<h2>{project.name}</h2><p>Round {s.round} is done</p></> },
     { key: 'pool', ms: 4400, body: <><h2>You looked at</h2><strong className="story-big">{s.total.toLocaleString()}</strong><h2>cards, one by one</h2></> },
-    { key: 'cut', glow: '#ff3b3b', ms: 4400, body: <><h2>You cut</h2><strong className="story-big">{s.cut.toLocaleString()}</strong><p>{Math.round((s.cut / Math.max(1, s.total)) * 100)}% of the round</p></> },
-    { key: 'keep', glow: '#39ff14', ms: 7000, body: <><strong className="story-big">{s.keep.toLocaleString()}</strong><h2>stayed</h2><div className="rs-wall">{wall.map((c, i) => c.images.normal && <img key={c.id} src={c.images.normal} alt={c.name} style={{ animationDelay: `${i * 70}ms` }} />)}</div></> },
+    { key: 'cut', glow: '#ff5468', ms: 4400, body: <><h2>You cut</h2><strong className="story-big">{s.cut.toLocaleString()}</strong><p>{Math.round((s.cut / Math.max(1, s.total)) * 100)}% of the round</p></> },
+    { key: 'keep', glow: '#46f08d', ms: 7000, body: <><strong className="story-big">{s.keep.toLocaleString()}</strong><h2>stayed</h2><div className="rs-wall">{wall.map((c, i) => c.images.normal && <img key={c.id} src={c.images.normal} alt={c.name} style={{ animationDelay: `${i * 70}ms` }} />)}</div></> },
   ];
-  if (told.types.length > 1) pages.push({ key: 'types', ms: 7000, body: <><h2>What stayed</h2><div className="rs-types">{told.types.map((t) => <div key={t.type}><i style={{ width: `${(t.count / most) * 100}%` }} /><span>{t.type}</span><strong>{t.count}</strong></div>)}</div></> });
-  if (best?.n) pages.push({ key: 'day', glow: '#ffd84a', body: <><span className="label">Your biggest day lately</span><strong className="story-big">{best.n.toLocaleString()}</strong><h2>decisions</h2><p>{nice(best.date)}</p></> });
-  if (told.rounds.length > 1) pages.push({ key: 'rounds', ms: 7000, body: <><h2>From {pool.toLocaleString()} to {s.keep.toLocaleString()}</h2><div className="story-list">{told.rounds.map((r) => <div key={r.number}><span>Round {r.number}</span><strong>{r.pool.toLocaleString()} → {r.keep.toLocaleString()}</strong></div>)}</div></> });
-  pages.push({ key: 'end', art, body: <><h2>What’s next?</h2><Link className="btn primary" to={`/magic/projects/${project.id}/swipe`}>Round {s.round + 1}</Link>{s.keep > 0 && <Link className="btn" to={`/magic/projects/${project.id}/printings`}>Pick printings</Link>}<button type="button" className="btn" onClick={onClose}>Done</button></> });
+  if (told.types.length > 1) pages.push({ key: 'types', ms: 7000, body: <><h2>What stayed</h2><div className="type-bars">{told.types.map((t) => <div key={t.type}><i style={{ width: `${(t.count / most) * 100}%` }} /><span><b>{t.count}</b> {t.count === 1 ? one(t.type) : t.type}</span></div>)}</div></> });
+  if (best?.n) pages.push({ key: 'day', glow: '#ffcf4a', body: <><h2>Your biggest day lately</h2><strong className="story-big">{best.n.toLocaleString()}</strong><p>decisions on {nice(best.date)}</p></> });
+  if (told.rounds.length > 1) pages.push({ key: 'rounds', ms: 7000, body: <><h2>From {pool.toLocaleString()} to {s.keep.toLocaleString()}</h2><div className="story-list">{told.rounds.map((r) => <div key={r.number}><span>Round {r.number}</span><strong>{r.pool.toLocaleString()} to {r.keep.toLocaleString()}</strong></div>)}</div></> });
+  pages.push({ key: 'end', art, body: <><h2>What’s next?</h2><Link className="btn primary" to={`/magic/projects/${project.id}/swipe`}>Round {s.round + 1}</Link>{s.keep > 0 && <Link className="btn" to={`/magic/projects/${project.id}/printings`}>Choose the printings</Link>}<button type="button" className="btn" onClick={onClose}>Done</button></> });
   return <Story label={`Round ${s.round}`} pages={pages} onClose={onClose} />;
 }

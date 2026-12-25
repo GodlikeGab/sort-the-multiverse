@@ -16,6 +16,26 @@ export function CountPill({ date }: { date: string }) {
   return <span className={`count-pill ${n <= 1 ? 'soon' : n >= 60 ? 'far' : ''}`}>{text}</span>;
 }
 
+/** A time that is counting, in figures of equal width so that it does not tremble. */
+export function Digits({ children }: { children: string }) {
+  return (
+    <span className="digits">
+      <span className="sr-only">{children}</span>
+      {[...children].map((c, i) => (/\d/.test(c) ? <i key={i} aria-hidden>{c}</i> : <span key={i} aria-hidden>{c}</span>))}
+    </span>
+  );
+}
+
+/** Something on or off: its name, the switch at the end, and the whole row to tap. */
+export function Switch({ on, onChange, children, note }: { on: boolean; onChange: (v: boolean) => void; children: string; note?: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className="switch-row" onClick={() => onChange(!on)}>
+      <span>{children}{note && <small>{note}</small>}</span>
+      <i aria-hidden />
+    </button>
+  );
+}
+
 /** Something could not be fetched: what, in plain words, and a way to try again. */
 export function Trouble({ children, onRetry }: { children: string; onRetry?: () => void }) {
   return (

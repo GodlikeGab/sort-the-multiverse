@@ -1,7 +1,6 @@
 import { AppFrame } from '../../shared/AppFrame';
 import { boot } from '../../shared/boot';
 import './look.css';
-import './play/play.css';
 import { magicFresh } from './fresh';
 import { initNewCards } from './newcards';
 import { initMagicNews } from './news';

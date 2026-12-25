@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { api, DECISION_META, type Card, type RoundInfo, type Decision, type ProjectState } from '../api';
 import { categoryOf } from '../cards';
 import { copyText, useDebounced } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
 import { shareFile } from '../../../shared/share';
+import { localToday } from '../news';
 import { GOAL_FROM } from '../store';
 import { CardModal, CardTile } from './CardModal';
 
@@ -15,16 +16,15 @@ export async function moveCard(projectId: number | string, card: Card, d: Decisi
   say(`${card.name}: ${DECISION_META[d].label.toLowerCase()}`, () => api.takeBack(projectId, card.id).then(changed));
 }
 
-/** Buttons that move a reviewed card to another list. */
+const VERDICTS: Decision[] = ['cut', 'maybe', 'keep'];
+
+/** Where a card stands, and the way to change it: the three decisions, the present one lit. */
 export function MoveButtons({ current, onMove }: { current: string; onMove: (d: Decision) => void }) {
   return (
-    <div className="stack" style={{ gap: 8 }}>
-      <span className="label">Move to</span>
-      <div className="move-row">
-        {(['keep', 'maybe', 'cut'] as Decision[]).filter((d) => d !== current).map((d) => (
-          <button key={d} className={`btn tint ${d}`} onClick={() => onMove(d)}>{DECISION_META[d].label}</button>
-        ))}
-      </div>
+    <div className="verdicts" role="group" aria-label="Your decision">
+      {VERDICTS.map((d) => (
+        <button key={d} type="button" className={`${d} ${d === current ? 'on' : ''}`} aria-pressed={d === current} onClick={() => d !== current && onMove(d)}>{DECISION_META[d].label}</button>
+      ))}
     </div>
   );
 }
@@ -65,14 +65,14 @@ export function CardList({ projectId, round, list, action, version = 0, search =
 
   return (
     <>
-      {total === 0 && <p className="muted">{q ? 'No card with that name in this list.' : 'No cards in this list.'}</p>}
-      <div className="grid">
+      {total === 0 && <p className="muted mid-line none">{q ? 'No card with that name here' : 'No cards here'}</p>}
+      <div className="card-wall">
         {cards.map((c, i) => {
           const cat = categoryOf(c.typeLine);
           const first = i === 0 || categoryOf(cards[i - 1].typeLine) !== cat;
           return (
             <Fragment key={c.id}>
-              {first && <h3 className="group-head">{cat}</h3>}
+              {first && <h2 className="group-head">{cat}</h2>}
               <CardTile card={c} onClick={() => setOpen(c)} />
             </Fragment>
           );
@@ -80,9 +80,7 @@ export function CardList({ projectId, round, list, action, version = 0, search =
       </div>
       {busy && <div className="spinner" />}
       {!busy && total != null && cards.length < total && (
-        <div className="row center" style={{ marginTop: 16 }}>
-          <button className="btn" onClick={more}>Load more ({(total - cards.length).toLocaleString()} left)</button>
-        </div>
+        <button type="button" className="btn wide-btn" onClick={more}>Show more, {(total - cards.length).toLocaleString()} left</button>
       )}
       {open && (
         <CardModal card={open} pid={projectId} onClose={() => setOpen(null)} actions={action?.(open, () => setOpen(null))} />
@@ -91,28 +89,48 @@ export function CardList({ projectId, round, list, action, version = 0, search =
   );
 }
 
-/**
- * The daily goal: a check for each day of this week (Monday first) it was met, and today's
- * progress. Days without one are simply empty (no streak counter).
- */
-export function DailyStrip({ s }: { s: ProjectState }) {
-  const n = new Date();
-  const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
-  const letter = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' });
+/** Today's count against the daily goal, and what the round still holds. */
+export function Goal({ s }: { s: ProjectState }) {
+  const { n, goal, done } = s.today;
   return (
-    <div className="daily">
-      <div className="daily-days" aria-label={`Daily goal met on ${s.week.filter((w) => w.done).length} days this week`}>
+    <div className={`goal ${done ? 'met' : ''}`} role="img" aria-label={`${n} of ${goal} decided today, ${s.remaining} left in this round`}>
+      <p><span><b>{n.toLocaleString()}</b>{done ? 'today, goal met' : `of ${goal} today`}</span><span>{s.remaining || !s.maybe ? `${s.remaining.toLocaleString()} left` : `${s.maybe} maybe`}</span></p>
+      <div className="progress"><span style={{ width: `${Math.min(100, (n / Math.max(1, goal)) * 100)}%` }} /></div>
+    </div>
+  );
+}
+
+/**
+ * This week, Monday first: a ring a day, filled by that day's decisions and ticked when the goal was
+ * met. A day without any is simply empty (no streak counter).
+ */
+export function Week({ s }: { s: ProjectState }) {
+  const today = localToday();
+  const of = new Map(s.days.map((d) => [d.date, d.n]));
+  const met = s.week.filter((w) => w.done).length;
+  const sum = s.week.reduce((n, w) => n + (of.get(w.date) ?? 0), 0);
+  return (
+    <div className="week">
+      <div className="week-days" role="img" aria-label={`Daily goal met on ${met} day${met === 1 ? '' : 's'} this week`}>
         {s.week.map((w) => (
-          <span key={w.date} className={`daily-day ${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today || w.date < GOAL_FROM ? 'later' : ''}`}>
-            <span className="dot">{w.done ? '✓' : ''}</span>
-            <span className="wd">{letter(w.date)}</span>
+          <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`} style={{ '--p': Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal)) } as CSSProperties}>
+            <i />{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
           </span>
         ))}
       </div>
-      <span className={`daily-today ${s.today.done ? 'done' : ''}`}>
-        {s.today.done ? '✓ Daily goal done' : `Today ${s.today.n}/${s.today.goal}`}
-      </span>
-      {today < GOAL_FROM && <span className="small muted">Goal days count from Monday, January 4</span>}
+      <p className="small muted">{today < GOAL_FROM ? 'Goal days count from Monday, January 4' : `${sum.toLocaleString()} decided, ${met} goal day${met === 1 ? '' : 's'}`}</p>
+    </div>
+  );
+}
+
+/** The round so far in three figures, each a way into that list. */
+export function Tally({ projectId, s }: { projectId: number; s: ProjectState }) {
+  const to = `/magic/projects/${projectId}/rounds/${s.round}?list=`;
+  return (
+    <div className="stat-tiles tally">
+      {(['keep', 'maybe', 'cut'] as Decision[]).map((d) => (
+        <Link key={d} className="stat-tile" to={`${to}${d}`}><span className="big">{s[d].toLocaleString()}</span><span className={`cap ${d}`}>{d === 'keep' ? 'kept' : d}</span></Link>
+      ))}
     </div>
   );
 }
@@ -124,22 +142,23 @@ export function DailyStrip({ s }: { s: ProjectState }) {
 export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectState }) {
   const base = `/magic/projects/${projectId}/swipe`;
   if (s.remaining === 0) {
-    return <Link className="btn primary" to={base}>{s.maybe > 0 ? 'Resolve maybes' : 'Round summary'}</Link>;
+    return <div className="lead-acts no-ico"><Link className="btn primary" to={base}>{s.maybe > 0 ? `Settle the ${s.maybe.toLocaleString()} maybe${s.maybe === 1 ? '' : 's'}` : 'See how the round ended'}</Link></div>;
   }
   const open = s.session && s.session.done < s.session.size ? s.session : null;
   return (
-    <>
+    <div className="lead-acts no-ico">
       <Link className="btn primary" to={base}>{s.reviewed ? 'Continue in order' : 'Start in order'}</Link>
-      <Link className="btn shuffle-btn" to={`${base}?mode=shuffle`}>
-        {open?.done ? `Shuffle · ${open.done}/${open.size}` : 'Daily shuffle'}
+      <Link className="btn" to={`${base}?mode=shuffle`}>
+        <i className="ink" data-ico="shuffle" aria-hidden />Daily shuffle{!!open?.done && <small>{open.done} of {open.size}</small>}
       </Link>
-    </>
+    </div>
   );
 }
 
-/** The cards kept so far, standing in a row you can slide through; tapping one opens the lists. */
-export function KeptStrip({ projectId, round, version }: { projectId: number | string; round: number; version: unknown }) {
+/** The cards kept so far, standing in a row you can slide through. A tap opens the card, which can still be moved. */
+export function KeptStrip({ projectId, round, version, onChanged }: { projectId: number | string; round: number; version: unknown; onChanged: () => void }) {
   const [cards, setCards] = useState<Card[]>([]);
+  const [open, setOpen] = useState<Card | null>(null);
   useEffect(() => {
     let cancelled = false;
     api.roundCards(projectId, round, 'keep').then((r) => !cancelled && setCards(r.cards.slice(0, 60))).catch(() => {});
@@ -147,12 +166,17 @@ export function KeptStrip({ projectId, round, version }: { projectId: number | s
   }, [projectId, round, version]);
   if (!cards.length) return null;
   return (
-    <div className="kept-strip">
-      {cards.map((c) => {
-        const src = c.images.normal ?? c.images.large;
-        return <Link key={c.id} to={`/magic/projects/${projectId}/rounds/${round}`} aria-label={c.name}>{src ? <img src={src} alt="" loading="lazy" /> : <span>{c.name}</span>}</Link>;
-      })}
-    </div>
+    <>
+      <div className="kept-strip">
+        {cards.map((c) => (
+          <button type="button" key={c.id} aria-label={c.name} onClick={() => setOpen(c)}>
+            {c.images.normal ? <img src={c.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}
+          </button>
+        ))}
+      </div>
+      {open && <CardModal card={open} pid={projectId} onClose={() => setOpen(null)}
+        actions={<MoveButtons current="keep" onMove={(d) => void moveCard(projectId, open, d, onChanged).then(() => setOpen(null))} />} />}
+    </>
   );
 }
 
@@ -162,7 +186,7 @@ export function Funnel({ projectId, rounds }: { projectId: number | string; roun
   const pools = rounds.map((r) => r.pool);
   const last = rounds[rounds.length - 1];
   const max = Math.max(1, ...pools);
-  const wide = (n: number) => 16 + (n / max) * 84; // % of the row; the smallest still reads as a piece
+  const wide = (n: number) => 46 + (n / max) * 54; // % of the row; the smallest still holds its line of words
   return (
     <div className="funnel">
       {rounds.map((r, i) => {
@@ -170,9 +194,9 @@ export function Funnel({ projectId, rounds }: { projectId: number | string; roun
         return (
           <Link key={r.number} to={`/magic/projects/${projectId}/rounds/${r.number}`} className={`funnel-step ${r.status === 'active' ? 'now' : ''}`}>
             <i aria-hidden style={{ clipPath: `polygon(${50 - a}% 0, ${50 + a}% 0, ${50 + b}% 100%, ${50 - b}% 100%)` }} />
-            <span className="label">Round {r.number}</span>
+            <span className="small">Round {r.number}</span>
             <strong>{pools[i].toLocaleString()}</strong>
-            <span className="small">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.undecided ? `${r.undecided.toLocaleString()} left` : ''].filter(Boolean).join(' · ')}</span>
+            <span className="small">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.undecided ? `${r.undecided.toLocaleString()} left` : ''].filter(Boolean).join(', ')}</span>
           </Link>
         );
       })}
@@ -181,7 +205,11 @@ export function Funnel({ projectId, rounds }: { projectId: number | string; roun
   );
 }
 
-/** Numbers about the kept cards: how many, lands, and counts by card type. */
+const ONE: Record<string, string> = { Sorceries: 'Sorcery', Other: 'Other' };
+/** One of a kind: Creature, Sorcery, Land. */
+export const one = (type: string) => ONE[type] ?? type.replace(/s$/, '');
+
+/** The kept cards counted by type, as bars on the centre line. */
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
 
@@ -192,32 +220,21 @@ export function DeckStats({ projectId, version }: { projectId: number | string; 
   }, [projectId, version]);
 
   if (!d) return null;
-  if (!d.count) return <p className="muted" style={{ margin: 0 }}>Nothing kept yet this round.</p>;
-  const maxType = Math.max(1, ...d.byType.map((t) => t.count));
+  if (!d.count) return <p className="muted mid-line none">Nothing kept yet this round</p>;
+  const most = Math.max(1, ...d.byType.map((t) => t.count));
   return (
-    <div className="stack">
-      <div className="stat-tiles">
-        <div className="stat-tile"><span className="big">{d.count.toLocaleString()}</span><span className="cap">kept cards</span></div>
-        <div className="stat-tile"><span className="big">{d.lands}</span><span className="cap">lands kept</span></div>
-      </div>
-
-      <div>
-        <div className="label" style={{ marginBottom: 8 }}>By card type</div>
-        <div className="type-bars">
-          {d.byType.map((t) => (
-            <div key={t.type}><i style={{ width: `${(t.count / maxType) * 100}%` }} aria-hidden /><span><b>{t.count}</b> {t.type}</span></div>
-          ))}
-        </div>
-      </div>
+    <div className="type-bars">
+      {d.byType.map((t) => (
+        <div key={t.type}><i style={{ width: `${(t.count / most) * 100}%` }} aria-hidden /><span><b>{t.count}</b> {t.count === 1 ? one(t.type) : t.type}</span></div>
+      ))}
     </div>
   );
 }
 
 /** ManaBox-style decklist with download and copy buttons. `version` reloads it. */
-export function ExportBox({ projectId, version }: { projectId: number | string; version: unknown }) {
+export function ExportBox({ projectId, version, quiet }: { projectId: number | string; version: unknown; /** Another button leads the page. */ quiet?: boolean }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof api.exportDeck>> | null>(null);
   const [copied, setCopied] = useState(false);
-  const area = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -227,7 +244,7 @@ export function ExportBox({ projectId, version }: { projectId: number | string; 
 
   const copy = useCallback(async () => {
     if (!data) return;
-    if (await copyText(data.text, area.current)) {
+    if (await copyText(data.text)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }
@@ -235,19 +252,19 @@ export function ExportBox({ projectId, version }: { projectId: number | string; 
 
   if (!data) return null;
   return (
-    <div className="stack" style={{ gap: 10 }}>
-      <span className="muted small mid-line">
-        {data.count} card{data.count === 1 ? '' : 's'}
-      </span>
-      <div className="round-acts stacked">
-        <button className="btn primary" disabled={!data.text}
+    <div className="export-box">
+      <div className="lead-acts">
+        <button type="button" className={`btn ${quiet ? '' : 'primary'}`} disabled={!data.text}
           onClick={() => void shareFile(new File([data.text], data.fileName, { type: 'text/plain' }))}>
-          Export to ManaBox (.txt)
+          Export to ManaBox
         </button>
-        <button className="btn" onClick={copy} disabled={!data.text}>{copied ? '✓ Copied' : 'Copy'}</button>
+        <button type="button" className="btn" onClick={() => void copy()} disabled={!data.text}>{copied ? 'Copied' : 'Copy the list'}</button>
       </div>
-      <textarea ref={area} className="input export" readOnly value={data.text} rows={Math.min(14, Math.max(4, data.text.split('\n').length))}
-        placeholder="Nothing kept yet." onFocus={(e) => e.currentTarget.select()} />
+      <details className="tuck">
+        <summary>{data.count} card{data.count === 1 ? '' : 's'}</summary>
+        <textarea className="input export" readOnly value={data.text} rows={Math.min(16, Math.max(4, data.text.split('\n').length))}
+          aria-label="The decklist" placeholder="Nothing kept yet" onFocus={(e) => e.currentTarget.select()} />
+      </details>
     </div>
   );
 }

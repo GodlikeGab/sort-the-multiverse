@@ -8,13 +8,9 @@ import { initGlide } from './glide';
 import { initStale, loadRest } from './later';
 import { launch } from './launch';
 import { initPull } from './pull';
-import { play, unlockAudio } from './sound';
+import { justPlayed, play, unlockAudio } from './sound';
 import { initViewport } from './viewport';
-import './styles.css';
-import './polish.css';
-import './premium.css';
-import './finish.css';
-import './stage.css';
+import './ui.css';
 
 /** Starts an app: offline shell, screen-size fixes, automatic backups, the app's own start-up work, then the page. */
 export function boot(app: ReactElement, inits: (() => void)[] = []) {
@@ -25,6 +21,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   initStale();
   initViewport();
   launch();
+  initGrain();
   initFeel();
   initSnow();
   initEdgeBack();
@@ -47,11 +44,29 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
 }
 
 /**
+ * A fine grain for the light over a page (--grain in ui.css). Dark, soft light shows bands on an
+ * OLED screen; a little noise in it hides them. Drawn here once, so it weighs nothing to download.
+ */
+function initGrain() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  if (!g) return;
+  const px = g.createImageData(128, 128);
+  for (let i = 0; i < px.data.length; i += 4) {
+    px.data[i] = px.data[i + 1] = px.data[i + 2] = 255;
+    px.data[i + 3] = Math.random() * 9;
+  }
+  g.putImageData(px, 0, 0);
+  document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()}) 0 0 / 128px`);
+}
+
+/**
  * Premium layer (December 2026): how presses feel on a touch screen. The browser's own :active
  * state fires the instant a finger lands, also when that finger is starting a scroll, so cards
  * shrank and rippled under a scrolling thumb (owner: "janky with touch"). On touch, a press is now
  * shown only once the finger has rested on a control for a moment without moving (data-pressed,
- * styled in premium.css), and let go the instant the page scrolls; the ripple plays when a tap
+ * styled in ui.css), and let go the instant the page scrolls; the ripple plays when a tap
  * actually happens (finger lifted, no scroll) and is removed if the page moves. A mouse keeps the
  * browser's :active. Looping light effects pause while the page scrolls (html.scrolling).
  */
@@ -78,7 +93,7 @@ function initFeel() {
     unlockAudio();
     if (e.pointerType === 'mouse') return;
     release();
-    const el = (e.target as Element | null)?.closest?.(TOUCHABLE) as HTMLElement | null;
+    const el = (e.target as Element | null)?.closest?.(CONTROL) as HTMLElement | null;
     if (!el || (el as HTMLButtonElement).disabled) return;
     sx = e.clientX; sy = e.clientY; downAt = performance.now();
     pending = el;
@@ -111,14 +126,15 @@ function initFeel() {
   document.addEventListener('click', (e) => {
     const t = e.target as Element | null;
     if (!t || hapticSwitch?.contains(t)) return;
-    const el = t.closest?.(PRESSABLE) as HTMLElement | null;
-    if (!el) return;
+    const el = t.closest?.(CONTROL) as HTMLElement | null;
+    if (!el || el.closest('[data-quiet]')) return;
     ripple(el, e.clientX || sx, e.clientY || sy);
     tick();
     // Tapping the tab you're already on scrolls its page back to the top, as in native apps.
     const href = el.matches('.dock-row a') ? el.getAttribute('href') : null;
     if (href && href === location.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
-    play(el.matches('.chip, .seg button, .tab, .load-tabs button, .dock-row a, .round') ? 'toggle' : 'tap');
+    // A control that made its own sound just now (a set logged, a step ticked) is not answered twice.
+    if (!justPlayed()) play(el.matches('[aria-pressed], .tab, .dock-row a, .round') ? 'toggle' : 'tap');
   });
 }
 
@@ -127,22 +143,24 @@ function ripple(el: HTMLElement, x: number, y: number) {
   if (!el.isConnected) return;
   const r = el.getBoundingClientRect();
   if (!r.width) return;
+  // Light needs a surface to spread on: words and rows of a list only dim.
+  const own = getComputedStyle(el);
+  if (own.backgroundImage === 'none' && /^(transparent|rgba\(.*, 0\))$/.test(own.backgroundColor)) return;
   if (x < r.left || x > r.right || y < r.top || y > r.bottom) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
   const layer = document.createElement('span');
   layer.className = 'ripple-layer' + (el.classList.contains('primary') ? ' on-primary' : '');
   // Under the sheet this tap may be opening, over the one it is in.
-  layer.style.cssText = `z-index:${el.closest('.modal, .toast') ? 70 : 45};left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
+  layer.style.cssText = `z-index:${el.closest('.modal, .toast') ? 70 : 45};left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${own.borderRadius}`;
   const dot = document.createElement('i');
   const size = Math.max(r.width, r.height) * 2.2;
   dot.style.cssText = `left:${x - r.left - size / 2}px;top:${y - r.top - size / 2}px;width:${size}px;height:${size}px`;
   layer.appendChild(dot);
   document.body.appendChild(layer);
-  window.setTimeout(() => layer.remove(), 520);
+  window.setTimeout(() => layer.remove(), 600);
 }
 
-/** Everything that gives way under a finger (a wider set than what ripples and ticks). */
-const TOUCHABLE = '.seat-map button, .who-won > button, .dice, .wall-card, .card-note, .seat-chip, .news-set-row, .swap-grid > button, .remind-head, .remind-days button, .weight-card, .year-wall > button, .wall-lead, .soon-hero, button.cal-row, .price-card, .queue-strip button, .free-card, .round-act, .num-notes > *, .num-covers button, .hour-bars button, .fresh-row, .map-play, .trophy-wall > button, .trophy-next, .goal-wall > button, .shot, .your-player, .podium > button, .leader-row, .gc-leaders button, .binder-slot, .duel-card, .recent-row, .air-row, .quick-tile, .quick-hit, .story-card-btn, .rest-mid, .warm-up li button, .cook-timer, .score-tile, .game-tap, .type-ring, .find-row, .done-lifts > button, .phase-list > button, .news-games > button, .setup-plus, .story-card, .lead-story, .round-step, .under-pick > *, .fold > summary, .plan-row, .found, .rail-card, .month-chip, .sc-cell.has, .print-cell, .pick-tile, .btn, .run-btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .load-tabs button, a.panel, button.panel, .team-card, .project, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate, .log-row, .lift-row, .grocery-item, .weight-btn, .poster';
-const PRESSABLE = '.seat-map button, .who-won > button, .dice, .wall-card, .card-note, .seat-chip, .news-set-row, .swap-grid > button, .remind-head, .remind-days button, .weight-card, .soon-hero, button.cal-row, .price-card, .queue-strip button, .free-card, .round-act, .num-notes > *, .num-covers button, .hour-bars button, .year-bars button, .fresh-row, .map-play, .trophy-wall > button, .trophy-next, .goal-wall > button, .shot, .your-player, .podium > button, .leader-row, .gc-leaders button, .binder-slot, .duel-card, .recent-row, .air-row, .quick-tile, .quick-hit, .story-card-btn, .done-lifts > button, .phase-list > button, .news-games > button, .setup-plus, .story-card, .lead-story, .round-step, .under-pick > *, .fold > summary, .plan-go, .found, .rail-card, .month-chip, .sc-cell.has, .print-cell, .pick-tile, .wall-lead, .set-hero, .meal-slot.full, .plan-item-head, .btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .poster, .shelf-item.on, .log-row, .lift-row, .grocery-item';
+/** Everything that answers a finger. A part marked data-quiet does it by itself (the life counter). */
+const CONTROL = 'button, a[href], summary, label.check, [role="button"]';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
   if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }
@@ -195,9 +213,10 @@ function ScrollKeeper() {
 
 /**
  * Christmas snowfall (owner request, December 2026: "until early January"): from December 1 to
- * January 6, soft flakes fall behind the page (premium.css .snow), never over text or taps.
- * Outside those dates nothing is added. Transforms and opacity only, so the phone's compositor
- * does the work; phones set to reduce motion get none.
+ * January 6, soft flakes fall behind the page (.snow in ui.css), never over text or taps.
+ * Outside those dates nothing is added. One movement a flake, falling and swaying in one path of
+ * transforms: with two on the same element the page had to work out every frame itself. Phones set
+ * to reduce motion get none.
  */
 function initSnow(now = new Date()) {
   const m = now.getMonth();
@@ -211,17 +230,17 @@ function initSnow(now = new Date()) {
     const f = document.createElement('i');
     const size = 2 + Math.random() * 4;
     const dur = 11 + Math.random() * 13;
+    const drift = (Math.random() - 0.5) * 60, sway = 8 + Math.random() * 14, turns = 1.5 + Math.random(), turn = Math.random() * 6.3;
     f.style.cssText = [
       `left:${Math.random() * 100}%`,
       `width:${size}px`, `height:${size}px`,
       `opacity:${0.35 + Math.random() * 0.5}`,
-      `--dx:${(Math.random() - 0.5) * 60}px`,
-      `--sway:${8 + Math.random() * 14}px`,
-      `animation-duration:${dur}s, ${3 + Math.random() * 3}s`,
-      `animation-delay:${-Math.random() * dur}s, ${-Math.random() * 4}s`,
       size > 4.5 ? 'filter:blur(0.6px)' : '',
     ].join(';');
     snow.appendChild(f);
+    f.animate(Array.from({ length: 33 }, (_, k) => k / 32).map((p) => ({
+      transform: `translate3d(${(drift * p + sway * Math.sin(turn + p * turns * 6.283)).toFixed(1)}px,${(p * 92).toFixed(2)}vh,0)`,
+    })), { duration: dur * 1000, delay: -Math.random() * dur * 1000, iterations: Infinity });
   }
   document.body.appendChild(snow);
 }

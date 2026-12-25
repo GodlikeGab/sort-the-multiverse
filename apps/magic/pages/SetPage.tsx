@@ -10,11 +10,28 @@ import { ColorPicker } from '../components/Mana';
 import { MoveButtons } from '../components/Shared';
 import { localToday, oneSet, setCards, TYPE_LABEL, type MtgSet, type SetCards } from '../news';
 
-const longDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const longDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', ...(d.slice(0, 4) === localToday().slice(0, 4) ? {} : { year: 'numeric' }) });
 /** Shown at a time: a whole set is some 280 cards. */
 const STEP = 60;
 /** How long a newly revealed card is marked as new. */
 const fresh = (d: string | undefined) => !!d && daysTo(d) > -4;
+
+/** A set's name that needs two lines breaks after its colon ("Nauctis:" / "The Sunken Realm"). */
+const atColon = (name: string) => { const i = name.indexOf(': '); return i < 0 ? name : <>{name.slice(0, i + 1)} <span>{name.slice(i + 2)}</span></>; };
+
+/** A set at the top of a page: its sign, its name, and the days until it is out. */
+export function SetHero({ s }: { s: MtgSet }) {
+  const n = daysTo(s.date);
+  return (
+    <header className="set-hero">
+      {s.icon && <img src={s.icon} alt="" />}
+      <h1>{atColon(s.name)}</h1>
+      {n > 0 && <span className="set-wait"><b className="figure">{n}</b>day{n === 1 ? '' : 's'}</span>}
+      <p className="muted">{n > 0 ? longDay(s.date) : n === 0 ? 'Out today' : `Out since ${longDay(s.date)}`}</p>
+      <p className="small faint">{TYPE_LABEL[s.type] ?? s.type}</p>
+    </header>
+  );
+}
 
 /** Where this card stands in your projects, changed from here if it is in the current round. */
 function InProjects({ card, projects, onMoved }: { card: Card; projects: Project[]; onMoved: () => void }) {
@@ -31,7 +48,7 @@ function InProjects({ card, projects, onMoved }: { card: Card; projects: Project
     <div className="in-projects">
       {at.map(({ p, d, here }) => (
         <section key={p.id}>
-          <p className="mid-line small muted">In <strong>{p.name}</strong>: {!here ? 'cut in an earlier round' : d === 'keep' ? 'kept' : d === 'maybe' ? 'maybe' : d ? 'cut' : 'not decided yet'}</p>
+          <p className="mid-line small muted">{!here ? `Cut in an earlier round of ${p.name}` : d === 'keep' ? `Kept in ${p.name}` : d === 'maybe' ? `A maybe in ${p.name}` : d ? `Cut in ${p.name}` : `Not decided yet in ${p.name}`}</p>
           {here && <MoveButtons current={d ?? 'undecided'} onMove={(to) => { void api.swipe(p.id, card.id, to).then(() => { look(); onMoved(); }); }} />}
         </section>
       ))}
@@ -87,9 +104,9 @@ export default function SetPage() {
   const many = (got?.cards.length ?? 0) > 24;
   const news = got ? Object.values(got.since).filter(fresh).length : 0;
   const wall = (cards: Card[]) => (
-    <div className={`set-wall ${cards.length < 5 ? 'few' : ''}`}>
+    <div className="card-wall">
       {cards.map((c) => (
-        <button type="button" key={c.id} className="wall-card" aria-label={c.name} onClick={() => setOpen(c)}>
+        <button type="button" key={c.id} className="tile" aria-label={c.name} onClick={() => setOpen(c)}>
           {c.images.normal ? <img src={c.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}
           {fresh(got?.since[c.id]) && <span className="new-tag">New</span>}
         </button>
@@ -99,32 +116,27 @@ export default function SetPage() {
   return (
     <main className="page set-page">
       {back}
-      <header className="set-hero">
-        {s.icon && <img src={s.icon} alt="" />}
-        <h1>{s.name}</h1>
-        {days > 0 ? <span className="set-wait"><b>{days}</b>day{days === 1 ? '' : 's'}</span> : <span className="label">{days === 0 ? 'Out today' : 'Out now'}</span>}
-        <span className="small muted">{longDay(s.date)} · {TYPE_LABEL[s.type] ?? s.type}</span>
-      </header>
+      <SetHero s={s} />
       {days > 0 && <button type="button" className="btn wide-btn" onClick={() => void addToCalendar([{ uid: `mtg-${s.code}`, title: `${s.name} (Magic)`, at: s.date }], s.name)}>Add to calendar</button>}
 
-      {!got ? <div className="spinner" /> : !got.cards.length ? <p className="muted mid-line">No cards revealed yet.</p> : <>
+      {!got ? <div className="spinner" /> : !got.cards.length ? <p className="muted mid-line none">No cards revealed yet</p> : <>
         {(leader || many) && <div className="set-tools">
-          {leader && <div className="seg wide" role="group" aria-label="Which cards">
+          {leader && <div className="seg" role="group" aria-label="Which cards">
             <button type="button" className={mine ? '' : 'on'} aria-pressed={!mine} onClick={() => setMine(false)}>All {got.cards.length}</button>
             <button type="button" className={mine ? 'on' : ''} aria-pressed={mine} onClick={() => setMine(true)}>Fits {leader.name.split(/,| \/\/ /)[0]}</button>
           </div>}
           {many && <ColorPicker value={colors} onChange={setColors} />}
         </div>}
-        {news > 0 && !mine && !colors.length && <p className="mid-line"><span className="new-pill">{news} new since your last look</span></p>}
-        {!list.length && <p className="muted mid-line">None of its cards fit.</p>}
+        {news > 0 && !mine && !colors.length && <p className="mid-line small muted">{news} new since your last look</p>}
+        {!list.length && <p className="muted mid-line none">None of its cards fit</p>}
         {main.length > 0 && wall(main.slice(0, shown))}
-        {main.length > shown && <button type="button" className="btn wide-btn" onClick={() => setShown(shown + STEP)}>Show more ({(main.length - shown).toLocaleString()} left)</button>}
+        {main.length > shown && <button type="button" className="btn wide-btn" onClick={() => setShown(shown + STEP)}>Show more, {(main.length - shown).toLocaleString()} left</button>}
         {along.length > 0 && <>
           <h2 className="sec-head">Commander decks</h2>
           {wall(along)}
         </>}
       </>}
-      <a className="link-btn small set-more" href={s.url} target="_blank" rel="noreferrer">Open on Scryfall ↗</a>
+      <a className="btn ghost set-more" href={s.url} target="_blank" rel="noreferrer">Open on Scryfall</a>
       {open && <CardModal card={open} onClose={() => setOpen(null)} actions={<InProjects card={open} projects={projects} onMoved={() => {}} />} />}
     </main>
   );

@@ -146,37 +146,38 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
   // The card's own colours light the screen behind it; the edge you drag toward answers in its colour.
   const lit = (flipped ? top.backImages : null) ?? top.images;
   const glow = lit.large ?? lit.normal;
+  const face = { '--s': strength } as CSSProperties;
   return (
     <>
-    <span className="deck-aura" aria-hidden>{glow && <i key={glow} style={{ backgroundImage: `url("${glow}")` }} />}</span>
-    {allowed.map((d) => <span key={d} className={`deck-edge ${d}`} aria-hidden style={{ opacity: hint === d ? strength : 0 }} />)}
-    <div className="deck-stack">
-      {cards[1] && (
-        <div key={cards[1].id} className={`swipe-card under ${leaving ? 'rising' : ''}`}>
-          <CardImage card={cards[1]} size="large" />
+      <span className="deck-aura" data-hint={strength > 0.3 ? hint ?? undefined : undefined} aria-hidden>{glow && <i key={glow} style={{ backgroundImage: `url("${glow}")` }} />}</span>
+      {allowed.map((d) => <span key={d} className={`deck-edge ${d}`} aria-hidden style={{ opacity: hint === d ? strength : 0 }} />)}
+      <div className="deck-stack">
+        {cards[1] && (
+          <div key={cards[1].id} className={`swipe-card under ${leaving ? 'rising' : ''}`} style={leaving ? undefined : face}>
+            <CardImage card={cards[1]} size="large" />
+          </div>
+        )}
+        <div
+          key={top.id}
+          className={`swipe-card ${drag ? 'dragging' : ''}`}
+          style={style}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={cancel}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <CardImage card={top} back={flipped} size="large" />
+          {allowed.map((d) => (
+            <span key={d} className={`seal ${d} ${hint === d && strength === 1 ? 'set' : ''}`} style={hint === d ? { ...face, opacity: Math.min(1, strength * 1.7) } : { opacity: 0 }}>
+              <i aria-hidden />{DECISION_META[d].label}
+            </span>
+          ))}
+          {top.note && <span className="note-tag"><i className="ink" data-ico="note" /><span>{top.note}</span></span>}
+          {top.backImages && <span className="dfc-hint"><i className="ink" data-ico="refresh" aria-hidden />Tap to turn</span>}
+          {top.isNew && <span className={`new-tag ${top.unbanned ? 'unbanned' : ''}`}>{top.unbanned ? 'Unbanned' : 'New'}</span>}
         </div>
-      )}
-      <div
-        key={top.id}
-        className={`swipe-card ${drag ? 'dragging' : ''}`}
-        style={style}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={cancel}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <CardImage card={top} back={flipped} size="large" />
-        {allowed.map((d) => (
-          <span key={d} className={`stamp ${d}`} style={{ opacity: hint === d ? strength : 0 }}>
-            {DECISION_META[d].label}
-          </span>
-        ))}
-        {top.note && <span className="note-tag"><i className="ink" data-ico="note" /><span>{top.note}</span></span>}
-        {top.backImages && <span className="dfc-hint">↻ double-faced</span>}
-        {top.isNew && <span className={`new-tag ${top.unbanned ? 'unbanned' : ''}`}>{top.unbanned ? 'Unbanned' : 'New'}</span>}
       </div>
-    </div>
     </>
   );
 });

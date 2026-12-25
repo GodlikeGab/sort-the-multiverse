@@ -3,9 +3,10 @@ import { burst } from '../../../shared/burst';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { play } from '../../../shared/sound';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { api, DECISION_META, type Card, type Decision, type Project, type ProjectState } from '../api';
+import { api, DECISION_META, projectCardImage, type Card, type Decision, type Project, type ProjectState } from '../api';
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
+import { Light, Stack } from '../components/Deck';
 import { CardList, ExportBox, MoveButtons } from '../components/Shared';
 import { RoundStoryCard } from '../components/RoundStory';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
@@ -69,7 +70,18 @@ function etaText(times: number[], remaining: number, pid: string): string | null
   if (!median) return null;
   const min = (remaining * median) / 60000;
   if (min < 1) return 'under a minute';
-  return min < 90 ? `about ${Math.round(min)} min` : `about ${(min / 60).toFixed(1)} h`;
+  return min < 90 ? `about ${Math.round(min)} min` : `about ${Math.round(min / 60)} hours`;
+}
+
+/** Today's count in a ring that fills up to the daily goal. */
+function GoalRing({ today }: { today: ProjectState['today'] }) {
+  const c = 2 * Math.PI * 20;
+  return (
+    <span className={`goal-ring ${today.done ? 'done' : ''}`} role="img" aria-label={today.done ? `Daily goal met, ${today.n} today` : `${today.n} of ${today.goal} today`}>
+      <svg viewBox="0 0 44 44" aria-hidden><circle cx="22" cy="22" r="20" />{today.n > 0 && <circle cx="22" cy="22" r="20" className="f" strokeDasharray={`${Math.min(1, today.n / Math.max(1, today.goal)) * c} ${c}`} />}</svg>
+      <b>{today.n}</b>
+    </span>
+  );
 }
 
 const filterKey = (pid: string) => `stm.typeFilter.${pid}`;
@@ -159,7 +171,7 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
     // The card that reaches today's goal gets a moment of celebration.
     if (!from && project?.dailyGoal && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
       setCelebrate(true);
-      burst(['#39ff14', '#00e5ff', '#ffffff']);
+      burst(['#46f08d', '#22e3ff', '#ffffff']);
       play('success');
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
@@ -267,76 +279,58 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
   const eta = phase === 'swipe' ? etaText(times.current, batch ? batch.size - batch.done : words ? left : st.remaining, pid) : null;
   const typeDone = phase === 'swipe' && ready && !!(cat || words) && queue.length === 0;
 
-  const header = (
-    <div className="swipe-head">
-      <div className="top">
-        <Link to={`/magic/projects/${pid}`} className="back" aria-label="Project page">‹</Link>
-        <span className="name">{project.name}</span>
-        {batch
-          ? <span className="round-pill">Shuffle {batch.done}/{batch.size}</span>
-          : words && phase === 'swipe' ? <span className="round-pill words-pill">“{words.replace(/"/g, '')}” · {left.toLocaleString()}</span>
-          : <span className="round-pill">Round {st.round}</span>}
-        {project?.dailyGoal && <span className={`goal-pill ${st.today.done ? 'done' : ''}`} title="Daily goal">
-          {st.today.done ? '✓ Today' : `Today ${st.today.n}/${st.today.goal}`}
-        </span>}
-      </div>
-      <div className="progress" aria-hidden><span style={{ width: `${pct}%`, background: 'var(--accent)' }} /></div>
-      <div className="stats">
-        <span><strong>{st.reviewed.toLocaleString()}</strong> of {st.total.toLocaleString()} reviewed</span>
-        <span><strong>{st.remaining.toLocaleString()}</strong> left</span>
-        <span style={{ color: 'var(--keep)' }}><strong>{st.keep.toLocaleString()}</strong> kept</span>
-        {st.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{st.maybe} maybe</span>}
-        {eta && <span className="eta">{eta} left{batch ? ' in this batch' : words ? ' with these words' : ''} at your pace</span>}
-      </div>
+  const plain = words.replace(/"/g, '');
+  const kind = cat && phase === 'swipe' ? st.byType[cat] : null;
+  const title = phase === 'maybe' ? 'The maybes' : shuffle ? 'Daily shuffle' : words ? `“${plain}”` : project.name;
+  const under = phase === 'maybe' ? `${st.maybe.toLocaleString()} left, keep or cut each one`
+    : phase === 'batchDone' ? project.name
+    : [batch ? `${batch.done} of ${batch.size}` : kind ? `${kind.reviewed.toLocaleString()} of ${kind.total.toLocaleString()} decided` : `${(words ? left : st.remaining).toLocaleString()} left`, kind ? null : eta].filter(Boolean).join(', ');
+  const undoBar = (
+    <div className="undo-row">
+      <button type="button" className="undo-bar" onClick={undo} disabled={!canUndo} title="Undo (Z)"><i className="ink" data-ico="undo" aria-hidden />Undo</button>
+      {phase !== 'batchDone' && <button type="button" className="info-btn" onClick={() => queue[0] && setInfo(queue[0])} disabled={!queue.length} aria-label="Read the card" title="Read the card (I)">i</button>}
     </div>
+  );
+  const header = (
+    <header className="swipe-head">
+      <Link to={`/magic/projects/${pid}`} className="round" aria-label="Back to the project"><i className="back-arrow" aria-hidden /></Link>
+      <h1><span>{title}</span><small>{under}</small></h1>
+      {project.dailyGoal ? <GoalRing today={st.today} /> : <span className="goal-ring" />}
+      <div className="progress" aria-hidden><span style={{ width: `${kind ? (kind.reviewed / Math.max(1, kind.total)) * 100 : pct}%` }} /></div>
+    </header>
   );
 
   if (phase === 'summary') {
-    const endWide = (14 + (st.keep / Math.max(1, st.total)) * 86) / 2; // half the funnel's mouth, in %
+    const mouth = (14 + (st.keep / Math.max(1, st.total)) * 86) / 2; // half the funnel's end, in %
     return (
-      <main className="page" style={{ maxWidth: 760 }}>
-        {header}
-        <section className="round-end">
-          <span className="label">Round {st.round} finished</span>
-          <div className="round-funnel" role="img" aria-label={`${st.total} cards in, ${st.keep} kept`}>
-            <i style={{ clipPath: `polygon(0 0, 100% 0, ${50 + endWide}% 100%, ${50 - endWide}% 100%)` }} />
-            <strong>{st.total.toLocaleString()}</strong>
-            <span className="small">{st.cut.toLocaleString()} cut</span>
-          </div>
-          <div className="funnel-end"><strong>{st.keep.toLocaleString()}</strong><span>kept</span></div>
-          {error && <p className="error small">{error}</p>}
-          <button className="btn primary" disabled={st.keep === 0 || starting} onClick={nextRound}>Start round {st.round + 1}</button>
-          <div className="round-acts">
-            <Link className="btn" to={`/magic/projects/${pid}/rounds/${st.round}`}>All lists</Link>
-            {st.keep > 0 && <Link className="btn" to={`/magic/projects/${pid}/printings`}>Printings</Link>}
-          </div>
-          <button className="btn ghost sm" onClick={undo} disabled={!canUndo}>↶ Undo</button>
-          {st.keep === 0 && <p className="muted small">Nothing was kept. Move cards back from the cut list below, or undo.</p>}
-        </section>
-
-        <div style={{ marginTop: 14 }}><RoundStoryCard project={{ ...project, state: st }} /></div>
-
-        {st.keep > 0 && (
-          <div className="panel" style={{ marginTop: 14 }}>
-            <h2 style={{ marginBottom: 10 }}>Decklist</h2>
-            <ExportBox projectId={pid} version={`${st.keep}-${st.round}-${st.complete}`} />
-          </div>
-        )}
-
-        <div className="panel" style={{ marginTop: 14 }}>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <h2>Cut this round <span className="muted">({st.cut})</span></h2>
-            {st.cut > 0 && (
-              <button className="btn sm" onClick={() => setShowCuts((s) => !s)}>{showCuts ? 'Hide' : 'Review & rescue'}</button>
-            )}
-          </div>
-          {showCuts && (
-            <div style={{ marginTop: 14 }}>
-              <CardList projectId={pid} round={st.round} list="cut" version={listVersion}
-                action={(card, close) => <MoveButtons current="cut" onMove={(d) => move(card, d, close)} />} />
-            </div>
-          )}
+      <main className="page round-end">
+        <Light src={projectCardImage(project)} />
+        <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
+        <span className="lead-card"><Stack art={projectCardImage(project)} /></span>
+        <h1>Round {st.round} is done</h1>
+        <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
+          <strong>{st.total.toLocaleString()}</strong><span>cards</span>
+          <i style={{ clipPath: `polygon(0 0, 100% 0, ${50 + mouth}% 100%, ${50 - mouth}% 100%)` }}><em>{st.cut.toLocaleString()} cut</em></i>
+          <strong className="figure">{st.keep.toLocaleString()}</strong><span>kept</span>
         </div>
+        {error && <p className="error small mid-line">{error}</p>}
+        {st.keep === 0 && <p className="muted small mid-line">Nothing was kept. Bring cards back from the cut list, or undo.</p>}
+        <div className="lead-acts no-ico"><button type="button" className="btn primary" disabled={st.keep === 0 || starting} onClick={nextRound}>Start round {st.round + 1}</button></div>
+        <div className="quick-tiles acts">
+          <button type="button" className="quick-tile" onClick={undo} disabled={!canUndo}><i className="ink" data-ico="undo" aria-hidden />Undo</button>
+          <Link className="quick-tile" to={`/magic/projects/${pid}/rounds/${st.round}`}><i className="ink" data-ico="list" aria-hidden />The lists</Link>
+          {st.keep > 0 && <Link className="quick-tile" to={`/magic/projects/${pid}/printings`}><i className="ink" data-ico="image" aria-hidden />Printings</Link>}
+        </div>
+
+        <RoundStoryCard project={{ ...project, state: st }} />
+        {st.keep > 0 && <><h2 className="sec-head">The decklist</h2><ExportBox projectId={pid} version={`${st.keep}-${st.round}-${st.complete}`} quiet /></>}
+        {st.cut > 0 && <>
+          <h2 className="sec-head">What you cut</h2>
+          {showCuts ? (
+            <CardList projectId={pid} round={st.round} list="cut" version={listVersion}
+              action={(card, close) => <MoveButtons current="cut" onMove={(d) => move(card, d, close)} />} />
+          ) : <button type="button" className="btn wide-btn" onClick={() => setShowCuts(true)}>Look over the {st.cut.toLocaleString()} cut card{st.cut === 1 ? '' : 's'}</button>}
+        </>}
       </main>
     );
   }
@@ -346,23 +340,17 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
       <main className="swipe-page">
         {header}
         <div className="stage">
-          <div className="empty batch-done">
-            <h2>Batch done</h2>
-            {project?.dailyGoal && st.today.done && <div className="daily-today done" style={{ fontSize: '1.05rem' }}>✓ Daily goal done</div>}
-            <p>{batch ? `${batch.done} of ${batch.size}` : 'All'} cards in this batch are decided. {st.remaining.toLocaleString()} left in round {st.round}.</p>
-            <div className="stack" style={{ gap: 10, alignItems: 'center' }}>
-              <button className="btn primary" onClick={deal}>Deal another {Math.min(BATCH, st.remaining)}</button>
+          <div className="batch-done">
+            <span className={`big-tick ${st.today.done ? 'met' : ''}`}><i className="ink" data-ico="check" aria-hidden /></span>
+            <h2>{st.today.done && project.dailyGoal ? 'Today’s goal is met' : 'The batch is done'}</h2>
+            <p className="muted">{st.remaining.toLocaleString()} left in round {st.round}</p>
+            <div className="lead-acts no-ico">
+              <button type="button" className="btn primary" onClick={deal}>Deal another {Math.min(BATCH, st.remaining)}</button>
               <Link className="btn" to={`/magic/projects/${pid}/swipe`}>Continue in order</Link>
-              <Link className="btn ghost" to={`/magic/projects/${pid}`}>Project page</Link>
             </div>
           </div>
         </div>
-        <div className="undo-row">
-          <button className="undo-bar" onClick={undo} disabled={!canUndo} title="Undo (Z)">
-            <svg className="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
-            Undo
-          </button>
-        </div>
+        {undoBar}
       </main>
     );
   }
@@ -371,68 +359,54 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
     <main className="swipe-page">
       {header}
       {phase === 'swipe' && !shuffle && !words && types.length > 1 && (
-        <div className="type-row">
-        <div className="type-bar" role="tablist" aria-label="Filter by card type">
-          <button className={`type-chip ${!cat ? 'on' : ''}`} onClick={() => setCat(null)}>
-            All <span>{st.reviewed}/{st.total}</span>
-          </button>
-          {types.map((c) => (
-            <button key={c} className={`type-chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(cat === c ? null : c)}>
-              {c} <span>{st.byType[c].reviewed}/{st.byType[c].total}</span>
-            </button>
-          ))}
+        <div className="type-bar" role="group" aria-label="Only one card type">
+          <button type="button" className={`type-chip ${!cat ? 'on' : ''}`} aria-pressed={!cat} onClick={() => setCat(null)}>All</button>
+          {types.map((c) => {
+            const n = st.byType[c].total - st.byType[c].reviewed;
+            return <button key={c} type="button" className={`type-chip ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} aria-label={`${c}, ${n} left`} onClick={() => setCat(cat === c ? null : c)}>{c}<span>{n || <i className="ink" data-ico="check" aria-hidden />}</span></button>;
+          })}
         </div>
-        </div>
-      )}
-      {phase === 'maybe' && (
-        <div className="banner">Resolve your maybes: <strong>{st.maybe}</strong> left. Keep or cut each one.</div>
       )}
       <div className="stage">
         {queue.length ? (
           <SwipeDeck ref={deck} cards={queue} allowed={allowed} onDecide={decide} onInfo={setInfo} />
         ) : typeDone ? (
-          <div className="empty" style={{ border: 0 }}>
-            <h2>{words ? `All cards with “${words.replace(/"/g, '')}” reviewed` : `All ${cat} reviewed`}</h2>
-            <p>{st.remaining.toLocaleString()} {words ? 'other cards' : 'cards of other types'} are left this round.</p>
-            {words ? <Link className="btn primary" to={`/magic/projects/${pid}/swipe`} replace>Continue with the rest</Link>
-              : <button className="btn primary" onClick={() => setCat(null)}>Show all types</button>}
+          <div className="batch-done">
+            <span className="big-tick"><i className="ink" data-ico="check" aria-hidden /></span>
+            <h2>{words ? `Every card with “${plain}” is decided` : `${cat} are done`}</h2>
+            <p className="muted">{st.remaining.toLocaleString()} {words ? 'others' : 'of other types'} left this round</p>
+            <div className="lead-acts no-ico">
+              {words ? <Link className="btn primary" to={`/magic/projects/${pid}/swipe`} replace>Continue with the rest</Link>
+                : <button type="button" className="btn primary" onClick={() => setCat(null)}>Continue with the rest</button>}
+            </div>
           </div>
         ) : (
           <div className="spinner" />
         )}
       </div>
-      {error && <p className="error small" style={{ margin: '4px 0' }}>{error}</p>}
-      {/* Reminders of what each swipe direction means. They react to a mouse click
-          (for a computer) but not to touch, so a stray thumb cannot decide a card. */}
+      {error && <p className="error small mid-line">{error}</p>}
+      {/* Reminders of what each swipe direction means, with what each pile holds. They react to a
+          mouse click (for a computer) but not to touch, so a stray thumb cannot decide a card. */}
       <div className="legend">
         {(['cut', 'maybe', 'keep'] as Decision[]).filter((d) => allowed.includes(d)).map((d) => (
-          <button key={d} className={`dir ${d}`} tabIndex={-1} onClick={() => deck.current?.swipe(d)} disabled={!queue.length}>
-            <span className="arrow">{DECISION_META[d].arrow}</span>{DECISION_META[d].label}
+          <button key={d} type="button" className={`dir ${d}`} tabIndex={-1} onClick={() => deck.current?.swipe(d)} disabled={!queue.length}>
+            <i aria-hidden />{DECISION_META[d].label}<span>{st[d].toLocaleString()}</span>
           </button>
         ))}
       </div>
-      <div className="undo-row">
-        <button className="undo-bar" onClick={undo} disabled={!canUndo} title="Undo (Z)">
-          <svg className="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
-          Undo
-        </button>
-        <button className="info-btn" onClick={() => queue[0] && setInfo(queue[0])} disabled={!queue.length}
-          aria-label="Card details" title="Oracle text (I)">
-          <svg className="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="0.6" fill="currentColor" /><path d="M12 11v7" /></svg>
-        </button>
-      </div>
-      <div className="kbd-hint">
-        <span className="kbd">Enter</span>keep <span className="kbd">Space</span>cut
-        {phase === 'swipe' && <> <span className="kbd">↓</span>maybe</>}
-        {' '}<span className="kbd">Z</span>undo <span className="kbd">F</span>flip <span className="kbd">I</span>details
-      </div>
+      {undoBar}
+      <p className="kbd-hint">
+        <kbd>Enter</kbd>keep <kbd>Space</kbd>cut
+        {phase === 'swipe' && <> <kbd>↓</kbd>maybe</>}
+        {' '}<kbd>Z</kbd>undo <kbd>F</kbd>flip <kbd>I</kbd>read
+      </p>
       {info && <CardModal card={info} pid={pid} onClose={() => setInfo(null)} onNote={(note) => setQueue((q) => q.map((c) => (c.id === info.id ? { ...c, note: note || undefined } : c)))} />}
       {mile > 0 && !celebrate && <div className="mile" key={mile} role="status"><b>{mile}</b><span>today</span></div>}
       {celebrate && (
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>
-          <div className="celebrate-ring"><span>✓</span></div>
-          <strong>Daily goal done</strong>
-          <span className="muted">{st.today.goal} cards today. Keep going or call it a day.</span>
+          <svg viewBox="0 0 120 120" aria-hidden><circle cx="60" cy="60" r="56" /></svg>
+          <strong>{st.today.goal}</strong>
+          <span>Today’s goal is met</span>
         </div>
       )}
     </main>

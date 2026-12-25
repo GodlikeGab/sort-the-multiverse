@@ -4,18 +4,19 @@ import { CountPill } from '../../../shared/bits';
 import { usePull } from '../../../shared/pull';
 import { useBanned } from '../bans';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
-import { DailyStrip, SwipeButtons } from '../components/Shared';
+import { Light, Stack, useBehind } from '../components/Deck';
+import { Goal, SwipeButtons, Week } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { banList, nextSet, sets, type BanState, type MtgSet } from '../news';
 import { openGame, standings } from '../play/game';
-import { BackupLine, Totals } from './Home';
+import { BackupLine, underName } from './Home';
 
-const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const longDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
 /**
- * Home (owner request, December 2026: open on a useful page, not straight on a tab): the top
- * project's daily goal with its buttons, the other projects in one line each, the next set and
- * the latest Commander ban-list change. Nothing that could sway a decision (no price, no ranks).
+ * Home (owner request, December 2026: open on a useful page, not straight on a tab): the first
+ * project on the table, lit by its own card, with today's goal and its two buttons; the other
+ * projects, the next set, the week. Nothing that could sway a decision (no price, no ranks).
  */
 export default function Start() {
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -40,93 +41,82 @@ export default function Start() {
   }, []));
   const { held } = useBanned(bans);
   const [game] = useState(openGame);
-  const d = new Date();
+  const top = projects?.[0];
+  const behind = useBehind(top?.status === 'ready' ? top.id : null);
   if (!projects) return <main className="page"><div className="spinner" /></main>;
-  const [top, ...rest] = projects;
+  const rest = projects.slice(1);
   const s = top?.state;
-  const art = top && projectCardImage(top);
+  const art = top ? projectCardImage(top) : null;
   const change = bans?.changes[0];
   return (
     <main className="page home-page">
-      <header className="home-hello">
-        <span className="home-date">{d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
-        <h1>{d.getHours() < 12 ? 'Good morning' : d.getHours() < 18 ? 'Good afternoon' : 'Good evening'}</h1>
-      </header>
-
+      <Light src={art} />
       {game && (
-        <Link className="panel home-row game-on" to="/magic/play/game">
-          <span className="game-mark won"><i className="ink" data-ico="crown" /></span>
-          <span className="grow"><strong>A game is on</strong><span className="small muted">{standings(game).map((x, i) => `${game.seats[i].name} ${x.out ? 'out' : x.life}`).join(' · ')}</span></span>
+        <Link className="slip gold" to="/magic/play/game">
+          <i className="ink" data-ico="crown" aria-hidden />
+          <span><strong>A game is on</strong><span className="small muted">{standings(game).map((x, i) => `${game.seats[i].name} ${x.out ? 'out' : x.life}`).join(', ')}</span></span>
+          <i className="go" aria-hidden />
         </Link>
       )}
-
       {held?.slice(0, 3).map((h) => (
-        <Link key={`${h.project}-${h.cardId}`} className="panel home-row game-on" to="/magic/news">
-          <span className="game-mark lost"><i className="ink" data-ico="ban" /></span>
-          <span className="grow"><strong>{h.name} is banned</strong><span className="small muted">You keep it in {h.projectName}</span></span>
+        <Link key={`${h.project}-${h.cardId}`} className="slip bad" to="/magic/news">
+          <i className="ink" data-ico="ban" aria-hidden />
+          <span><strong>{h.name} is banned</strong><span className="small muted">You keep it in {h.projectName}</span></span>
+          <i className="go" aria-hidden />
         </Link>
       ))}
 
       {!top ? (
-        <Link className="panel home-hero" to="/magic/new">
-          <span className="label">No projects yet</span>
-          <strong className="home-hero-title">Start sorting a deck</strong>
-          <span className="btn primary">＋ New project</span>
-        </Link>
+        <section className="lead first">
+          <span className="lead-card"><Stack art={null} /></span>
+          <h1>Start sorting a deck</h1>
+          <p className="muted">Choose a commander, then go through every card it can play, one swipe at a time.</p>
+          <div className="lead-acts"><Link className="btn primary" to="/magic/new">New project</Link></div>
+        </section>
       ) : (
-        <article className="deck-hero">
-          {art && <div className="deck-light" aria-hidden style={{ backgroundImage: `url("${art}")` }} />}
-          {art && <Link to={`/magic/projects/${top.id}`} className="deck-card" aria-label={top.name}><i /><i /><img src={art} alt="" /></Link>}
-          <Link to={`/magic/projects/${top.id}`} className="home-hero-title">{top.name}</Link>
-          <span className="small muted">{formatName(top.format)}{top.commander && <> · {top.commander.name}</>}</span>
-          {top.status === 'loading' && <span className="small muted">Fetching cards from Scryfall… {top.load.fetched}/{top.load.total || '?'}</span>}
-          {s && <>
-            <div className={`goal-big goal-line ${s.today.done ? 'met' : ''}`} role="img" aria-label={`${s.today.n} of ${s.today.goal} decided today`}>
-              <span className="goal-count"><strong>{s.today.n}</strong> {s.today.done ? 'today · goal met' : `of ${s.today.goal} today`}</span>
-              <span className="goal-track"><i style={{ width: `${Math.min(100, (s.today.n / Math.max(1, s.today.goal)) * 100)}%` }} /></span>
-            </div>
-            <DailyStrip s={s} />
-            <div className="magic-hero-actions"><SwipeButtons projectId={top.id} s={s} /></div>
-            <span className="muted small">{s.reviewed.toLocaleString()} of {s.total.toLocaleString()} reviewed in round {s.round}</span>
-          </>}
-        </article>
+        <section className="lead">
+          <Link to={`/magic/projects/${top.id}`} className="lead-card" aria-label={top.name}><Stack art={art} behind={behind} /></Link>
+          <h1>{top.name}</h1>
+          <p className="muted">{underName(top)}</p>
+          {top.status === 'loading' && <p className="small muted">Fetching its cards, {top.load.fetched.toLocaleString()} of {top.load.total ? top.load.total.toLocaleString() : '…'}</p>}
+          {s && <><Goal s={s} /><SwipeButtons projectId={top.id} s={s} /></>}
+        </section>
       )}
 
       {rest.length > 0 && <>
-        <div className="row home-sec"><h2 className="sec-head">Other projects</h2><Link className="link-btn small" to="/magic/projects">All ›</Link></div>
-        <div className="home-rows">
+        <div className="row home-sec"><h2 className="sec-head">Other projects</h2><Link className="link-btn" to="/magic/projects">All projects</Link></div>
+        <div className="rows">
           {rest.slice(0, 4).map((p) => (
-            <Link key={p.id} className="panel home-row" to={`/magic/projects/${p.id}`}>
-              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" loading="lazy" /> : <span className="home-thumb" />}
-              <span className="grow"><strong>{p.name}</strong>
-                <span className="small muted">{p.state ? `Round ${p.state.round} · ${p.state.reviewed.toLocaleString()} of ${p.state.total.toLocaleString()} · ${p.state.keep.toLocaleString()} kept` : formatName(p.format)}</span></span>
+            <Link key={p.id} className="deck-row" to={`/magic/projects/${p.id}`}>
+              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" loading="lazy" /> : <span className="thumb-empty" />}
+              <span><strong>{p.name}</strong><span className="small muted">{p.state ? `Round ${p.state.round}, ${p.state.keep.toLocaleString()} of ${p.state.total.toLocaleString()} kept` : formatName(p.format)}</span></span>
+              <i className="go" aria-hidden />
             </Link>
           ))}
         </div>
       </>}
 
       {(set || change) && <>
-        <div className="row home-sec"><h2 className="sec-head">Magic news</h2><Link className="link-btn small" to="/magic/news">News ›</Link></div>
-        <div className="home-rows">
-          {set && (
-            <Link className="panel home-row" to={`/magic/sets/${set.code}`}>
-              {set.icon ? <img className="set-icon" src={set.icon} alt="" style={{ objectFit: 'contain', background: 'none' }} /> : <span className="home-thumb" />}
-              <span className="grow"><strong>{set.name}</strong><span className="small muted">Next set · {fmtDay(set.date)}{set.cards ? ` · ${set.cards} cards revealed` : ''}</span></span>
-              <CountPill date={set.date} />
-            </Link>
-          )}
-          {change && (
-            <Link className="panel home-row" to="/magic/news">
-              <span className="home-thumb ban-mark">⚖</span>
-              <span className="grow"><strong>Ban list · {fmtDay(change.date)}</strong>
-                <span className="small muted">{[change.unbanned.length ? `Unbanned: ${change.unbanned.join(', ')}` : '', change.banned.length ? `Banned: ${change.banned.join(', ')}` : ''].filter(Boolean).join(' · ')}</span></span>
-            </Link>
-          )}
-        </div>
+        <div className="row home-sec"><h2 className="sec-head">{set ? 'Next set' : 'Magic news'}</h2><Link className="link-btn" to="/magic/news">News</Link></div>
+        {set && (
+          <Link className="next-set" to={`/magic/sets/${set.code}`}>
+            {set.icon && <img src={set.icon} alt="" />}
+            <strong>{set.name}</strong>
+            <span className="muted">{longDay(set.date)}{set.cards ? `, ${set.cards} card${set.cards === 1 ? '' : 's'} revealed` : ''}</span>
+            <CountPill date={set.date} />
+          </Link>
+        )}
+        {change && (
+          <Link className="slip" to="/magic/news">
+            <i className="ink" data-ico="shield" aria-hidden />
+            <span><strong>The ban list changed</strong><span className="small muted">{[change.unbanned.length ? `Unbanned: ${change.unbanned.join(', ')}` : '', change.banned.length ? `Banned: ${change.banned.join(', ')}` : ''].filter(Boolean).join('. ')}</span></span>
+            <i className="go" aria-hidden />
+          </Link>
+        )}
       </>}
 
-      {projects.length > 0 && <div style={{ marginTop: 14 }}><BackupLine projects={projects} /></div>}
-      {projects.length > 0 && <Totals projects={projects} />}
+      {s && <><h2 className="sec-head">This week</h2><Week s={s} /></>}
+      {projects.length > 0 && <BackupLine projects={projects} />}
     </main>
   );
 }

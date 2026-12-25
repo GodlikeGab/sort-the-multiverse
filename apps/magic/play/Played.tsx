@@ -7,7 +7,7 @@ import { GAMES, HUES, OUT_SAYS, type Played } from './game';
 
 /** A finished game read back (December 2026): who won, everyone's life through the game, and a picture of it to share. */
 export const gameDay = (d: string, long = false) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
+  new Date(`${d}T12:00:00`).toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric' });
 export const gameTime = (m: number | null) => (m == null ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 export const wonBy = (g: Played) => (g.winner == null ? (g.won == null ? 'No winner' : 'You lost') : g.winner === 0 ? 'You won' : `${g.players[g.winner]?.name ?? 'Another player'} won`);
 
@@ -43,7 +43,7 @@ function LifeLines({ g, at, setAt }: { g: Played; at: number | null; setAt: (i: 
     <svg ref={box} className="life-lines" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Life totals through the game"
       onPointerDown={(e) => pick(e.clientX)} onPointerMove={(e) => pick(e.clientX)} onPointerLeave={() => setAt(null)}>
       {f.grid.map((n) => <g key={n}><line x1={30} x2={W - 12} y1={f.y(n)} y2={f.y(n)} className={`chart-grid ${n === 0 ? 'zero' : ''}`} /><text x={23} y={f.y(n) + 4} textAnchor="end" className="chart-axis">{n}</text></g>)}
-      <text x={30} y={H - 6} className="chart-axis">start</text>
+      <text x={30} y={H - 6} className="chart-axis">Start</text>
       <text x={W - 12} y={H - 6} textAnchor="end" className="chart-axis">{gameTime(g.minutes)}</text>
       {g.players.map((p, i) => <path key={i} d={f.path(i)} stroke={HUES[p.hue]} />)}
       {at != null && <line x1={f.x(g.line[at][0])} x2={f.x(g.line[at][0])} y1={10} y2={H - 24} className="chart-cross" />}
@@ -54,20 +54,20 @@ function LifeLines({ g, at, setAt }: { g: Played; at: number | null; setAt: (i: 
 
 function GamePoster({ g, onClose }: { g: Played; onClose: () => void }) {
   const draw = (p: Pen) => {
-    const hue = g.winner == null ? '#00b9d6' : HUES[g.players[g.winner].hue];
-    p.back(hue, 0.5);
-    p.text(gameDay(g.date, true).toUpperCase(), 128, { size: 34, weight: 700, color: INK.soft, spacing: 5 });
-    p.text('Commander night', 214, { size: 70, weight: 860 });
-    p.big(g.winner == null ? 'No winner' : g.players[g.winner].name, 450, 210, hue);
-    if (g.winner != null) p.text('TAKES THE GAME', 520, { size: 34, weight: 700, color: INK.dim, spacing: 9 });
-    let y = 600;
+    const hue = g.winner == null ? '#22e3ff' : HUES[g.players[g.winner].hue];
+    p.back(hue, 0.55);
+    p.text(gameDay(g.date, true), 132, { size: 34, color: INK.soft });
+    p.text('Commander night', 208, { size: 62, cut: 't' });
+    p.big(g.winner == null ? 'No winner' : g.players[g.winner].name, 440, 200, hue, 't');
+    if (g.winner != null) p.text('takes the game', 540, { size: 40, color: INK.soft });
+    let y = 624;
     if (g.line.length > 1) {
       const { c } = p;
       const f = frame(g.line, 920, 460, { l: 60, r: 14, t: 8, b: 8 });
       c.save(); c.translate(70, y);
-      for (const n of f.grid) { c.fillStyle = n === 0 ? '#39464a' : INK.line; c.fillRect(60, f.y(n) - 1, 846, 2); c.fillStyle = INK.dim; c.font = '600 26px -apple-system, Inter, system-ui, sans-serif'; c.textAlign = 'right'; c.fillText(String(n), 44, f.y(n) + 9); }
+      for (const n of f.grid) { c.fillStyle = n === 0 ? '#39464a' : INK.line; c.fillRect(60, f.y(n) - 1, 846, 2); p.text(String(n), f.y(n) + 9, { size: 26, x: 44, align: 'right', color: INK.dim }); }
       g.players.forEach((s, i) => {
-        c.strokeStyle = HUES[s.hue]; c.lineWidth = 7; c.lineJoin = 'round'; c.stroke(new Path2D(f.path(i)));
+        c.strokeStyle = HUES[s.hue]; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke(new Path2D(f.path(i)));
         c.fillStyle = HUES[s.hue]; c.beginPath(); c.arc(f.x(f.end), f.y(g.line[g.line.length - 1][i + 1]), 11, 0, 7); c.fill();
       });
       c.restore();
@@ -76,11 +76,11 @@ function GamePoster({ g, onClose }: { g: Played; onClose: () => void }) {
     const row = Math.min(76, (1470 - y) / g.players.length);
     g.players.forEach((s, i) => {
       const at = y + 40 + i * row;
-      p.c.fillStyle = HUES[s.hue]; p.c.beginPath(); p.c.arc(110, at - 13, 14, 0, 7); p.c.fill();
-      p.text(s.name, at, { size: 42, weight: i === g.winner ? 850 : 640, x: 150, max: 480, align: 'left', color: i === g.winner ? INK.text : INK.soft });
-      p.text(s.out ? OUT_SAYS[s.out] : s.life == null ? '' : `${s.life} life`, at, { size: 38, weight: 700, x: p.W - 96, max: 340, align: 'right', color: i === g.winner ? INK.text : INK.dim });
+      p.c.fillStyle = HUES[s.hue]; p.c.beginPath(); p.c.arc(110, at - 13, 13, 0, 7); p.c.fill();
+      p.text(s.name, at, { size: 42, weight: i === g.winner ? 700 : 480, x: 150, max: 480, align: 'left', color: i === g.winner ? INK.text : INK.soft });
+      p.text(s.out ? OUT_SAYS[s.out] : s.life == null ? '' : `${s.life} life`, at, { size: 36, x: p.W - 96, max: 340, align: 'right', color: i === g.winner ? INK.text : INK.dim });
     });
-    p.text([g.deck?.name, gameTime(g.minutes)].filter(Boolean).join(' · '), 1552, { size: 34, weight: 600, color: INK.dim });
+    p.text([g.deck?.name, gameTime(g.minutes)].filter(Boolean).join(', '), 1552, { size: 34, color: INK.dim });
   };
   return <Poster title="Your game" file={`commander-${g.date}`} label={`${wonBy(g)}, ${gameDay(g.date, true)}`} draw={draw} onClose={onClose} />;
 }
@@ -96,9 +96,9 @@ function Body({ g, onPoster }: { g: Played; onPoster: () => void }) {
   return (
     <div className="played" style={{ '--c': g.winner == null ? 'var(--glow)' : HUES[g.players[g.winner]?.hue ?? 0] } as CSSProperties}>
       <header>
-        <span className="label">{gameDay(g.date, true)}</span>
         <h2>{wonBy(g)}</h2>
-        <span className="muted small">{[g.deck?.name, gameTime(g.minutes)].filter(Boolean).join(' · ')}</span>
+        <p className="muted">{gameDay(g.date, true)}</p>
+        <p className="small faint">{[g.deck?.name, gameTime(g.minutes)].filter(Boolean).join(', ')}</p>
       </header>
       {g.line.length > 1 && <LifeLines g={g} at={at} setAt={setAt} />}
       {g.players.length > 0 && <ul className="played-list">
@@ -106,8 +106,8 @@ function Body({ g, onPoster }: { g: Played; onPoster: () => void }) {
           const p = g.players[i];
           return (
             <li key={i} className={i === g.winner ? 'won' : ''} style={{ '--c': HUES[p.hue] } as CSSProperties}>
-              <i aria-hidden /><strong>{p.name}</strong>
-              <span>{at != null ? `${g.line[at][i + 1]} life` : i === g.winner ? (p.life != null ? `Won at ${p.life}` : 'Won') : p.out ? OUT_SAYS[p.out] : p.life != null ? `${p.life} life` : ''}</span>
+              <i aria-hidden /><strong>{p.name}</strong>{i === g.winner && <b className="ink" data-ico="crown" aria-hidden />}
+              <span>{at != null ? `${g.line[at][i + 1]} life` : i === g.winner ? (p.life != null ? `Won with ${p.life} life` : 'Won') : p.out ? OUT_SAYS[p.out] : p.life != null ? `${p.life} life` : ''}</span>
             </li>
           );
         })}

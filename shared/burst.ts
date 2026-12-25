@@ -3,7 +3,7 @@
  * the screen that fade within a second and a half, drawn on one canvas above everything and
  * removed afterwards. It never catches a tap, and does nothing when motion is reduced.
  */
-export function burst(colors: string[] = ['#00e5ff', '#39ff7a', '#ffe14a', '#ffffff']) {
+export function burst(colors: string[] = ['#22e3ff', '#46f08d', '#ffcf4a', '#ffffff']) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.burst')) return;
   const cv = document.createElement('canvas');
   const c = cv.getContext('2d');

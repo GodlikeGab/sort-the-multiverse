@@ -262,6 +262,9 @@ function treatmentLabels(c: any): string[] {
   return [...new Set(l)];
 }
 
+/** Labels in one line: a capital on the first only, and no label broken over two lines. */
+export const labelLine = (labels: string[]) => labels.map((l, i) => (i && !/^[A-Z]{2}/.test(l) ? l[0].toLowerCase() + l.slice(1) : l).replace(/ /g, '\u00a0')).join(', ');
+
 /** Every paper printing of a card (all arts, variants and treatments), newest first. */
 export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
   const p = new URLSearchParams({

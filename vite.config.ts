@@ -64,11 +64,11 @@ function appIdentity(): Plugin {
         res.end(f[1]);
       });
     },
-    // Last, when every script and style has its final name: the service worker saves them all.
+    // Last, when every script, style and font has its final name: the service worker saves them all.
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const shell = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f)).map((f) => `./${f}`);
+        const shell = Object.keys(bundle).filter((f) => /\.(js|css|woff2)$/.test(f)).map((f) => `./${f}`);
         for (const [fileName, source] of files(shell)) this.emitFile({ type: 'asset', fileName, source });
       },
     },

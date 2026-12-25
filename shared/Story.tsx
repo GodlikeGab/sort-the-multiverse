@@ -36,7 +36,7 @@ export function Story({ pages, label, onClose }: { pages: Page[]; label: string;
   if (!p) return null;
   const inside = (e: { target: EventTarget }) => !!(e.target as Element).closest('button, a, input, canvas');
   return createPortal(
-    <div ref={box} className={`story ${held ? 'held' : ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={{ '--glow': p.glow ?? '#00e5ff' } as CSSProperties}
+    <div ref={box} className={`story ${held ? 'held' : ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={{ '--glow': p.glow ?? '#22e3ff' } as CSSProperties}
       onPointerDown={(e) => { if (inside(e)) return; down.current = { x: e.clientX, y: e.clientY, t: performance.now() }; setHeld(true); }}
       onPointerCancel={() => { down.current = null; setHeld(false); }}
       onPointerUp={(e) => {
@@ -58,12 +58,12 @@ export function Story({ pages, label, onClose }: { pages: Page[]; label: string;
           </i>
         ))}
       </div>
-      <button type="button" className="round story-x" aria-label="Close" onClick={onClose}>✕</button>
+      <button type="button" className="round story-x" aria-label="Close" onClick={onClose}><i className="ink" data-ico="cross" aria-hidden /></button>
       <div className="story-body" key={p.key} aria-live="polite">{p.body}</div>
       <div className="story-nav">
-        <button type="button" aria-label="Back" disabled={at === 0} onClick={() => go(-1)}>‹</button>
-        <span>{at + 1} / {n}</span>
-        <button type="button" aria-label="Next" disabled={at === n - 1} onClick={() => go(1)}>›</button>
+        <button type="button" aria-label="Back" disabled={at === 0} onClick={() => go(-1)}><i className="go back" aria-hidden /></button>
+        <span>{at + 1} of {n}</span>
+        <button type="button" aria-label="Next" disabled={at === n - 1} onClick={() => go(1)}><i className="go" aria-hidden /></button>
       </div>
     </div>,
     document.body,

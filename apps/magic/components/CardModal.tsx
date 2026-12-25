@@ -15,28 +15,24 @@ export function CardImage({ card, back, size = 'normal', fly }: { card: Card; ba
     return (
       <div className="card-img fallback-card">
         <strong>{card.name}</strong>
-        <span className="muted small">{card.typeLine}</span>
-        <span className="small" style={{ whiteSpace: 'pre-wrap' }}>{card.oracleText}</span>
+        <span>{card.typeLine}</span>
+        <p>{card.oracleText}</p>
       </div>
     );
   }
   return <img className="card-img" src={src} alt={card.name} draggable={false} data-fly={fly && !back ? '' : undefined} />;
 }
 
+/** One face written out the way a card is: name and cost, type, rules, and the corner figures. */
 function Face({ f }: { f: CardFace }) {
-  const pt =
-    f.power != null && f.toughness != null ? `${f.power}/${f.toughness}`
-    : f.loyalty != null ? `Loyalty ${f.loyalty}` : null;
+  const pt = f.power != null && f.toughness != null ? `${f.power}/${f.toughness}` : f.loyalty != null ? `Loyalty ${f.loyalty}` : null;
   return (
-    <div className="face stack" style={{ gap: 6 }}>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h2>{f.name}</h2>
-        <ManaCost cost={f.manaCost} />
-      </div>
-      <div className="muted small">{f.typeLine}</div>
-      {f.oracleText && <div style={{ whiteSpace: 'pre-wrap' }}><OracleText text={f.oracleText} /></div>}
-      {pt && <div className="small" style={{ fontWeight: 650 }}>{pt}</div>}
-    </div>
+    <article className="oracle">
+      <header><h2>{f.name}</h2><ManaCost cost={f.manaCost} /></header>
+      <p className="type-line">{f.typeLine}</p>
+      {f.oracleText && <div className="rules">{f.oracleText.split('\n').map((t, i) => <p key={i}><OracleText text={t} /></p>)}</div>}
+      {pt && <b className="pt">{pt}</b>}
+    </article>
   );
 }
 
@@ -51,8 +47,8 @@ function Rulings({ card }: { card: Card }) {
       <div className="fold-body">
         {rows === 'wait' || rows === null ? <span className="spinner" />
           : rows === 'failed' ? <Trouble onRetry={read}>The rulings aren’t loading right now.</Trouble>
-          : !rows.length ? <p className="muted mid-line">No rulings for this card.</p>
-          : rows.map((r, i) => <p key={i}><span className="rule"><OracleText text={r.text} /></span><span className="small muted">{new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</span></p>)}
+          : !rows.length ? <p className="muted mid-line none">This card has no rulings</p>
+          : rows.map((r, i) => <p key={i}><OracleText text={r.text} /><small>{new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</small></p>)}
       </div>
     </details>
   );
@@ -90,7 +86,7 @@ export function CardNote({ pid, card, onChanged }: { pid: number | string; card:
   };
   return note
     ? <button type="button" className="card-note" onClick={() => void write()} aria-label={`Your note: ${note}. Change it`}><i className="ink" data-ico="note" /><span>{note}</span></button>
-    : <button type="button" className="btn wide-btn" onClick={() => void write()}>Add a note</button>;
+    : <button type="button" className="btn" onClick={() => void write()}><i className="ink" data-ico="note" aria-hidden />Add a note</button>;
 }
 
 /** Oracle text for a card. Price and popularity are left out on purpose. */
@@ -101,29 +97,36 @@ export function CardDetails({ card }: { card: Card }) {
       {faces.map((f, i) => <Face key={i} f={f} />)}
       <CardWords card={card} />
       <Rulings key={card.id} card={card} />
-      {card.scryfallUri && (
-        <a className="small" href={card.scryfallUri} target="_blank" rel="noreferrer">View on Scryfall ↗</a>
-      )}
     </>
+  );
+}
+
+/** Your note on the card, and the card's page on Scryfall. */
+export function CardFoot({ card, pid, onNote }: { card: Card; pid?: number | string; onNote?: (note: string) => void }) {
+  if (pid == null && !card.scryfallUri) return null;
+  return (
+    <div className="card-foot no-ico">
+      {pid != null && <CardNote key={card.id} pid={pid} card={card} onChanged={onNote} />}
+      {card.scryfallUri && <a className="btn" href={card.scryfallUri} target="_blank" rel="noreferrer"><i className="ink" data-ico="link" aria-hidden />Scryfall</a>}
+    </div>
   );
 }
 
 /** A card, large: hold it to tip it. With `pid`, your note on it in that project. */
 export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void }) {
   const [back, setBack] = useState(false);
+  const light = image ?? card.images.normal;
   return (
     <Modal onClose={onClose}>
-      <div className="stack sheet-hero card-hero" style={{ gap: 10 }}>
-        {card.images.normal && <span className="sheet-light" style={{ backgroundImage: `url("${card.images.normal}")` }} aria-hidden />}
-        <Tilt foil={foil}>{image && !back ? <img className="card-img" src={image} alt={card.name} data-fly draggable={false} /> : <CardImage card={card} back={back} size="large" fly />}</Tilt>
-        {card.backImages && (
-          <button className="btn sm" onClick={() => setBack((b) => !b)}>↻ Show {back ? 'front' : 'back'}</button>
-        )}
-      </div>
-      <div className="details">
-        <CardDetails card={card} />
-        {pid != null && <CardNote key={card.id} pid={pid} card={card} onChanged={onNote} />}
+      <div className="card-sheet">
+        <div className="sheet-hero card-hero">
+          {light && <span className="sheet-light" style={{ backgroundImage: `url("${light}")` }} aria-hidden />}
+          <Tilt foil={foil}>{image && !back ? <img className="card-img" src={image} alt={card.name} data-fly draggable={false} /> : <CardImage card={card} back={back} size="large" fly />}</Tilt>
+          {card.backImages && <button type="button" className="btn sm no-ico" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
+        </div>
         {actions}
+        <CardDetails card={card} />
+        <CardFoot card={card} pid={pid} onNote={onNote} />
       </div>
     </Modal>
   );
@@ -131,12 +134,8 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: 
 
 export function CardTile({ card, onClick, badge }: { card: Card; onClick: () => void; badge?: ReactNode }) {
   return (
-    <button className="tile" onClick={onClick} title={card.name}>
-      {card.images.normal ? (
-        <img src={card.images.normal} alt={card.name} loading="lazy" />
-      ) : (
-        <div className="fallback">{card.name}</div>
-      )}
+    <button type="button" className="tile" onClick={onClick} aria-label={card.name}>
+      {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{card.name}</span>}
       {badge && <span className="badge">{badge}</span>}
     </button>
   );

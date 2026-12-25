@@ -71,15 +71,15 @@ export function LineChart({ points, raw, format, invert = false, plain = false, 
     <div className="chart">
       <div className="chart-head" aria-live="polite">
         <strong>{format(shown.y)}</strong>
-        <span className="muted small">{h || lastAt === 0 ? date(shown.x) : 'latest'}{h?.label ? ` · ${h.label}` : ''}</span>
+        <span className="muted small">{h || lastAt === 0 ? date(shown.x) : 'latest'}{h?.label ? `, ${h.label}` : ''}</span>
         {!h && !plain && pct != null && pct !== 0 && <span className={`delta ${better ? 'up' : 'down'}`}>{pct > 0 ? '+' : '−'}{Math.abs(pct)} %</span>}
       </div>
       <svg ref={box} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}
         onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)} onPointerLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#00e5ff" stopOpacity="0.28" />
-            <stop offset="1" stopColor="#00e5ff" stopOpacity="0" />
+            <stop offset="0" stopColor="#22e3ff" stopOpacity="0.24" />
+            <stop offset="1" stopColor="#22e3ff" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t, i) => (

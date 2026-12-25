@@ -52,10 +52,10 @@ export interface NewProject {
 
 export { api } from './store';
 
-export const DECISION_META: Record<Decision, { label: string; arrow: string; color: string }> = {
-  keep: { label: 'Keep', arrow: '→', color: 'var(--keep)' },
-  cut: { label: 'Cut', arrow: '←', color: 'var(--cut)' },
-  maybe: { label: 'Maybe', arrow: '↑', color: 'var(--maybe)' },
+export const DECISION_META: Record<Decision, { label: string; color: string }> = {
+  keep: { label: 'Keep', color: 'var(--keep)' },
+  cut: { label: 'Cut', color: 'var(--cut)' },
+  maybe: { label: 'Maybe', color: 'var(--maybe)' },
 };
 
 export const FORMATS = [

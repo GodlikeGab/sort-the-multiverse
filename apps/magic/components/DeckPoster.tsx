@@ -15,7 +15,7 @@ async function draw(p: Pen, project: Project, deck: Deck) {
   const cards = deck.cards.filter((x) => x.id !== deck.commanderId);
   const src = (x: Card) => deck.picks[x.id]?.image ?? x.images.normal;
   const lead = await loadPic(projectCardImage(project)?.replace('/large/', '/normal/'));
-  p.back(lead ?? 'rgba(0,211,236,.5)', lead ? 0.7 : 0.5);
+  p.back(lead ?? '#22e3ff', lead ? 0.75 : 0.5);
   const top = lead ? 356 : 60;
   if (lead) {
     const h = 316, w = h * RATIO;
@@ -23,8 +23,8 @@ async function draw(p: Pen, project: Project, deck: Deck) {
     p.pic(lead, (W - w) / 2, 44, w, h, 13);
     c.restore();
   }
-  p.text(project.name, top + 66, { size: 58, weight: 850, spacing: -1.5 });
-  p.text(`${cards.length} cards kept`, top + 112, { size: 30, weight: 620, color: INK.soft });
+  p.text(project.name, top + 68, { size: 62, cut: 't' });
+  p.text(`${cards.length} cards kept`, top + 114, { size: 28, cut: 'b', color: INK.dim });
 
   // The smallest number of columns that fits them all: the cards as large as they can be.
   const y0 = top + 146, x0 = 44, gap = 9, wide = W - x0 * 2, high = H - y0 - 40;
@@ -43,7 +43,7 @@ async function draw(p: Pen, project: Project, deck: Deck) {
       const im = pics[i];
       if (im) return p.pic(im, x1, y, w, h, w * 0.05);
       c.fillStyle = '#12181a'; c.beginPath(); c.roundRect(x1, y, w, h, w * 0.05); c.fill();
-      p.text(x.name, y + h / 2, { size: w * 0.13, weight: 700, x: x1 + w / 2, max: w - 8, color: INK.soft });
+      p.text(x.name, y + h / 2, { size: w * 0.13, cut: 'b', x: x1 + w / 2, max: w - 8, color: INK.soft });
     });
     return;
   }
@@ -55,7 +55,7 @@ async function draw(p: Pen, project: Project, deck: Deck) {
   const n = lines.length > 60 ? 3 : 2, each = Math.ceil(lines.length / n), step = Math.min(46, high / each), colW = wide / n;
   lines.forEach((l, i) => {
     const k = Math.floor(i / each);
-    p.text(l.t, y0 + 24 + (i % each) * step, { size: step * 0.62, weight: l.head ? 820 : 560, x: x0 + colW * k + 6, max: colW - 24, align: 'left', color: l.head ? INK.cyan : INK.soft });
+    p.text(l.t, y0 + 24 + (i % each) * step, { size: step * 0.62, cut: 'b', weight: l.head ? 700 : 450, x: x0 + colW * k + 6, max: colW - 24, align: 'left', color: l.head ? INK.text : INK.dim });
   });
 }
 

@@ -68,26 +68,27 @@ export function FaceOff({ projectId, onChanged, onClose }: { projectId: number; 
           </div>}
           {!cards ? <div className="spinner" /> : pair ? <>
             <p className="duel-ask"><strong>Which one stays?</strong><span className="small muted">{at + 1} of {pairs.length}</span></p>
+            <div className="progress" aria-hidden><span style={{ width: `${(at / pairs.length) * 100}%` }} /></div>
             <div className={`duel-pair ${won ? 'done' : ''}`} key={at}>
               {pair.map((c, i) => (
                 <div key={c.id} className={won ? (won === c.id ? 'stays' : 'goes') : ''}>
                   <button type="button" className="duel-card" aria-label={`Keep ${c.name}, cut ${pair[1 - i].name}`} onClick={() => void choose(c, pair[1 - i])}>
-                    {c.images.large ?? c.images.normal ? <img src={(c.images.large ?? c.images.normal)!} alt="" /> : <span>{c.name}</span>}
+                    {c.images.large ?? c.images.normal ? <img src={(c.images.large ?? c.images.normal)!} alt="" /> : <span className="plain-card">{c.name}</span>}
                   </button>
-                  <button type="button" className="link-btn small" onClick={() => setLook(c)}>Read</button>
+                  <button type="button" className="link-btn small" aria-label={`Read ${c.name}`} onClick={() => setLook(c)}>Read it</button>
                 </div>
               ))}
               <b aria-hidden>vs</b>
             </div>
             {error && <p className="error small mid-line">That wasn’t saved. Try again.</p>}
             <div className="row pair">
-              <button type="button" className="btn" disabled={!past.length || !!won} onClick={() => void back()}>↶ Undo</button>
+              <button type="button" className="btn" disabled={!past.length || !!won} onClick={() => void back()}>Undo</button>
               <button type="button" className="btn" disabled={!!won} onClick={() => { play('toggle'); next(null); }}>Keep both</button>
             </div>
           </> : <>
-            <div className="duel-end"><strong>{pairs.length ? cuts : 0}</strong><span>{pairs.length ? `cut in ${pairs.length} face-off${pairs.length === 1 ? '' : 's'}` : 'pairs: it takes two kept cards of one type'}</span></div>
+            <div className="duel-end"><strong className="figure">{pairs.length ? cuts : 0}</strong><p className="muted">{pairs.length ? `cut in ${pairs.length} face-off${pairs.length === 1 ? '' : 's'}` : 'pairs. It takes two kept cards of one type.'}</p></div>
             {pairs.length > 0 && <div className="row pair">
-              <button type="button" className="btn" onClick={() => void back()}>↶ Undo</button>
+              <button type="button" className="btn" onClick={() => void back()}>Undo</button>
               <button type="button" className="btn primary" onClick={() => deal(type)}>New pairs</button>
             </div>}
           </>}

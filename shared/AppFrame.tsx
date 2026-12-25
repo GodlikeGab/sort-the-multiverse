@@ -51,7 +51,7 @@ function useBackupWatch(atHome: boolean) {
  * they can be"): a slim header, the app's name between two equal round buttons (`corner`, Data by
  * default, and the guide), and a dock at the bottom of the screen, under the thumb: the same
  * number of tabs on each side of a raised Home button (the app's logo). A page's back link sits in
- * the header's left slot (stage.css). Pages with their own bottom bar hide the dock.
+ * the header's left slot (ui.css). Pages with their own bottom bar hide the dock.
  */
 export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], quick, fresh, children }: {
   logo: LogoId; tabs: [string, string][]; home: string; help: string; corner?: [string, string]; quick?: Quick; fresh?: Fresh; children: ReactNode;
@@ -112,7 +112,7 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
       <nav className="dock" aria-label={THIS_APP.name}>
         <div className="dock-row" style={{ gridTemplateColumns: `repeat(${half}, minmax(0, 1fr)) 64px repeat(${tabs.length - half}, minmax(0, 1fr))` }}>
           {tabs.slice(0, half).map(tab)}
-          <NavLink to={home} end className="dock-home" draggable={false} aria-label={quick && pathname === home ? 'Find anything' : 'Home'} onPointerDown={press} onPointerUp={lift} onPointerLeave={lift} onPointerCancel={lift} onContextMenu={(e) => quick && e.preventDefault()} onClick={tapHome}><SectionLogo id={logo} size={34} />{quick && <span className="dock-find" aria-hidden><span className="ink" data-ico="search" /></span>}</NavLink>
+          <NavLink to={home} end className="dock-home" draggable={false} aria-label={quick && pathname === home ? 'Find anything' : 'Home'} onPointerDown={press} onPointerUp={lift} onPointerLeave={lift} onPointerCancel={lift} onContextMenu={(e) => quick && e.preventDefault()} onClick={tapHome}><SectionLogo id={logo} size={36} />{quick && <span className="dock-find" aria-hidden><span className="ink" data-ico="search" /></span>}</NavLink>
           {tabs.slice(half).map(tab)}
         </div>
       </nav>

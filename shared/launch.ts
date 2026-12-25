@@ -15,21 +15,27 @@ export function launch() {
   el.querySelector('img')!.src = __APP_LOGO__;
   document.body.appendChild(el);
   const [glow, logo] = [el.children[0], el.children[1]] as HTMLElement[];
-  const drop = Math.max(0, window.innerHeight / 2 - 62);
-  const ms = 900;
+  // It lights up, then goes where the dock's own logo stands by then (its middle, in this screen's size).
+  const [IN, OUT] = [430, 470];
   logo.animate([
-    { transform: 'scale(0.7)', opacity: 0 },
-    { transform: 'scale(1.06)', opacity: 1, offset: 0.3, easing: 'ease-out' },
-    { transform: 'scale(1)', opacity: 1, offset: 0.5, easing: 'cubic-bezier(0.6, 0, 0.2, 1)' },
-    { transform: `translateY(${drop}px) scale(0.36)`, opacity: 1, offset: 0.92 },
-    { transform: `translateY(${drop}px) scale(0.36)`, opacity: 0 },
-  ], { duration: ms, fill: 'both' });
-  glow.animate([
-    { transform: 'scale(0.3)', opacity: 0 },
-    { transform: 'scale(1)', opacity: 0.9, offset: 0.35 },
-    { transform: 'scale(2.6)', opacity: 0, offset: 0.8 },
-    { transform: 'scale(2.6)', opacity: 0 },
-  ], { duration: ms, fill: 'both' });
-  el.animate([{ backgroundColor: '#000' }, { backgroundColor: '#000', offset: 0.45 }, { backgroundColor: 'rgba(0,0,0,0)', offset: 0.85 }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: ms, fill: 'both' });
-  window.setTimeout(() => el.remove(), ms + 40); // removed even if the animation never ran
+    { transform: 'scale(0.82)', opacity: 0 },
+    { transform: 'scale(1)', opacity: 1, offset: 0.7, easing: 'ease-out' },
+    { transform: 'scale(1)', opacity: 1 },
+  ], { duration: IN, fill: 'both' });
+  glow.animate([{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 0.8 }], { duration: IN, fill: 'both', easing: 'ease-out' });
+  window.setTimeout(() => {
+    const to = document.querySelector('.dock-home svg, .dock-home img')?.getBoundingClientRect();
+    const at = logo.getBoundingClientRect();
+    const end = to?.width
+      ? `translate(${to.left + to.width / 2 - at.left - at.width / 2}px, ${to.top + to.height / 2 - at.top - at.height / 2}px) scale(${to.width / at.width})`
+      : 'scale(1.1)';
+    logo.animate([
+      { transform: 'scale(1)', opacity: 1, easing: 'cubic-bezier(0.5, 0, 0.1, 1)' },
+      { transform: end, opacity: to?.width ? 1 : 0, offset: 0.88 },
+      { transform: end, opacity: 0 },
+    ], { duration: OUT, fill: 'both' });
+    glow.animate([{ transform: 'scale(1)', opacity: 0.8 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: OUT * 0.8, fill: 'both', easing: 'ease-out' });
+    el.animate([{ backgroundColor: '#000' }, { backgroundColor: 'rgba(0,0,0,0)', offset: 0.7 }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: OUT, fill: 'both' });
+  }, IN);
+  window.setTimeout(() => el.remove(), IN + OUT + 40); // removed even if the animation never ran
 }

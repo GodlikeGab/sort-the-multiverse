@@ -39,27 +39,27 @@ export function FindCard({ projectId, start = '', onChanged, onClose }: { projec
       <Modal onClose={onClose} narrow>
         <div className="find-card">
           <h2>Find a card</h2>
-          <div className="seg wide" role="group" aria-label="Look in">
+          <div className="seg" role="group" aria-label="Look in">
             <button type="button" className={by === 'name' ? 'on' : ''} aria-pressed={by === 'name'} onClick={() => { setR(null); setBy('name'); }}>Name</button>
             <button type="button" className={by === 'text' ? 'on' : ''} aria-pressed={by === 'text'} onClick={() => { setR(null); setBy('text'); }}>Words on it</button>
           </div>
-          <input className="input" type="search" value={q} autoFocus={!start} placeholder={by === 'name' ? 'Card name' : 'landfall, “draw a card”, elf…'} aria-label={by === 'name' ? 'Card name' : 'Words on the card'} onChange={(e) => setQ(e.target.value)} />
+          <label className="quick-find"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} autoFocus={!start} placeholder={by === 'name' ? 'Card name' : 'landfall, “draw a card”, elf…'} aria-label={by === 'name' ? 'Card name' : 'Words on the card'} autoCorrect="off" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} /></label>
           {by === 'text' && typed && !!r?.total && (
             <div className="find-sum">
-              <span><b>{r.total.toLocaleString()}</b> card{r.total === 1 ? '' : 's'} this round{r.open ? `, ${r.open.toLocaleString()} still to decide` : ''}</span>
-              {!!r.open && <button type="button" className="btn primary wide-btn" onClick={() => nav(`/magic/projects/${projectId}/swipe?words=${encodeURIComponent(q.trim())}`)}>Swipe these {r.open.toLocaleString()}</button>}
+              <p><b>{r.total.toLocaleString()}</b> <span className="muted">card{r.total === 1 ? '' : 's'} this round{r.open ? `, ${r.open.toLocaleString()} to decide` : ''}</span></p>
+              {!!r.open && <button type="button" className="btn primary no-ico" onClick={() => nav(`/magic/projects/${projectId}/swipe?words=${encodeURIComponent(q.trim())}`)}>Swipe these {r.open.toLocaleString()}</button>}
             </div>
           )}
           <div className="find-list">
             {r?.found.map(({ card, d, round, here }) => (
               <button key={card.id} type="button" className="find-row" onClick={() => setOpen(card)}>
-                {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="find-blank" />}
+                {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="card-back" />}
                 <span><strong>{card.name}</strong><span className="small muted">{card.typeLine}</span></span>
-                <em className={d ?? 'open'}>{!here ? `Cut in round ${round}` : d ? DECISION_META[d].label : 'Not yet'}</em>
+                <em className={`verdict ${d ?? ''}`}>{!here ? `Cut in round ${round}` : d ? DECISION_META[d].label : 'To decide'}</em>
               </button>
             ))}
-            {r && typed && !r.found.length && <p className="muted mid-line">{by === 'name' ? 'No card by that name in this project.' : 'No card with those words this round.'}</p>}
-            {r && r.total > r.found.length && <p className="small muted mid-line">{(r.total - r.found.length).toLocaleString()} more{by === 'name' ? ': keep typing.' : '.'}</p>}
+            {r && typed && !r.found.length && <p className="muted mid-line none">{by === 'name' ? 'No card by that name in this project' : 'No card with those words this round'}</p>}
+            {r && r.total > r.found.length && <p className="small muted mid-line">{(r.total - r.found.length).toLocaleString()} more{by === 'name' ? ', keep typing to narrow it down' : ''}</p>}
           </div>
         </div>
       </Modal>

@@ -28,13 +28,13 @@ export function Binder({ projectId, onChanged, onClose }: { projectId: number; o
             <button type="button" className={`chip ${!type ? 'on' : ''}`} onClick={() => setType(null)}>All</button>
             {types.map((t) => <button key={t} type="button" className={`chip ${type === t ? 'on' : ''}`} onClick={() => setType(type === t ? null : t)}>{t}</button>)}
           </div>}
-          {!cards ? <div className="spinner" /> : !cards.length ? <p className="muted mid-line">No cards kept yet.</p> : (
+          {!cards ? <div className="spinner" /> : !cards.length ? <p className="muted mid-line none">Nothing kept yet</p> : (
             <Flick label="Page" deal={type}>
               {pages.map((p, i) => (
                 <div key={i} className="binder-page">
                   {Array.from({ length: POCKETS }, (_, k) => p[k] ? (
                     <button key={k} type="button" className="binder-slot" aria-label={p[k].name} onClick={() => setOpen(p[k])}>
-                      {p[k].images.normal ? <img src={p[k].images.normal!} alt="" loading="lazy" /> : <span>{p[k].name}</span>}
+                      {p[k].images.normal ? <img src={p[k].images.normal!} alt="" loading="lazy" /> : <span className="plain-card">{p[k].name}</span>}
                     </button>
                   ) : <span key={k} className="binder-slot gap" aria-hidden />)}
                 </div>

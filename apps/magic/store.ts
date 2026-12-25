@@ -367,8 +367,15 @@ async function addFound(id: number | string, found: Card[], bansKey: string | nu
   }));
   const before = mem.items.length;
   const tx = db.transaction(['cards', 'rc'], 'readwrite');
-  // Cards already in the pool are refreshed as well: previews get their final text and better images later.
-  for (const c of found) if (inPool(c.id) || fresh.includes(c)) void tx.objectStore('cards').put(c);
+  // A card already here keeps the picture you know: a special reprint must not take its place. Brought
+  // up to date are the same printing, and a preview a check added lately (its final text and a better
+  // picture come later).
+  const store = tx.objectStore('cards');
+  const printing = (c: Card) => c.scryfallUri?.split('?')[0];
+  const preview = (cid: string) => Date.now() - Date.parse((mem.byId.get(cid) ?? first.byId.get(cid))?.newAt ?? '1970-01-01') < 120 * 86400_000;
+  const wanted = found.filter((c) => inPool(c.id) || fresh.includes(c));
+  const had = await Promise.all(wanted.map((c) => store.get(c.id) as Promise<Card | undefined>));
+  wanted.forEach((c, i) => { const h = had[i]; if (!h?.images.normal || printing(h) === printing(c) || preview(c.id)) void store.put(c); });
   for (const r of recs) void tx.objectStore('rc').put(r);
   await tx.done;
   for (const r of recs) {

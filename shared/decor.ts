@@ -1,11 +1,13 @@
 /**
- * Icons on section headings, buttons and empty screens (owner request, December 2026), in the same
- * line style as the tab icons (icons.tsx). Shared by every app, without touching their pages: this
- * reads an element's words ("Workouts", "Start", "None yet.") and sets data-ico (and data-empty for
- * empty lines); premium.css draws the icon from it as a mask, in the element's own colour. Only an
- * attribute is added, never a node, so React's own elements are left as they are. Words it does not
- * know leave the element as it was. To give a new heading or button an icon, add its words below.
+ * Icons on a few buttons and on empty screens (owner request, December 2026; since the redesign no
+ * longer on headings), in the same line style as the tab icons (icons.tsx). Shared by every app,
+ * without touching their pages: this reads an element's words ("Start", "None yet.") and sets
+ * data-ico (and data-empty for empty lines); ui.css draws the icon from it as a mask, in the
+ * element's own colour. Only an attribute is added, never a node, so React's own elements are left
+ * as they are. Inline icons are written as <span className="ink" data-ico="…" />, names in PATHS.
  */
+import { APP_ID } from './app';
+
 const D = (s: string) => s;
 const PATHS: Record<string, string> = {
   dumbbell: D('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
@@ -34,12 +36,16 @@ const PATHS: Record<string, string> = {
   check: D('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   flag: D('<path d="M5.5 20.5V4.5M5.5 5h11l-2 4 2 4h-11"/>'),
   plus: D('<path d="M12 5v14M5 12h14"/>'),
+  camera: D('<path d="M4 8.8A1.6 1.6 0 0 1 5.6 7.2h2.1l1.3-2.1h6l1.3 2.1h2.1A1.6 1.6 0 0 1 20 8.8v8.6a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.4z"/><circle cx="12" cy="13" r="3.4"/>'),
+  cross: D('<path d="M6 6l12 12M18 6L6 18"/>'),
   book: D('<path d="M4.5 5.5c2.5-1 5-1 7.5.5v13c-2.5-1.5-5-1.5-7.5-.5zM19.5 5.5c-2.5-1-5-1-7.5.5v13c2.5-1.5 5-1.5 7.5-.5z"/>'),
   search: D('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
   refresh: D('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>'),
   download: D('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>'),
   upload: D('<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>'),
   link: D('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/>'),
+  up: D('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  down: D('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   trash: D('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v6M14 10.5v6"/>'),
   pencil: D('<path d="M4.5 19.5l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3l-10 10z"/><path d="M13.5 7l3 3"/>'),
   undo: D('<path d="M9 8.5H15a4.5 4.5 0 0 1 0 9H9M9 8.5l3.5-3.5M9 8.5l3.5 3.5"/>'),
@@ -76,147 +82,26 @@ const PATHS: Record<string, string> = {
   eye: D('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
 };
 
-/** Section headings: first match wins (words are lower-case, without leading symbols). */
-const HEADINGS: [RegExp, string][] = [
-  [/^achievements/, 'trophy'],
-  [/^try your deck/, 'table'],
-  [/^finished by year|^still to come/, 'calendar'],
-  [/^what you come back to/, 'heart'],
-  [/^where they stand/, 'library'],
-  [/^most played/, 'clock'],
-  [/^body weight|^weigh/, 'scale'],
-  [/^how you train/, 'clock'],
-  [/^muscles/, 'dumbbell'],
-  [/^reminders/, 'bell'],
-  [/^(your )?(route|path)\b/, 'route'],
-  [/^(on sale|sales?\b|free (now|to keep))/, 'tag'],
-  [/^(play next|up next|next to play)/, 'play'],
-  [/^(shot map|shots\b|every shot)/, 'target'],
-  [/^(every )?drives?\b/, 'route'],
-  [/^chance of winning/, 'chart'],
-  [/^box score/, 'table'],
-  [/^(forwards|defence|goalies|offence|special teams)$/, 'user'],
-  [/^(playoff|title chances|the race|road to)/, 'trophy'],
-  [/^(roster|players|out\b|injur|injured)/, 'user'],
-  [/^(games? played|table games|your games|last games?$)/, 'swords'],
-  [/^(revealed|first look|gallery)/, 'image'],
-  [/^(the words|keywords)/, 'book'],
-  [/^(other )?workouts?\b|^lifting/, 'dumbbell'],
-  [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
-  [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)|^(in )?(january|february|march|april|may|june|july|august|september|october|november|december)\b|^not dated|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/, 'calendar'],
-  [/^goals?\b/, 'target'],
-  [/^your players/, 'user'],
-  [/^career/, 'trophy'],
-  [/^(from the game|screenshots|pictures)/, 'eye'],
-  [/^more (from|by)/, 'library'],
-  [/^(his|her|their|last) (last )?\d* ?games/, 'history'],
-  [/^on your (tv|channels)/, 'tv'],
-  [/^(this season|season)/, 'chart'],
-  [/^just decided|^last decisions/, 'history'],
-  [/^streaks?|^in a row|^most hyped/, 'flame'],
-  [/^(around the league|scores|how it went|by period)/, 'shield'],
-  [/^(scoring|key plays|latest plays)/, 'flag'],
-  [/^(the numbers|who led|best so far)/, 'chart'],
-  [/^by card type/, 'cards'],
-  [/^(yesterday|earlier$|(mon|tue|wed|thu|fri|sat|sun),)/, 'calendar'],
-  [/^all time|^records?|^best|^track record/, 'trophy'],
-  [/^steps|^routine|^checklist/, 'list'],
-  [/^ingredients/, 'basket'],
-  [/^ideas|^suggest/, 'bulb'],
-  [/^earlier|^history|^past|^recent|^latest$/, 'history'],
-  [/^grocery|^shopping|^to buy/, 'cart'],
-  [/^favou?rites?/, 'heart'],
-  [/^press|^in the news|^(magic |latest |game |team )?news|^headlines/, 'news'],
-  [/^from the developers|^official/, 'megaphone'],
-  [/^your teams|^teams?\b|^standings|conference$|division$|^(nhl|nfl|nba)\b|^overall/, 'shield'],
-  [/^safe/, 'shieldcheck'],
-  [/^a game, this season|, last \d+ games$/, 'chart'],
-  [/^your parlay|^parlay|^bets?\b|^slip/, 'ticket'],
-  [/^player|^leaders/, 'user'],
-  [/^upcoming sets|^sets\b|^decks?\b|^kept|^cards?\b|^(other )?projects/, 'cards'],
-  [/^just released|^new\b/, 'sparkle'],
-  [/^commander bans|^bans?\b|^banned/, 'ban'],
-  [/^from your backlog|^backlog|^library|^playing|^wishlist|^on steam/, 'library'],
-  [/^meals?\b|^this week'?s meals|^our meals/, 'bowl'],
-  [/^progress|^stats|^charts?\b/, 'chart'],
-  [/^today\b|^morning/, 'sun'],
-  [/^settings|^options|^your tv/, 'gear'],
-  [/^search\b/, 'search'],
-];
-
-/** Buttons: the whole label, first match wins. Labels that start with a symbol (+ ↻ ✕ ‹ ›) already have one. */
+/**
+ * Buttons: an icon only where the sign says it faster than the word (play, share, a calendar, a
+ * die…). The whole label, first match wins; anything else is words alone.
+ */
 const BUTTONS: [RegExp, string][] = [
-  [/^what.s new|^discover/, 'sparkle'],
-  [/^(start a game|back to the game)/, 'crown'],
-  [/^(drop this game|cut it from)/, 'trash'],
-  [/^see the \d* ?cards?/, 'image'],
-  [/^add a note/, 'note'],
-  [/^card words/, 'book'],
-  [/^last decisions/, 'history'],
-  [/^this round.s lists/, 'list'],
-  [/^change printing/, 'cards'],
-  [/^put into your hand/, 'hand'],
-  [/^put on the bottom/, 'download'],
-  [/^cast it/, 'sparkle'],
-  [/^onto the battlefield/, 'table'],
-  [/^(un)?tap$/, 'refresh'],
-  [/^(in numbers|your games in numbers)/, 'chart'],
-  [/^(play next|play it$)/, 'play'],
-  [/^look again/, 'refresh'],
-  [/^steam\b/, 'link'],
-  [/^add all \d+ releases/, 'calendar'],
-  [/^(swap exercise|machine taken|something else)/, 'swap'],
-  [/^(remind me|reminders|set reminders)/, 'bell'],
-  [/^(log weight|weigh in|save weight)/, 'scale'],
-  [/^(playtest|play test|play a hand|play it out)/, 'table'],
-  [/^(life counter|new game|play a game)/, 'crown'],
-  [/^(poster|make a poster|deck poster)/, 'image'],
+  [/^(start|resume|continue|keep going|play next|play it$|play the|watch|swipe\b)/, 'play'],
   [/^(share|send the)\b/, 'upload'],
-  [/^(compare)\b/, 'versus'],
-  [/^(roll|flip)\b/, 'dice'],
-  [/^(read|open the post)/, 'book'],
-  [/^(roster|players)\b/, 'user'],
-  [/^(first look|see the cards|gallery)/, 'image'],
-  [/^stretch|^start stretching/, 'stretch'],
-  [/^(set a|change) goal/, 'target'],
-  [/^add (to|it to|these games to|all \d+ to) calendar/, 'calendar'],
-  [/^follow player/, 'heart'],
-  [/^face-?off/, 'versus'],
-  [/^binder/, 'binder'],
-  [/^rulings/, 'book'],
-  [/^(watch|play the|your year|see the)/, 'play'],
-  [/^surprise|^spin|^another one/, 'dice'],
-  [/^\d+ min$/, 'clock'],
-  [/^warm-up/, 'flame'],
-  [/^(test hand|draw|new hand)/, 'hand'],
-  [/^share|^save picture/, 'upload'],
-  [/^save (a |the )?backup|^save .*\bfile\b/, 'download'],
-  [/^start\b|^resume|^continue|^keep going|^swipe/, 'play'],
-  [/^finish/, 'flag'],
-  [/^(done|save|use \d|pick|picked|confirm|ok)\b/, 'check'],
-  [/^recipe/, 'book'],
-  [/^(find|search)\b/, 'search'],
-  [/^refresh|^check (for|now)|^get the newest/, 'refresh'],
-  [/^(export|download)\b/, 'download'],
-  [/^(import|restore|load)\b/, 'upload'],
-  [/^connect|^link\b|^sign in/, 'link'],
-  [/^(delete|remove|clear)\b/, 'trash'],
-  [/^secondary$/, 'swap'],
-  [/^(edit|change|rename)\b/, 'pencil'],
+  [/^(add (to|it to|these games to|all \d+ to) calendar|add all \d+ releases)/, 'calendar'],
+  [/^(surprise|spin|another one|roll|flip)\b/, 'dice'],
+  [/^(shuffle|deal|daily shuffle)\b/, 'shuffle'],
   [/^undo\b/, 'undo'],
-  [/^(swap|shuffle|deal|daily shuffle)\b/, 'shuffle'],
-  [/^track\b/, 'flag'],
-  [/^back up|^backup/, 'cloud'],
-  [/^(add|new|create|build)\b/, 'plus'],
-  [/^(library|backlog)\b/, 'library'],
-  [/^(next|open|go|view|see|show|other)\b/, 'arrow'],
-  [/^(pick printings|printings)/, 'cards'],
+  [/^(refresh|look again)/, 'refresh'],
+  [/^(swap exercise|machine taken|something else)/, 'swap'],
 ];
 
 /** "Nothing yet" lines, and which icon fits what is missing. */
 const EMPTY = /^(nothing|none yet|no (?!change)[a-z]|not yet|shows up after|follow a game|add a game to|your .* will show)/;
 const EMPTY_ICON: [RegExp, string][] = [
-  [/workout|lift|exercise/, 'dumbbell'], [/\brun|walk|outing/, 'shoe'], [/game|library|backlog|wishlist/, 'library'],
+  [/\bfound\b|\bmatch/, 'search'],
+  [/workout|lift|exercise/, 'dumbbell'], [/\brun|walk|outing/, 'shoe'], [/game|library|backlog|wishlist/, APP_ID === 'sports' ? 'calendar' : 'library'],
   [/project|card|deck/, 'cards'], [/news|headline|stor/, 'news'], [/upcoming|schedule|event/, 'calendar'],
   [/team/, 'shield'], [/meal|recipe|idea/, 'bowl'], [/grocer/, 'cart'], [/favou?rite/, 'heart'], [/bet|parlay|leg/, 'ticket'],
 ];
@@ -232,18 +117,12 @@ function set(el: Element, attr: string, value: string | undefined) {
 }
 
 function decorate() {
-  document.querySelectorAll('.sec-head, .news-head, .coming-up h2').forEach((el) => {
-    const t = words(el);
-    if (seen.get(el) === t) return;
-    seen.set(el, t);
-    set(el, 'data-ico', pick(HEADINGS, plain(t)));
-  });
   document.querySelectorAll('.btn').forEach((el) => {
     const t = words(el);
     if (seen.get(el) === t) return;
     seen.set(el, t);
-    // Labels that start with a symbol or emoji, carry a picture, or are long keep their look.
-    const own = !/^[A-Za-z]/.test(t) || t.length > 30 || el.querySelector('svg, img') !== null || el.classList.contains('close') || el.closest('.no-ico') !== null;
+    // Quiet buttons, long labels and those with a picture or a sign of their own stay as they are.
+    const own = !/^[A-Za-z]/.test(t) || t.length > 30 || el.querySelector('svg, img, .ink') !== null || el.matches('.close, .ghost') || el.closest('.no-ico') !== null;
     set(el, 'data-ico', own ? undefined : pick(BUTTONS, plain(t)));
   });
   document.querySelectorAll('.empty h2, .empty p, p.muted, span.muted, div.muted, p.faint, div.faint, p.small').forEach((el) => {
@@ -278,7 +157,9 @@ export function initDecor() {
   const svg = (body: string) =>
     `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>${body.replace(/"/g, "'")}</svg>`)}")`;
   const style = document.createElement('style');
-  style.textContent = Object.entries(PATHS).map(([k, b]) => `[data-ico="${k}"]{--ico:${svg(b)}}`).join('\n');
+  // Three that ui.css itself needs: the date field's calendar, a search field's cross and the tick in a checkbox.
+  const root = `:root{--i-calendar:${svg(PATHS.calendar)};--i-cross:${svg(PATHS.cross)};--i-tick:${svg(PATHS.check.replace('/>', ' stroke-width="3"/>').replaceAll('"', "'"))}}\n`;
+  style.textContent = root + Object.entries(PATHS).map(([k, b]) => `[data-ico="${k}"]{--ico:${svg(b)}}`).join('\n');
   document.head.appendChild(style);
   let queued = false;
   const run = () => { queued = false; decorate(); };

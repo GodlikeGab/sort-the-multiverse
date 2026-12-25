@@ -12,14 +12,14 @@ export function HelpCommon() {
         <li><strong>Gestures.</strong> In the home-screen app, swipe from the left edge of the screen to go back. Pull a sheet down to close it. Pull a page of news, scores or prices down to refresh it. Tap the tab you’re on to jump back to the top.</li>
         <li><strong>Undo.</strong> Deleting something shows a line above the bar at the bottom with <em>Undo</em> for a few seconds.</li>
         <li><strong>Separate apps.</strong> Sort the Multiverse, Games, Sports and Health each have their own data and their own backups.</li>
-        <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> → App version shows which version you have and has <em>Get the newest version</em> (your data is not touched).</li>
+        <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> shows which version you have, and <em>Get the newest version</em> there fetches it (your data is not touched).</li>
         <li><strong>Internet</strong> is needed for fresh data (cards, news, scores, game search, exercise pictures), not to open the app or to log anything.</li>
       </ul>
 
       <h2>Your data and backups</h2>
       <ul>
         <li><strong>Saved on the phone instantly.</strong> Everything is written the moment you make it.</li>
-        <li><strong>Automatic snapshots.</strong> About 20 seconds after you stop (and when you leave the app) a snapshot is kept on the phone: the latest state and one per day for five days. Deleting or restoring sets the previous state aside first. <em>Data → Snapshots on this phone</em> restores any of them.</li>
+        <li><strong>Automatic snapshots.</strong> About 20 seconds after you stop (and when you leave the app) a snapshot is kept on the phone: the latest state and one per day for five days. Deleting or restoring sets the previous state aside first. <em>Snapshots on this phone</em>, on the Data page, restores any of them.</li>
         <li><strong>Copy outside the phone.</strong> Connect GitHub once on the <Link to="/data">Data</Link> page of each app and its snapshots are also uploaded to a secret gist in your own account (one backup file per app). A lost or wiped phone can then be restored completely.</li>
         <li><strong>Safety rules.</strong> An empty app never uploads. A backup from another device, or one that holds far more than this phone suddenly does, is never overwritten without asking.</li>
         <li><strong>A red dot</strong> on the Data button means the backup needs you: a choice to make, or a new token. Being offline is not a problem; the upload waits for a connection.</li>

@@ -1,11 +1,11 @@
 /**
  * Line icons (premium refresh, December 2026: "simple yet visually appealing icons").
- * One family: 24 px grid, 1.9 px round strokes, currentColor. Shared by every app's tabs;
+ * One family: 24 px grid, 1.75 px round strokes, currentColor. Shared by every app's tabs;
  * TAB_ICONS picks one by tab label, so apps need no change to get theirs.
  */
 import type { ReactElement } from 'react';
 
-const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
 const ICONS: Record<string, ReactElement> = {
   data: <><path d="M7.5 18.5a4 4 0 0 1-.6-7.95 5.3 5.3 0 0 1 10.3-1.1 4.6 4.6 0 0 1-.4 9.05z" /><path d="M12 16.5v-5M9.8 13.4L12 11.2l2.2 2.2" /></>,

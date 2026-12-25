@@ -17,13 +17,12 @@ export function Recent({ projectId, onChanged, onClose }: { projectId: number; o
       <Modal onClose={onClose} narrow>
         <div className="find-card">
           <h2>Last decisions</h2>
-          {!rows ? <div className="spinner" /> : !rows.length ? <p className="muted mid-line">Nothing decided this round yet.</p> : (
+          {!rows ? <div className="spinner" /> : !rows.length ? <p className="muted mid-line none">Nothing decided this round yet</p> : (
             <div className="recent-grid">
               {rows.map(({ card, d }) => (
-                <button key={card.id} type="button" className="recent-row" onClick={() => setOpen(card)}>
-                  {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="find-blank" />}
-                  <em className={d}>{DECISION_META[d].label}</em>
-                  <span>{card.name}</span>
+                <button key={card.id} type="button" className="recent-row" aria-label={`${card.name}, ${DECISION_META[d].label}`} onClick={() => setOpen(card)}>
+                  {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{card.name}</span>}
+                  <em className={`verdict ${d}`}>{DECISION_META[d].label}</em>
                 </button>
               ))}
             </div>

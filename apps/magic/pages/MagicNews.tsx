@@ -5,9 +5,10 @@ import { usePull } from '../../../shared/pull';
 import { api } from '../api';
 import { useBanned } from '../bans';
 import { moveCard } from '../components/Shared';
+import { SetHero } from './SetPage';
 import { banList, banNews, localToday, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
 
-const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(d.slice(0, 4) === localToday().slice(0, 4) ? {} : { year: 'numeric' }) });
 
 function useLoad<T>(load: (force?: boolean) => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
@@ -26,16 +27,14 @@ function useLoad<T>(load: (force?: boolean) => Promise<T>) {
 
 function SetRow({ s }: { s: MtgSet }) {
   const n = daysTo(s.date);
-  const extras = [...new Set(s.extras.map((x) => (/commander/i.test(x) ? 'Commander decks' : x)))];
   return (
-    <Link className="news-set-row" to={`/magic/sets/${s.code}`}>
-      {s.icon ? <img className="set-icon" src={s.icon} alt="" loading="lazy" /> : <span className="set-icon" />}
-      <span className="set-text">
+    <Link className="set-row" to={`/magic/sets/${s.code}`}>
+      {s.icon ? <img src={s.icon} alt="" loading="lazy" /> : <span />}
+      <span>
         <strong>{s.name}</strong>
-        <span className="small muted">{TYPE_LABEL[s.type] ?? s.type}{extras.length ? ` · with ${extras.join(', ')}` : ''}</span>
-        <span className="small faint">{fmtDay(s.date)}{n > 0 && s.cards ? ` · ${s.cards} card${s.cards === 1 ? '' : 's'} revealed` : ''}</span>
+        <span className="small muted">{fmtDay(s.date)}{n > 0 && s.cards ? `, ${s.cards} card${s.cards === 1 ? '' : 's'} revealed` : ''}</span>
       </span>
-      {n >= 0 ? <CountPill date={s.date} /> : <span className="count-pill far">Out</span>}
+      {n > 0 ? <CountPill date={s.date} /> : <i className="go" aria-hidden />}
     </Link>
   );
 }
@@ -58,67 +57,64 @@ export default function MagicNews() {
   const recent = (all.data ?? []).filter((s) => s.date <= today).reverse();
 
   return (
-    <main className="page" style={{ maxWidth: 760 }}>
-      {first && (
-        <Link className="set-hero" to={`/magic/sets/${first.code}`}>
-          {first.icon && <img src={first.icon} alt="" />}
-          <span className="label">Next set</span>
-          <strong>{first.name}</strong>
-          <span className="set-wait"><b>{daysTo(first.date)}</b>day{daysTo(first.date) === 1 ? '' : 's'}</span>
-          <span className="small muted">{fmtDay(first.date)}</span>
-          <span className="btn primary hero-go">{first.cards ? `See the ${first.cards} card${first.cards === 1 ? '' : 's'} revealed` : 'First look'}</span>
+    <main className="page news-page">
+      {first ? (
+        <Link className="set-lead" to={`/magic/sets/${first.code}`} aria-label={`${first.name}, the next set`}>
+          <SetHero s={first} />
+          <span className="btn primary no-ico">{first.cards ? `See the ${first.cards} card${first.cards === 1 ? '' : 's'} revealed` : 'First look'}</span>
         </Link>
-      )}
-      <h2 className="news-head">Commander bans and unbans</h2>
+      ) : <h1>Magic news</h1>}
+
+      <h2 className="sec-head">Bans</h2>
       <section className="bans">
-        {!bans.data && !bans.error && <div className="spinner" style={{ margin: '12px auto' }} />}
+        {!bans.data && !bans.error && <div className="spinner" />}
         {bans.error && !bans.data && <Trouble onRetry={bans.retry}>The ban list isn’t loading right now.</Trouble>}
         {bans.data && <>
           {held && held.map((h) => (
-            <div key={`${h.project}-${h.cardId}`} className="panel ban-held">
-              <span><strong>{h.name}</strong> is banned, and you keep it in {h.projectName}.</span>
-              <button type="button" className="btn tint cut" onClick={() => void api.cardsById([h.cardId]).then(([c]) => { if (c) void moveCard(h.project, c, 'cut', look); })}>Cut it</button>
+            <div key={`${h.project}-${h.cardId}`} className="slip bad">
+              <i className="ink" data-ico="ban" aria-hidden />
+              <span><strong>{h.name} is banned</strong><span className="small muted">You keep it in {h.projectName}</span></span>
+              <button type="button" className="btn sm" onClick={() => void api.cardsById([h.cardId]).then(([c]) => { if (c) void moveCard(h.project, c, 'cut', look); })}>Cut it</button>
             </div>
           ))}
-          {held && !held.length && <p className="ban-clear"><i className="ink" data-ico="shieldcheck" />None of the cards you keep is banned</p>}
+          {held && !held.length && <p className="ban-clear"><i className="ink" data-ico="shieldcheck" aria-hidden />None of the cards you keep is banned</p>}
           {bans.data.changes.length === 0
             ? <p className="small muted mid-line">No change since {fmtDay(bans.data.since ?? bans.data.checkedAt)}</p>
             : bans.data.changes.map((c) => (
-              <div key={c.date} className="panel ban-change">
-                <span className="label">Seen {fmtDay(c.date)}</span>
-                {c.banned.length > 0 && <div><span className="ban-tag banned">Banned</span> {c.banned.join(', ')}</div>}
-                {c.unbanned.length > 0 && <div><span className="ban-tag unbanned">Unbanned</span> {c.unbanned.join(', ')}</div>}
+              <div key={c.date} className="ban-change">
+                <p className="small muted">Seen {fmtDay(c.date)}</p>
+                {c.banned.length > 0 && <p><b className="cut">Banned</b> {c.banned.join(', ')}</p>}
+                {c.unbanned.length > 0 && <p><b className="keep">Unbanned</b> {c.unbanned.join(', ')}</p>}
               </div>
             ))}
           <details className="fold">
-            <summary>The ban list, {bans.data.names.length} cards</summary>
+            <summary>All {bans.data.names.length} banned cards</summary>
             <ul className="fold-body ban-names">{bans.data.names.map((n) => <li key={n}>{n}</li>)}</ul>
           </details>
         </>}
       </section>
 
-      <h2 className="news-head">In the news</h2>
+      <h2 className="sec-head">Headlines</h2>
       {!news.data && !news.error && <div className="spinner" />}
       {news.error && !news.data && <Trouble onRetry={news.retry}>The headlines aren’t loading right now.</Trouble>}
-      {news.data && news.data.length === 0 && <p className="small muted">No ban or unban news in the last four months.</p>}
+      {news.data && news.data.length === 0 && <p className="small muted mid-line none">No ban news in the last four months</p>}
       <div className="news-list">
         {(allNews ? news.data ?? [] : (news.data ?? []).slice(0, HEADLINES)).map((n) => (
           <a key={n.url} className="news-item" href={n.url} target="_blank" rel="noreferrer">
-            <span className="news-title">{n.title}</span>
-            <span className="small faint">{n.source} · {fmtDay(n.date)}</span>
+            <span className="news-text"><span className="news-title">{n.title}</span><span className="small muted">{n.source}, {fmtDay(n.date)}</span></span>
           </a>
         ))}
       </div>
-      {!allNews && (news.data?.length ?? 0) > HEADLINES && <button className="btn wide-btn" onClick={() => setAllNews(true)}>Show all {news.data!.length}</button>}
+      {!allNews && (news.data?.length ?? 0) > HEADLINES && <button type="button" className="btn ghost wide-btn" onClick={() => setAllNews(true)}>All {news.data!.length} headlines</button>}
 
-      {(!all.data || upcoming.length === 0 || later.length > 0) && <h2 className="news-head">{first ? 'Sets after that' : 'Upcoming sets'}</h2>}
+      {(!all.data || upcoming.length === 0 || later.length > 0) && <h2 className="sec-head">{first ? 'Sets after that' : 'Coming sets'}</h2>}
       {!all.data && !all.error && <div className="spinner" />}
       {all.error && !all.data && <Trouble onRetry={all.retry}>The set list isn’t loading right now.</Trouble>}
-      {all.data && upcoming.length === 0 && <p className="small muted">No upcoming paper set listed yet.</p>}
-      {later.length > 0 && <div className="set-list">{later.map((s) => <SetRow key={s.code} s={s} />)}</div>}
+      {all.data && upcoming.length === 0 && <p className="small muted mid-line none">No coming set is listed yet</p>}
+      {later.length > 0 && <div className="rows">{later.map((s) => <SetRow key={s.code} s={s} />)}</div>}
       {recent.length > 0 && <>
-        <h2 className="news-head">Just released</h2>
-        <div className="set-list">{recent.map((s) => <SetRow key={s.code} s={s} />)}</div>
+        <h2 className="sec-head">Just released</h2>
+        <div className="rows">{recent.map((s) => <SetRow key={s.code} s={s} />)}</div>
       </>}
     </main>
   );

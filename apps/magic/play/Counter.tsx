@@ -99,8 +99,8 @@ function Panel({ g, i, st, turn, lit, back, onBack, act }: {
             <Half sign={-1} run={10} label={`${me.name}: lose life`} onStep={(d) => act(i, 'life', d)} />
             <Half sign={1} run={10} label={`${me.name}: gain life`} onStep={(d) => act(i, 'life', d)} />
             <span className="seat-name">{crown && <i className="ink" data-ico="crown" />}{me.name}{began && <em>first</em>}</span>
-            <span className="seat-life" key={st.life}>{st.life}</span>
-            {delta !== 0 && <span className={`seat-delta ${delta > 0 ? 'up' : 'down'}`} key={run!.t}>{delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>}
+            <span className="seat-life" key={`life${st.life}`}>{String(st.life).replace('-', '−')}</span>
+            {delta !== 0 && <span className={`seat-delta ${delta > 0 ? 'up' : 'down'}`} key={`run${run!.t}`}>{delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>}
             <button type="button" className="seat-marks" aria-label={`${me.name}: commander damage, poison and tax`} onClick={() => onBack(true)}>
               {st.out ? <em>{OUT_SAYS[st.out]}</em> : <>
               {hurt.map(({ d, by }) => <span key={by} style={{ '--c': HUES[g.seats[by].hue] } as CSSProperties}>{d}</span>)}
@@ -163,7 +163,7 @@ export function Counter() {
     const done = finish(g, winner, localToday());
     await db.put(GAMES, done);
     keepGame(null);
-    if (winner === 0) { play('success'); burst([HUES[0], '#ffffff', '#ffe14a', '#00e5ff']); }
+    if (winner === 0) { play('success'); burst([HUES[0], '#ffffff', '#ffcf4a', '#22e3ff']); }
     nav(`/magic/play?game=${done.id}`, { replace: true });
   };
   const drop = async () => {
@@ -174,7 +174,7 @@ export function Counter() {
   return (
     <main className={`full-page table-page n${g.seats.length}`} onContextMenu={(e) => e.preventDefault()}>
       <h1 className="sr-only">Life counter</h1>
-      <div className="seats" style={{ gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+      <div className="seats" data-quiet style={{ gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` }}>
         {rows.map((r, k) => (
           <div className="seat-row" key={k}>
             {r.map((i) => <Panel key={i} g={g} i={i} st={st[i]} turn={turn[i]} lit={lit === i} back={back === i} onBack={(on) => setBack(on ? i : null)} act={act} />)}
@@ -186,7 +186,7 @@ export function Counter() {
       </button>
       {sheet === 'menu' && (
         <Modal narrow onClose={() => setSheet(null)}>
-          <div className="table-menu">
+          <div className="table-menu no-ico">
             <h2>{seconds(g) < 60 ? 'Just started' : `${clock(seconds(g))} in`}</h2>
             <div className="quick-tiles">
               <button type="button" className="quick-tile" disabled={!g.log.length} onClick={() => setG(undo(g))}><i className="ink" data-ico="undo" />Undo</button>
@@ -194,10 +194,8 @@ export function Counter() {
               <button type="button" className="quick-tile" onClick={whoStarts}><i className="ink" data-ico="target" />Who starts</button>
             </div>
             <button type="button" className="btn primary wide-btn" onClick={() => setSheet('end')}>Finish the game</button>
-            <div className="row pair">
-              <button type="button" className="btn" onClick={() => nav('/magic/play')}>Leave the table</button>
-              <button type="button" className="btn danger" onClick={() => void drop()}>Drop it</button>
-            </div>
+            <button type="button" className="btn wide-btn" onClick={() => nav('/magic/play')}>Leave the table</button>
+            <button type="button" className="btn ghost danger sm" onClick={() => void drop()}>Drop this game</button>
           </div>
         </Modal>
       )}

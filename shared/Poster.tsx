@@ -3,11 +3,23 @@ import { Modal } from './Modal';
 import { shareFile } from './share';
 
 /**
- * Pictures to share (December 2026), drawn on a canvas in the app's own look: black, one light, big
- * numbers on the centre line. Nothing leaves the phone unless you share the picture yourself.
+ * Pictures to share (December 2026), drawn on a canvas in the app's own look: black, one light, one
+ * large number, the app's own letters. Nothing leaves the phone unless you share the picture yourself.
  */
-export const INK = { text: '#ffffff', dim: '#93a0a3', soft: '#c9d3d5', cyan: '#00d3ec', line: '#1d2325' };
-const FONT = '-apple-system, "SF Pro Display", Inter, system-ui, sans-serif';
+export const INK = { text: '#f2f6f7', dim: '#8d999d', soft: '#c3cdd0', cyan: '#22e3ff', line: 'rgba(214,240,247,.14)' };
+/** The letters: `t` for names (the app's cut), `n` for large numbers, `b` for everything else. */
+export type Cut = 't' | 'n' | 'b';
+const WIDTHS: [number, string][] = [[75, 'condensed'], [87.5, 'semi-condensed'], [100, 'normal'], [112.5, 'semi-expanded'], [125, 'expanded']];
+function letters(cut: Cut) {
+  const css = getComputedStyle(document.documentElement);
+  const v = (n: string) => css.getPropertyValue(n).trim();
+  const [f, w, s, t] = cut === 'b' ? ['', '', '', ''] : cut === 'n' ? ['--nf', '--nw', '--ns', '--nt'] : ['--df', '--dw', '--ds', '--dt'];
+  const wide = parseFloat(f ? v(s) : '') || 100;
+  return {
+    family: (f && v(f)) || 'Mona, -apple-system, system-ui, sans-serif', weight: Number(w && v(w)) || 0,
+    width: WIDTHS.reduce((a, b) => (Math.abs(b[0] - wide) < Math.abs(a[0] - wide) ? b : a))[1], track: (t && parseFloat(v(t))) || 0,
+  };
+}
 
 /** A picture for the canvas, or null when its site does not let the app copy it. */
 export const loadPic = (src: string | null | undefined) => new Promise<HTMLImageElement | null>((ok) => {
@@ -44,28 +56,40 @@ export class Pen {
     fade.addColorStop(0, 'rgba(0,0,0,.2)'); fade.addColorStop(1, '#000');
     c.fillStyle = fade; c.fillRect(0, 0, W, h); c.fillStyle = '#000'; c.fillRect(0, h - 1, W, H - h + 1);
   }
+  /** Letters set this close together swallow the spaces between words: each gets a hair more. */
+  private spaced(t: string, cut: Cut) { return letters(cut).track <= -0.04 ? t.replace(/ /g, ' \u200a') : t; }
+  private font(size: number, cut: Cut, weight?: number) {
+    const l = letters(cut);
+    this.c.font = `${weight ?? (l.weight || 480)} ${l.width} ${size}px ${l.family}`;
+    this.c.letterSpacing = `${(l.track || -0.008) * size}px`;
+  }
   /** Text on the centre line (or at x), shrunk until it fits in `max`. */
-  text(t: string, y: number, o: { size: number; weight?: number; color?: string; x?: number; max?: number; spacing?: number; align?: CanvasTextAlign } ) {
+  text(words: string, y: number, o: { size: number; cut?: Cut; weight?: number; color?: string; x?: number; max?: number; align?: CanvasTextAlign }) {
     const { c, W } = this;
+    const t = this.spaced(words, o.cut ?? 'b');
     const max = o.max ?? W - 120;
     let size = o.size;
     c.textAlign = o.align ?? 'center';
-    c.letterSpacing = `${o.spacing ?? 0}px`;
-    do { c.font = `${o.weight ?? 760} ${size}px ${FONT}`; if (c.measureText(t).width <= max) break; size *= 0.94; } while (size > 12);
+    do { this.font(size, o.cut ?? 'b', o.weight); if (c.measureText(t).width <= max) break; size *= 0.94; } while (size > 12);
     c.fillStyle = o.color ?? INK.text;
-    c.fillText(t, (o.x ?? W / 2) + (o.align ? 0 : (o.spacing ?? 0) / 2), y);
+    c.fillText(t, o.x ?? W / 2, y);
     c.letterSpacing = '0px';
   }
-  /** The one big number or word, fading from white into `to`. */
-  big(t: string, y: number, size: number, to = INK.cyan) {
+  /** The one large number or word: white, with a breath of the light at its foot. */
+  big(words: string, y: number, size: number, light = INK.cyan, cut: Cut = 'n') {
     const { c, W } = this;
+    const t = this.spaced(words, cut);
     let s = size;
     c.textAlign = 'center';
-    do { c.font = `900 ${s}px ${FONT}`; c.letterSpacing = `${-s * 0.06}px`; if (c.measureText(t).width <= W - 110) break; s *= 0.95; } while (s > 40);
-    const g = c.createLinearGradient(0, y - s * 0.76, 0, y);
-    g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#fff'); g.addColorStop(1, to);
-    c.fillStyle = g; c.fillText(t, W / 2 - s * 0.03, y); c.letterSpacing = '0px';
+    do { this.font(s, cut); if (c.measureText(t).width <= W - 130) break; s *= 0.95; } while (s > 40);
+    const track = parseFloat(c.letterSpacing) || 0;
+    c.fillStyle = '#fff'; c.fillText(t, W / 2 + track / 2, y);
+    const g = c.createLinearGradient(0, y - s * 0.42, 0, y);
+    g.addColorStop(0, `${light}00`); g.addColorStop(1, `${light}73`);
+    c.fillStyle = g; c.fillText(t, W / 2 + track / 2, y); c.letterSpacing = '0px';
   }
+  /** A hairline on the centre line. */
+  rule(y: number, w = this.W - 192) { this.c.fillStyle = INK.line; this.c.fillRect((this.W - w) / 2, y, w, 2); }
   /** A rounded picture, covering its frame. */
   pic(im: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number, r = 24) {
     const { c } = this;
@@ -74,13 +98,14 @@ export class Pen {
     c.drawImage(im, x + (w - im.width * k) / 2, y + (h - im.height * k) / 2, im.width * k, im.height * k);
     c.restore();
   }
-  /** Up to four facts side by side: the number, its caption under it. */
+  /** Up to four facts side by side, parted by hairlines: the number, its caption under it. */
   facts(list: [string, string][], y: number) {
-    const n = list.length;
+    const n = list.length, w = Math.min(this.W - 120, n * 330), x0 = (this.W - w) / 2;
     list.forEach(([a, b], i) => {
-      const x = this.W * ((i + 0.5) / n), max = this.W / n - 36;
-      this.text(a, y, { size: 66, weight: 830, x, max });
-      this.text(b, y + 52, { size: 32, weight: 600, x, max, color: INK.dim });
+      const x = x0 + w * ((i + 0.5) / n), max = w / n - 40;
+      this.text(a, y, { size: 68, cut: 'n', x, max });
+      this.text(b, y + 50, { size: 31, x, max, color: INK.dim });
+      if (i) { this.c.fillStyle = INK.line; this.c.fillRect(x0 + (w * i) / n, y - 50, 2, 104); }
     });
   }
 }
@@ -96,7 +121,9 @@ export function Poster({ title, file, label, size = [1080, 1620], draw, onClose 
     const el = cv.current;
     const c = el?.getContext('2d');
     if (!el || !c) return;
-    void Promise.resolve(draw(new Pen(c, size[0], size[1])))
+    // The letters first: a canvas draws in another face, without a word, while they are still loading.
+    void Promise.all([document.fonts?.load(`${letters('t').weight || 600} 40px ${letters('t').family}`), document.fonts?.load(`${letters('n').weight || 600} 40px ${letters('n').family}`), document.fonts?.load('480 40px Mona')]).catch(() => null)
+      .then(() => draw(new Pen(c, size[0], size[1])))
       .then(() => el.toBlob((b) => { if (alive) { if (b) setBlob(b); else setFailed(true); } }, 'image/png'))
       .catch(() => alive && setFailed(true));
     return () => { alive = false; };

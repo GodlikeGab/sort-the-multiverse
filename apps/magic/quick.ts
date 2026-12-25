@@ -1,5 +1,5 @@
 import { byCloseness, matches, type Hit, type Quick } from '../../shared/Quick';
-import { api, DECISION_META, projectThumb } from './api';
+import { api, projectThumb } from './api';
 import { flip, keepGame, newGame, openGame, pod, roll, seatName } from './play/game';
 
 const DICE = /^(?:roll\s+(?:a\s+|an\s+)?)?(\d{1,2})?\s*d\s?(\d{1,3})$/i;
@@ -53,7 +53,7 @@ export const magicQuick: Quick = {
     for (const p of ps.filter((x) => x.status === 'ready')) {
       if (out.length >= 16) break;
       const r = await api.findCards(p.id, q).catch(() => null);
-      for (const f of r?.found.slice(0, 8) ?? []) out.push({ key: `${p.id}-${f.card.id}`, title: f.card.name, sub: `${p.name} · ${!f.here ? `cut in round ${f.round}` : f.d ? DECISION_META[f.d].label.toLowerCase() : 'not yet decided'}`, img: f.card.images.normal, ico: 'cards', to: `/magic/projects/${p.id}?find=${encodeURIComponent(f.card.name)}` });
+      for (const f of r?.found.slice(0, 8) ?? []) out.push({ key: `${p.id}-${f.card.id}`, title: f.card.name, sub: `${p.name}, ${!f.here ? `cut in round ${f.round}` : f.d ? { keep: 'kept', maybe: 'maybe', cut: 'cut' }[f.d] : 'not yet decided'}`, img: f.card.images.normal, ico: 'cards', to: `/magic/projects/${p.id}?find=${encodeURIComponent(f.card.name)}` });
     }
     return out.slice(0, 16);
   },

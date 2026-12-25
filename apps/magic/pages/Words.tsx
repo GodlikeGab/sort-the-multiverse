@@ -16,9 +16,9 @@ export default function Words() {
     <main className="page words-page">
       <Link to="/magic/play" className="back-link">‹ Play</Link>
       <h1>Card words</h1>
-      <label className="quick-find"><i className="ink" data-ico="search" /><input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ward, connive, monarch…" aria-label="Find a word" autoCorrect="off" enterKeyHint="search" /></label>
-      {hits.length ? <div className="words">{hits.map((w) => <WordText key={w.name} w={w} />)}</div> : <p className="muted mid-line">That word isn’t in the list. The card itself may explain it.</p>}
-      <p className="small muted mid-line">In plain words. <b>N</b> is the number written after the word on the card.</p>
+      <label className="quick-find"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ward, connive, monarch…" aria-label="Find a word" autoCorrect="off" enterKeyHint="search" /></label>
+      {hits.length ? <div className="words">{hits.map((w) => <WordText key={w.name} w={w} />)}</div> : <p className="muted mid-line none">No such word here. The card itself may explain it.</p>}
+      <p className="small faint mid-line">N is the number written after the word on the card</p>
     </main>
   );
 }

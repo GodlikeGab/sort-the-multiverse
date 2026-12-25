@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
 import { api, DECISION_META, type Card, type Decision, type RoundInfo } from '../api';
 import { CardList, moveCard, MoveButtons } from '../components/Shared';
 
 const LISTS: Decision[] = ['keep', 'maybe', 'cut'];
 
+/** The lists of a round: what was kept, what is a maybe, what was cut, what is left. */
 export default function RoundPage() {
   const { id, n } = useParams();
   const pid = id!;
   const number = Number(n);
+  const [params, setParams] = useSearchParams();
+  const list = params.get('list') ?? 'keep';
   const [rounds, setRounds] = useState<RoundInfo[] | null>(null);
-  const [list, setList] = useState<string>('keep');
   const [version, setVersion] = useState(0);
   const [q, setQ] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,50 +28,30 @@ export default function RoundPage() {
   const round = rounds.find((r) => r.number === number);
   if (!round) return <Gone to={`/magic/projects/${pid}`} back="Project">This round isn’t here</Gone>;
   const active = round.status === 'active';
-
+  const show = (l: string) => setParams({ list: l }, { replace: true });
   const move = (card: Card, d: Decision, close: () => void) => moveCard(pid, card, d, () => { setVersion((v) => v + 1); load(); }).then(close);
 
   return (
     <main className="page">
-      <div className="page-head">
-        <div>
-          <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
-          <h1>Round {round.number}</h1>
-          <div className="muted small">
-            {round.pool.toLocaleString()} cards → {round.keep.toLocaleString()} kept ·{' '}
-            {active ? 'tap a card to move it' : 'closed'}
-          </div>
-        </div>
-      </div>
-      {active && <Link className="btn primary wide-btn back-swipe" to={`/magic/projects/${pid}/swipe`}>Back to swiping</Link>}
+      <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
+      <h1>Round {round.number}</h1>
+      <p className="small muted">{active ? `${round.pool.toLocaleString()} cards, tap one to move it` : `${round.pool.toLocaleString()} cards down to ${round.keep.toLocaleString()}`}</p>
 
       {rounds.length > 1 && (
-        <div className="tabs">
-          {rounds.map((r) => (
-            <Link key={r.number} to={`/magic/projects/${pid}/rounds/${r.number}`}
-              className={`tab ${r.number === number ? 'on' : ''}`}>Round {r.number}</Link>
-          ))}
+        <div className="tabs round-tabs">
+          {rounds.map((r) => <Link key={r.number} to={`/magic/projects/${pid}/rounds/${r.number}?list=${list === 'undecided' ? 'keep' : list}`} className={`tab ${r.number === number ? 'on' : ''}`}>Round {r.number}</Link>)}
         </div>
       )}
-      <div className="tabs lists round-lists">
+      <div className="tabs lists">
         {LISTS.map((l) => (
-          <button key={l} className={`tab ${l} ${list === l ? 'on' : ''}`} onClick={() => setList(l)}>
-            {DECISION_META[l].label} <span className="count">{round[l]}</span>
-          </button>
+          <button key={l} type="button" className={`tab ${l} ${list === l ? 'on' : ''}`} aria-pressed={list === l} onClick={() => show(l)}>{DECISION_META[l].label}<span className="count">{round[l].toLocaleString()}</span></button>
         ))}
-        {round.undecided > 0 && (
-          <button className={`tab ${list === 'undecided' ? 'on' : ''}`} onClick={() => setList('undecided')}>
-            Left <span className="count">{round.undecided}</span>
-          </button>
-        )}
+        {round.undecided > 0 && <button type="button" className={`tab ${list === 'undecided' ? 'on' : ''}`} aria-pressed={list === 'undecided'} onClick={() => show('undecided')}>Left<span className="count">{round.undecided.toLocaleString()}</span></button>}
       </div>
 
-      <input className="input" style={{ marginBottom: 14 }} type="search" value={q} placeholder="Find a card by name in this list…"
-        aria-label="Find a card by name" onChange={(e) => setQ(e.target.value)} />
+      <label className="quick-find"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="Find a card in this list" aria-label="Find a card by name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} /></label>
       <CardList key={`${number}-${list}`} projectId={pid} round={number} list={list} version={version} search={q}
-        action={active && list !== 'undecided'
-          ? (card, close) => <MoveButtons current={list} onMove={(d) => void move(card, d, close)} />
-          : undefined} />
+        action={active && list !== 'undecided' ? (card, close) => <MoveButtons current={list} onMove={(d) => void move(card, d, close)} /> : undefined} />
     </main>
   );
 }

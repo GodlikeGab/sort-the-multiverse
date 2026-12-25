@@ -1,3 +1,4 @@
+import { Switch } from './bits';
 import { useEffect, useRef, useState } from 'react';
 import { APP_ID } from './app';
 import { ask } from './say';
@@ -68,7 +69,7 @@ export default function BackupPage() {
   const tokenBox = <>
     <ol className="steps">
       <li>
-        <a href={TOKEN_URL} target="_blank" rel="noreferrer">Create an access token on GitHub ↗</a>.
+        <a href={TOKEN_URL} target="_blank" rel="noreferrer">Create an access token on GitHub</a>.
         Leave only <strong>gist</strong> ticked, set <strong>Expiration</strong> to <strong>No expiration</strong>, and tap Generate.
       </li>
       <li>Copy the token GitHub shows you and paste it here.</li>
@@ -101,8 +102,8 @@ export default function BackupPage() {
           <div className={cloudOk ? 'ok' : ''}><strong>GitHub</strong><span className="muted">{st.cloud ? when(st.lastCloud) : 'not set up'}</span></div>
         </div>
         {st.busy && <span className="muted small">Backing up…</span>}
-        {msg && <p className={msg.ok ? 'small' : 'small error'} style={{ margin: 0 }}>{msg.text}</p>}
-        {progress && <p className="small muted" style={{ margin: 0 }}>{progress}</p>}
+        {msg && <p className={msg.ok ? 'small' : 'small error'}>{msg.text}</p>}
+        {progress && <p className="small muted">{progress}</p>}
       </div>
 
       <div className="folds">
@@ -110,7 +111,7 @@ export default function BackupPage() {
         <summary>Automatic backup to GitHub</summary>
         <div className="fold-body stack">
         {!st.cloud ? <>
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted">
             {MAGIC
               ? 'Your progress is uploaded to a secret gist in your own GitHub account a few seconds after you stop swiping. It is free, and only decisions and card names are stored there.'
               : 'Your data is uploaded to a secret gist in your own GitHub account a few seconds after your last change. It is free, and only you can see it.'}
@@ -119,8 +120,8 @@ export default function BackupPage() {
           <span className="hint">The token stays on this phone. It can only read and write your gists, nothing else in your account.</span>
         </> : <>
           {st.conflict ? (
-            <div className="stack" style={{ gap: 10 }}>
-              <p className="notice" style={{ margin: 0, textAlign: 'center' }}>
+            <div className="stack">
+              <p className="notice mid-line">
                 {st.conflict.shrunk
                   ? <>This phone holds much less than the backup it sent to GitHub{st.conflict.savedAt ? ` ${when(st.conflict.savedAt)}` : ''}, as if it had lost its storage. Nothing is uploaded over that backup until you choose.</>
                   : <>GitHub holds a backup{st.conflict.savedAt ? ` from ${when(st.conflict.savedAt)}` : ''} that did not come from this phone as it is now. Automatic uploads are paused until you choose.</>}
@@ -136,24 +137,21 @@ export default function BackupPage() {
             </div>
           ) : (
             <>
-              <div className="pile-counts" style={{ justifyContent: 'center' }}>
-                <span style={{ color: !st.error ? 'var(--keep)' : st.soft ? 'var(--maybe)' : 'var(--cut)' }}>{!st.error ? '✓ Connected' : st.soft ? 'Waiting for a connection' : 'Backup failing'}</span>
-                <span>Last upload: {when(st.lastCloud)}</span>
-                {st.pending && !st.busy && <span className="muted">changes waiting</span>}
-              </div>
-              {st.error && <p className={`small ${st.soft ? 'muted' : 'error'}`} style={{ margin: 0, textAlign: 'center' }}>{st.error}</p>}
+              <p className={`cloud-line ${!st.error ? 'ok' : st.soft ? 'soft' : 'bad'}`}><strong>{!st.error ? 'Connected' : st.soft ? 'Waiting for a connection' : 'Backup failing'}</strong>
+                <span className="small muted">Last upload {when(st.lastCloud)}{st.pending && !st.busy ? ', changes waiting' : ''}</span></p>
+              {st.error && <p className={`small mid-line ${st.soft ? 'muted' : 'error'}`}>{st.error}</p>}
               {st.refused && tokenBox}
-              <div className="row">
-                <button className="btn sm" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = backupError(); if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
-                <button className="btn sm" disabled={busy}
+              <div className="row pair">
+                <button className="btn" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = backupError(); if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
+                <button className="btn" disabled={busy}
                   onClick={() => void sure('Replace everything on this phone with the GitHub backup?', async () => restored(await restoreFromCloud(onProgress)))}>
-                  Restore from GitHub
-                </button>
-                <button className="btn sm ghost" disabled={busy}
-                  onClick={() => void ask('Stop automatic uploads?', { yes: 'Stop', body: 'The backup already on GitHub stays there.' }).then((ok) => { if (ok) disconnectCloud(); })}>
-                  Disconnect
+                  Restore
                 </button>
               </div>
+              <button className="btn ghost wide-btn" disabled={busy}
+                onClick={() => void ask('Stop automatic uploads?', { yes: 'Stop', body: 'The backup already on GitHub stays there.' }).then((ok) => { if (ok) disconnectCloud(); })}>
+                Disconnect
+              </button>
             </>
           )}
         </>}
@@ -163,11 +161,11 @@ export default function BackupPage() {
       <details className="fold">
         <summary>Snapshots on this phone</summary>
         <div className="fold-body stack">
-        <p className="muted" style={{ margin: 0 }}>
+        <p className="muted">
           Kept automatically: the latest state and one per day for the last five days you used the app. Use one to go back
           after a mistake{MAGIC ? ', such as deleting a project' : ''}.
         </p>
-        {!snaps.length && <span className="muted small">None yet. The first one is taken shortly after you start using the app.</span>}
+        {!snaps.length && <p className="muted small">None yet. The first one is taken shortly after you start using the app.</p>}
         <div>
           {snaps.map((s) => (
             <div key={s.id} className="snap-row">
@@ -175,8 +173,8 @@ export default function BackupPage() {
                 <strong>{s.id === 'latest' ? 'Latest' : new Date(s.savedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
                 <span className="muted small">
                   {[new Date(s.savedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
-                    MAGIC && `${s.projects} project${s.projects === 1 ? '' : 's'} · ${s.reviewed.toLocaleString()} decisions`,
-                    s.id.startsWith('safety:') && 'before a delete or restore'].filter(Boolean).join(' · ')}
+                    MAGIC && `${s.projects} project${s.projects === 1 ? '' : 's'}, ${s.reviewed.toLocaleString()} decisions`,
+                    s.id.startsWith('safety:') && 'before a delete or restore'].filter(Boolean).join(', ')}
                 </span>
               </div>
               <button className="btn sm" disabled={busy}
@@ -192,7 +190,7 @@ export default function BackupPage() {
       <details className="fold">
         <summary>Backup file</summary>
         <div className="fold-body stack">
-        <p className="muted" style={{ margin: 0 }}>A complete copy in one file, to keep wherever you like or to move to another device by hand.</p>
+        <p className="muted">A complete copy in one file, to keep wherever you like or to move to another device by hand.</p>
         <div className="row pair">
           <button className="btn" disabled={busy} onClick={() => act(async () => { await exportBackup(); return 'Backup file saved to your downloads.'; })}>Save backup file</button>
           <button className="btn" disabled={busy} onClick={() => file.current?.click()}>Restore from file</button>
@@ -204,10 +202,10 @@ export default function BackupPage() {
             }} />
         </div>
         {info && (
-          <span className="muted small">
+          <p className="muted small">
             {info.persisted ? 'The phone has marked this app’s storage as protected.' : 'Add the app to your home screen so the phone protects its storage.'}
             {info.usedMb != null && ` ${info.usedMb.toFixed(1)} MB used.`}
-          </span>
+          </p>
         )}
         </div>
       </details>
@@ -217,10 +215,10 @@ export default function BackupPage() {
       <details className="fold">
         <summary>App version</summary>
         <div className="fold-body stack">
-        <span className="version-line">{__APP_VERSION__}</span>
-        <span className="muted small">Screen: {screenInfo()}</span>
-        <span className="muted small">Your data is not affected by updating.</span>
-        <div className="row pair"><button className="btn" disabled={busy} onClick={() => act(async () => { await updateApp(); return 'Loading the newest version…'; })}>Get the newest version</button></div>
+        <p className="version-line">{__APP_VERSION__}</p>
+        <p className="muted small">Screen: {screenInfo()}</p>
+        <button className="btn wide-btn" disabled={busy} onClick={() => act(async () => { await updateApp(); return 'Loading the newest version…'; })}>Get the newest version</button>
+        <p className="muted small">Your data is not affected by updating.</p>
         </div>
       </details>
       </div>
@@ -232,13 +230,7 @@ export default function BackupPage() {
 function SoundsPanel() {
   const [on, setOn] = useState(soundsOn());
   return (
-    <div className="fold set-line">
-      <span>Sounds</span>
-      <div className="seg">
-        <button className={on ? 'on' : ''} onClick={() => { setSoundsOn(true); setOn(true); play('success'); }}>On</button>
-        <button className={on ? '' : 'on'} onClick={() => { setSoundsOn(false); setOn(false); }}>Off</button>
-      </div>
-    </div>
+    <Switch on={on} onChange={(v) => { setSoundsOn(v); setOn(v); if (v) play('success'); }}>Sounds</Switch>
   );
 }
 

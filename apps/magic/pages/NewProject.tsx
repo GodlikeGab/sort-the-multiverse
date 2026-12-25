@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, FORMATS, formatName, type Card, type Project, type SortKey } from '../api';
+import { Light, Stack } from '../components/Deck';
 import { ManaCost } from '../components/Mana';
 import { SearchBuilder } from '../components/SearchBuilder';
+import { Switch } from '../../../shared/bits';
 import { useDebounced } from '../../../shared/hooks';
 import { buildQuery, emptyBuilder, type Builder } from '../query';
 
 const SORTS: { v: SortKey; label: string }[] = [
-  { v: 'type', label: 'Card type, then A–Z' },
+  { v: 'type', label: 'Type, then name' },
   { v: 'name', label: 'Name' },
   { v: 'cmc', label: 'Mana value' },
   { v: 'color', label: 'Color' },
@@ -34,37 +36,38 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
 
   if (value) {
     return (
-      <div className="deck-hero new-hero">
-        {value.images.large && <span className="deck-light" style={{ backgroundImage: `url("${value.images.large}")` }} aria-hidden />}
-        {value.images.large && <span className="deck-card"><i /><i /><img src={value.images.large} alt="" /></span>}
-        <strong className="new-cmd">{value.name}</strong>
-        <span className="small muted">Cards in its colours <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></span>
+      <section className="lead">
+        <span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span>
+        <h1>{value.name}</h1>
+        <p className="muted identity">Every card in its colors <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></p>
         <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Another commander</button>
-      </div>
+      </section>
     );
   }
   return (
-    <div className="suggest new-pick">
-      {!results && <span className="deck-card new-blank" aria-hidden><i /><i /><b>?</b></span>}
-      <strong className="new-cmd">Who leads the deck?</strong>
-      <input className="input" value={q} placeholder="Search a commander by name…" autoCorrect="off"
-        onChange={(e) => setQ(e.target.value)} />
-      {dq.length >= 2 && (
-        <ul>
-          {busy && !results && <li className="muted small" style={{ padding: 8 }}>Searching…</li>}
-          {results?.length === 0 && <li className="muted small" style={{ padding: 8 }}>No commander found</li>}
-          {results?.map((c) => (
-            <li key={c.id}>
-              <button type="button" onClick={() => { onChange(c); setQ(''); setResults(null); }}>
-                {c.images.artCrop && <img src={c.images.artCrop} alt="" />}
-                <span style={{ flex: 1 }}>{c.name}</span>
-                <ManaCost cost={c.manaCost} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <section className={`lead first ${results ? 'found' : ''}`}>
+      {!results && <span className="lead-card"><Stack art={null} /></span>}
+      <h1>Who leads the deck?</h1>
+      <div className="suggest">
+        <label className="quick-find"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"
+          onChange={(e) => setQ(e.target.value)} /></label>
+        {dq.length >= 2 && (
+          <ul>
+            {busy && !results && <li className="muted small say">Looking…</li>}
+            {results?.length === 0 && <li className="muted small say">No commander by that name</li>}
+            {results?.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => { onChange(c); setQ(''); setResults(null); }}>
+                  {c.images.artCrop && <img src={c.images.artCrop} alt="" />}
+                  <span>{c.name}</span>
+                  <ManaCost cost={c.manaCost} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -128,28 +131,29 @@ export default function NewProject() {
   const pages = Math.ceil(total / 175);
   const canCreate = !saving && !stale && !checking && !!preview && total > 0;
 
+  const wait = stale || checking || !preview;
   return (
-    <main className="page has-footer">
-      <div className="page-head"><h1>New project</h1></div>
+    <main className="page has-footer new-page">
+      <Light src={commander?.images.large ?? commander?.images.normal} />
+      {!format || COMMANDER_FORMATS.includes(format) ? <CommanderPicker value={commander} onChange={setCommander} /> : <h1>New project</h1>}
 
-      {(!format || COMMANDER_FORMATS.includes(format)) && <CommanderPicker value={commander} onChange={setCommander} />}
-
-      <div className="new-count" aria-live="polite">
-        {previewError ? <span className="error">{previewError}</span> : <>
-          <b className={stale || checking || !preview ? 'wait' : ''}>{preview ? total.toLocaleString() : '…'}</b>
-          <span className="small muted">card{total === 1 ? '' : 's'} to go through{pages > 8 && !stale && !checking ? ` · about ${pages > 90 ? `${Math.round(pages / 100)} min` : `${Math.ceil(pages * 0.6)} s`} to download` : ''}</span>
+      <section className="round-now" aria-live="polite">
+        {previewError ? <p className="error mid-line">{previewError}</p> : <>
+          <strong className={`figure ${wait ? 'wait' : ''}`}>{preview ? total.toLocaleString() : '…'}</strong>
+          <p className="muted">card{total === 1 ? '' : 's'} to go through</p>
+          {pages > 8 && !wait && <p className="small faint">Fetching them takes about {pages > 90 ? `${Math.round(pages / 100)} minute${Math.round(pages / 100) === 1 ? '' : 's'}` : `${Math.ceil(pages * 0.6)} seconds`}</p>}
         </>}
-      </div>
+        {preview?.warnings.map((w, i) => <p key={i} className="notice small mid-line">{w}</p>)}
+      </section>
 
       <div className="field new-name">
         <label className="label" htmlFor="p-name">Project name</label>
-        <input id="p-name" className="input" value={name} placeholder={commander?.name ?? 'e.g. Atraxa superfriends'}
-          onChange={(e) => setName(e.target.value)} />
+        <input id="p-name" className="input" value={name} placeholder={commander?.name ?? 'Superfriends'} onChange={(e) => setName(e.target.value)} />
       </div>
 
       <div className="folds">
         <details className="fold">
-          <summary>{format ? formatName(format) : 'Any format'} · {SORTS.find((x) => x.v === sort)!.label}</summary>
+          <summary>{format ? formatName(format) : 'Any format'}, by {SORTS.find((x) => x.v === sort)!.label.toLowerCase()}</summary>
           <div className="fold-body stack">
             <div className="field">
               <label className="label" htmlFor="p-format">Format</label>
@@ -157,13 +161,8 @@ export default function NewProject() {
                 <option value="">No format</option>
                 {FORMATS.map((f) => <option key={f} value={f}>{formatName(f)}</option>)}
               </select>
-              {format && (
-                <label className="check small">
-                  <input type="checkbox" checked={legalOnly} onChange={(e) => setLegalOnly(e.target.checked)} />
-                  Only cards legal in {formatName(format)}
-                </label>
-              )}
             </div>
+            {format && <Switch on={legalOnly} onChange={setLegalOnly}>{`Only cards legal in ${formatName(format)}`}</Switch>}
             <div className="field">
               <label className="label" htmlFor="p-sort">Swipe order</label>
               <select id="p-sort" className="input" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
@@ -174,20 +173,15 @@ export default function NewProject() {
         </details>
         <details className="fold" open={from ? true : undefined}>
           <summary>Search filters</summary>
-          <div className="fold-body"><SearchBuilder value={builder} onChange={setBuilder} /></div>
+          <div className="fold-body"><SearchBuilder value={builder} onChange={setBuilder} />
+            <div className="field"><span className="label">What Scryfall is asked</span><code className="query">{query}</code></div></div>
         </details>
       </div>
 
       <div className="footer-bar">
         <div className="footer-inner">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <code className="query" title={query}>{query}</code>
-            {preview?.warnings.map((w, i) => <div key={i} className="small" style={{ color: 'var(--maybe)' }}>{w}</div>)}
-            {error && <div className="error small">{error}</div>}
-          </div>
-          <button className="btn primary" disabled={!canCreate} onClick={create}>
-            {saving ? 'Creating…' : 'Create project'}
-          </button>
+          {error && <p className="error small mid-line">{error}</p>}
+          <button type="button" className="btn primary wide-btn" disabled={!canCreate} onClick={create}>{saving ? 'Creating…' : 'Create project'}</button>
         </div>
       </div>
     </main>
