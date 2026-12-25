@@ -1,3 +1,4 @@
+import { Gone } from '../../../shared/bits';
 import { burst } from '../../../shared/burst';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { play } from '../../../shared/sound';
@@ -18,6 +19,8 @@ function phaseOf(s: ProjectState, shuffle: boolean): Phase {
   }
   return s.maybe > 0 ? 'maybe' : 'summary';
 }
+/** Cards held ready with their pictures, and when to fetch more. */
+const AHEAD = 30, LOW = 20;
 /** Which cards the queue serves for a phase. */
 const queueMode = (phase: Phase, shuffle: boolean) => (phase === 'maybe' ? 'maybe' : shuffle ? 'session' : 'swipe');
 const BATCH = 100;
@@ -38,11 +41,10 @@ function applyLocal(s: ProjectState, card: Card, from: Decision | null, to: Deci
     if (t) n.byType = { ...n.byType, [cat]: { ...t, reviewed: t.reviewed + 1 } };
   }
   n[to]++;
-  n.toCut = n.keep - n.target;
   return n;
 }
 
-// Your shortcuts: Enter = keep, Space = cut, Down = maybe, Z = undo. Arrows and B fill in the rest.
+// Your shortcuts: Enter = keep, Space = cut, Down = maybe, Z = undo. The other arrows fill in the rest.
 const KEYS: Record<string, Decision> = {
   Enter: 'keep', ArrowRight: 'keep',
   ' ': 'cut', ArrowLeft: 'cut',
@@ -80,15 +82,18 @@ export default function SwipeRoute() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const shuffle = params.get('mode') === 'shuffle';
-  return <Swipe key={`${id}-${shuffle}`} pid={id!} shuffle={shuffle} />;
+  const words = shuffle ? '' : (params.get('words') ?? '').trim();
+  return <Swipe key={`${id}-${shuffle}-${words}`} pid={id!} shuffle={shuffle} words={words} />;
 }
 
-function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
+/** `words`: only the cards that have these words on them (from *Find a card*). */
+function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: string }) {
   const [project, setProject] = useState<Project | null>(null);
   const [st, setSt] = useState<ProjectState | null>(null);
   const [queue, setQueue] = useState<Card[]>([]);
   // The type filter belongs to the ordered mode; a shuffle batch covers every type.
-  const [cat, setCatState] = useState<string | null>(() => (shuffle ? null : savedFilter(pid)));
+  const [cat, setCatState] = useState<string | null>(() => (shuffle || words ? null : savedFilter(pid)));
+  const [left, setLeft] = useState(0); // cards with those words still to decide
   const [loaded, setLoaded] = useState<{ phase: Phase; cat: string | null } | null>(null);
   const [info, setInfo] = useState<Card | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,13 +128,14 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const loadQueue = useCallback((phase: Phase, c: string | null) => {
     if (phase === 'summary') { setQueue([]); setLoaded({ phase, cat: c }); return Promise.resolve(); }
     if (phase === 'batchDone') { setQueue([]); setLoaded({ phase, cat: c }); return Promise.resolve(); }
-    return run(() => api.queue(pid, queueMode(phase, shuffle), 10, c)).then((r) => {
+    return run(() => api.queue(pid, queueMode(phase, shuffle), AHEAD, c, words)).then((r) => {
       done.current.clear();
       setQueue(r.cards);
+      setLeft(r.left);
       setLoaded({ phase, cat: c });
       settle(r.state);
     }).catch(() => {});
-  }, [pid, run, settle, shuffle]);
+  }, [pid, run, settle, shuffle, words]);
 
   useEffect(() => {
     api.project(pid).then(async (p) => {
@@ -166,31 +172,33 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     setSt((s) => s && applyLocal(s, card, from, d, shuffle && !from));
     done.current.add(card.id);
     if (!from) times.current.push(Date.now());
-    const left = queue.length - 1;
+    const ready = queue.length - 1;
+    setLeft((n) => Math.max(0, n - 1));
     setQueue((q) => q.filter((c) => c.id !== card.id));
     run(() => api.swipe(pid, card.id, d)).then((r) => settle(r.state)).catch(() => {});
     // Top up the queue in the background.
-    if (phase && phase !== 'summary' && phase !== 'batchDone' && left < 5) {
+    if (phase && phase !== 'summary' && phase !== 'batchDone' && ready < LOW) {
       const mode = queueMode(phase, shuffle);
-      run(() => api.queue(pid, mode, 12, cat)).then((r) => {
+      run(() => api.queue(pid, mode, AHEAD, cat, words)).then((r) => {
         setQueue((q) => {
-          if (q.length >= 8) return q;
+          if (q.length >= AHEAD - 4) return q;
           const have = new Set(q.map((c) => c.id));
           return [...q, ...r.cards.filter((c) => !have.has(c.id) && !done.current.has(c.id))];
         });
         settle(r.state);
       }).catch(() => {});
     }
-  }, [phase, pid, cat, queue.length, run, settle, shuffle, st, project]);
+  }, [phase, pid, cat, queue.length, run, settle, shuffle, st, project, words]);
 
   const undo = useCallback(() => {
     run(async () => {
       const r = await api.undo(pid);
       const next = phaseOf(r.state, shuffle);
-      const q = next === 'summary' || next === 'batchDone' ? { cards: [] } : await api.queue(pid, queueMode(next, shuffle), 10, cat);
-      return { r, next, cards: q.cards };
-    }).then(({ r, next, cards }) => {
+      const q = next === 'summary' || next === 'batchDone' ? { cards: [], left: 0 } : await api.queue(pid, queueMode(next, shuffle), AHEAD, cat, words);
+      return { r, next, cards: q.cards, left: q.left };
+    }).then(({ r, next, cards, left }) => {
       done.current.clear();
+      setLeft(left);
       // Bring the undone card back on top even if the type filter would hide it.
       const back = r.undone?.to === null && next === 'swipe' ? r.undone.card : null;
       setSt(r.state);
@@ -198,7 +206,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       setLoaded({ phase: next, cat });
       setListVersion((v) => v + 1);
     }).catch(() => {});
-  }, [pid, cat, run, shuffle]);
+  }, [pid, cat, run, shuffle, words]);
 
   const move = (card: Card, d: Decision, close: () => void) => {
     run(() => api.swipe(pid, card.id, d)).then((r) => {
@@ -247,7 +255,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, info, queue]);
 
-  if (error && !st) return <main className="page"><p className="error">{error}</p><Link to="/magic/projects">Back to projects</Link></main>;
+  if (error && !st) return <Gone to="/magic/projects" back="Projects">{error}</Gone>;
   if (!project || !st || !phase) return <main className="page"><div className="spinner" /></main>;
 
   const allowed: Decision[] = phase === 'maybe' ? ['keep', 'cut'] : ['keep', 'cut', 'maybe'];
@@ -256,8 +264,8 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const canUndo = st.reviewed > 0;
   const types = CATEGORIES.filter((c) => st.byType[c]);
   const ready = loaded?.phase === phase && loaded.cat === cat;
-  const eta = phase === 'swipe' ? etaText(times.current, batch ? batch.size - batch.done : st.remaining, pid) : null;
-  const typeDone = phase === 'swipe' && ready && !!cat && queue.length === 0;
+  const eta = phase === 'swipe' ? etaText(times.current, batch ? batch.size - batch.done : words ? left : st.remaining, pid) : null;
+  const typeDone = phase === 'swipe' && ready && !!(cat || words) && queue.length === 0;
 
   const header = (
     <div className="swipe-head">
@@ -266,6 +274,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         <span className="name">{project.name}</span>
         {batch
           ? <span className="round-pill">Shuffle {batch.done}/{batch.size}</span>
+          : words && phase === 'swipe' ? <span className="round-pill words-pill">“{words.replace(/"/g, '')}” · {left.toLocaleString()}</span>
           : <span className="round-pill">Round {st.round}</span>}
         {project?.dailyGoal && <span className={`goal-pill ${st.today.done ? 'done' : ''}`} title="Daily goal">
           {st.today.done ? '✓ Today' : `Today ${st.today.n}/${st.today.goal}`}
@@ -277,7 +286,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         <span><strong>{st.remaining.toLocaleString()}</strong> left</span>
         <span style={{ color: 'var(--keep)' }}><strong>{st.keep.toLocaleString()}</strong> kept</span>
         {st.maybe > 0 && <span style={{ color: 'var(--maybe)' }}>{st.maybe} maybe</span>}
-        {eta && <span className="eta">{eta} left{batch ? ' in this batch' : ''} at your pace</span>}
+        {eta && <span className="eta">{eta} left{batch ? ' in this batch' : words ? ' with these words' : ''} at your pace</span>}
       </div>
     </div>
   );
@@ -361,7 +370,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   return (
     <main className="swipe-page">
       {header}
-      {phase === 'swipe' && !shuffle && types.length > 1 && (
+      {phase === 'swipe' && !shuffle && !words && types.length > 1 && (
         <div className="type-row">
         <div className="type-bar" role="tablist" aria-label="Filter by card type">
           <button className={`type-chip ${!cat ? 'on' : ''}`} onClick={() => setCat(null)}>
@@ -383,9 +392,10 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
           <SwipeDeck ref={deck} cards={queue} allowed={allowed} onDecide={decide} onInfo={setInfo} />
         ) : typeDone ? (
           <div className="empty" style={{ border: 0 }}>
-            <h2>All {cat} reviewed</h2>
-            <p>{st.remaining.toLocaleString()} cards of other types are left this round.</p>
-            <button className="btn primary" onClick={() => setCat(null)}>Show all types</button>
+            <h2>{words ? `All cards with “${words.replace(/"/g, '')}” reviewed` : `All ${cat} reviewed`}</h2>
+            <p>{st.remaining.toLocaleString()} {words ? 'other cards' : 'cards of other types'} are left this round.</p>
+            {words ? <Link className="btn primary" to={`/magic/projects/${pid}/swipe`} replace>Continue with the rest</Link>
+              : <button className="btn primary" onClick={() => setCat(null)}>Show all types</button>}
           </div>
         ) : (
           <div className="spinner" />
@@ -416,7 +426,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {phase === 'swipe' && <> <span className="kbd">↓</span>maybe</>}
         {' '}<span className="kbd">Z</span>undo <span className="kbd">F</span>flip <span className="kbd">I</span>details
       </div>
-      {info && <CardModal card={info} onClose={() => setInfo(null)} />}
+      {info && <CardModal card={info} pid={pid} onClose={() => setInfo(null)} onNote={(note) => setQueue((q) => q.map((c) => (c.id === info.id ? { ...c, note: note || undefined } : c)))} />}
       {mile > 0 && !celebrate && <div className="mile" key={mile} role="status"><b>{mile}</b><span>today</span></div>}
       {celebrate && (
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>

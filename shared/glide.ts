@@ -5,7 +5,7 @@
  * previous one sat and animates the pseudo-element's edges from there. Nothing is added to the
  * page, and phones set to reduce motion simply get the jump.
  */
-const GROUPS = '.seg, .dock-row, .load-tabs, .tabs.lists, .list-tabs';
+const GROUPS = '.seg, .dock-row, .load-tabs, .tabs.lists';
 const isOn = (el: Element) => el.classList.contains('on') || el.classList.contains('active');
 
 export function initGlide() {

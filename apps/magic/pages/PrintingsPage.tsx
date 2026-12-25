@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Gone, Trouble } from '../../../shared/bits';
+import { say } from '../../../shared/say';
+import { shareText } from '../../../shared/share';
 import { api, type Card, type PrintingPick } from '../api';
 import { categoryOf } from '../cards';
+import { CardModal } from '../components/CardModal';
 import { ExportBox } from '../components/Shared';
 import type { Printing } from '../scryfall';
 
@@ -30,8 +34,10 @@ export default function PrintingsPage() {
   const [tab, setTab] = useState<'pick' | 'deck'>('pick');
   const [printings, setPrintings] = useState<Record<string, Printing[] | 'error'>>({});
   const [prices, setPrices] = useState<Prices | null>(null);
-  const [priceError, setPriceError] = useState<string | null>(null);
+  const [priceError, setPriceError] = useState(false);
+  const [priceGo, setPriceGo] = useState(0); // asked again by hand
   const [error, setError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Card | null>(null);
   const advance = useRef(0);
 
   useEffect(() => {
@@ -65,12 +71,12 @@ export default function PrintingsPage() {
   useEffect(() => {
     if (!allPicked || tab !== 'deck') return;
     let cancelled = false;
-    setPriceError(null);
-    api.deckPrices(pid).then((p) => !cancelled && setPrices(p)).catch((e) => !cancelled && setPriceError(e.message));
+    setPriceError(false);
+    api.deckPrices(pid).then((p) => !cancelled && setPrices(p)).catch(() => !cancelled && setPriceError(true));
     return () => { cancelled = true; };
-  }, [allPicked, tab, pid, picks]);
+  }, [allPicked, tab, pid, picks, priceGo]);
 
-  if (error) return <main className="page"><p className="error">{error}</p><Link to={`/magic/projects/${pid}`}>Back</Link></main>;
+  if (error) return <Gone to="/magic/projects" back="Projects">{error}</Gone>;
   if (!deck) return <main className="page"><div className="spinner" /></main>;
 
   const save = (card: Card, pick: PrintingPick | null) => {
@@ -85,7 +91,7 @@ export default function PrintingsPage() {
 
   const choose = (card: Card, pr: Printing) => {
     const prev = picks[card.id];
-    save(card, toPick(pr, prev?.foil ?? false));
+    save(card, { ...toPick(pr, prev?.foil ?? false), ...(prev?.own && prev.scryfallId === pr.scryfallId ? { own: true } : {}) });
     // Move on to the next card still without a printing.
     const ticket = ++advance.current;
     window.setTimeout(() => {
@@ -98,15 +104,32 @@ export default function PrintingsPage() {
     }, 350);
   };
 
-  const setFoil = (card: Card, foil: boolean) => {
+  const change = (card: Card, patch: Partial<PrintingPick>) => {
     const pick = picks[card.id];
-    if (pick) save(card, { ...pick, foil });
+    if (pick) save(card, { ...pick, ...patch });
+  };
+  /** Foil or not, and whether it is already yours. */
+  const checks = (card: Card) => {
+    const pick = picks[card.id];
+    if (!pick) return null;
+    return (
+      <div className="pick-checks">
+        {canFoil(pick.finishes) && <label className="check"><input type="checkbox" checked={pick.foil} onChange={(e) => change(card, { foil: e.target.checked })} />Foil</label>}
+        <label className="check"><input type="checkbox" checked={!!pick.own} onChange={(e) => change(card, { own: e.target.checked || undefined })} />I own it</label>
+      </div>
+    );
   };
 
   const done = deck.cards.filter((c) => picks[c.id]).length;
   const card = deck.cards[index];
   const list = card ? printings[card.id] : undefined;
   const pick = card ? picks[card.id] : undefined;
+  const missing = deck.cards.filter((c) => picks[c.id] && !picks[c.id].own);
+  const shareMissing = async () => {
+    const text = missing.map((c) => { const k = picks[c.id]; return `1 ${c.name} (${k.set.toUpperCase()}) ${k.number}${k.foil ? ' foil' : ''}`; }).join('\n');
+    if (await shareText(text) === 'copied') say('List copied');
+  };
+  const seen = viewing && picks[viewing.id];
 
   const head = (
     <div className="page-head" style={{ marginBottom: 10 }}>
@@ -144,16 +167,9 @@ export default function PrintingsPage() {
               disabled={index >= deck.cards.length - 1} aria-label="Next card">›</button>
           </div>
 
-          {pick && canFoil(pick.finishes) && (
-            <label className="check">
-              <input type="checkbox" checked={pick.foil} onChange={(e) => setFoil(card, e.target.checked)} />
-              I'll buy this one foil
-            </label>
-          )}
+          {checks(card)}
 
-          {list === 'error' && (
-            <p className="error">Could not load the printings. <button className="btn sm" onClick={() => load(card)}>Retry</button></p>
-          )}
+          {list === 'error' && <Trouble onRetry={() => load(card)}>The printings aren’t loading right now.</Trouble>}
           {!list && <div className="spinner" />}
           {list && list !== 'error' && (
             <div className="print-grid">
@@ -179,21 +195,22 @@ export default function PrintingsPage() {
       {tab === 'deck' && (
         <div className="stack">
           {allPicked ? (
-            <div className="panel stack">
-              <div className="label">Deck total</div>
+            <div className="panel deck-price">
+              <div className="label">{prices && prices.toBuy < prices.total ? 'Left to buy' : 'Deck total'}</div>
               {prices ? (
                 <>
-                  <div className="price-total">{usd(prices.total)}</div>
+                  <div className="price-total">{usd(prices.toBuy)}</div>
+                  {prices.toBuy < prices.total && <strong className="mid-line">{usd(prices.total)} for the whole deck</strong>}
                   <span className="muted small">
-                    Current Scryfall prices in USD for the printings you picked, foil where you marked it.
+                    Scryfall’s prices today, in US dollars, foil where you marked it.
                     {prices.unpriced > 0 && ` ${prices.unpriced} card${prices.unpriced === 1 ? ' has' : 's have'} no price and ${prices.unpriced === 1 ? 'is' : 'are'} not counted.`}
                   </span>
                 </>
-              ) : priceError ? <p className="error small">{priceError}</p> : <div className="spinner" style={{ margin: '10px 0' }} />}
+              ) : priceError ? <Trouble onRetry={() => setPriceGo((n) => n + 1)}>The prices aren’t loading right now.</Trouble> : <div className="spinner" style={{ margin: '10px 0' }} />}
             </div>
           ) : (
-            <p className="muted" style={{ margin: 0 }}>
-              The deck's price appears once every card has a printing. {deck.cards.length - done} to go.
+            <p className="muted mid-line">
+              The deck’s price appears once every card has a printing. {deck.cards.length - done} to go.
             </p>
           )}
 
@@ -202,9 +219,10 @@ export default function PrintingsPage() {
               const pk = picks[c.id];
               const price = allPicked && prices ? prices.lines[c.id] : undefined;
               return (
-                <button key={c.id} type="button" className={`print-cell ${pk ? 'got' : ''}`} onClick={() => { setIndex(i); setTab('pick'); }}
-                  aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}` : 'no printing yet'}`}>
+                <button key={c.id} type="button" className={`print-cell ${pk ? 'got' : ''}`} onClick={() => { if (pk) setViewing(c); else { setIndex(i); setTab('pick'); } }}
+                  aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}${pk.own ? ', owned' : ''}` : 'no printing yet'}`}>
                   {pk?.image ? <img src={pk.image} alt="" loading="lazy" /> : <span className="print-none">{c.name}</span>}
+                  {pk?.own && <span className="own-mark" aria-hidden>✓</span>}
                   <span className="print-line">{pk ? `${pk.set.toUpperCase()} #${pk.number}${pk.foil ? ' ✦' : ''}` : 'Pick one'}</span>
                   {price !== undefined && <b>{price == null ? '—' : usd(price)}</b>}
                 </button>
@@ -212,12 +230,21 @@ export default function PrintingsPage() {
             })}
           </div>
 
+          {missing.length > 0 && <button type="button" className="btn wide-btn" onClick={() => void shareMissing()}>Share {missing.length === deck.cards.length ? 'the list' : `the ${missing.length} left to buy`}</button>}
+
           <div className="panel stack">
             <h2>Decklist export</h2>
-            <span className="muted small">Cards with a printing are exported with their set code and collector number, which ManaBox imports.</span>
+            <span className="muted small mid-line">With the set and number of each printing, as ManaBox reads them.</span>
             <ExportBox projectId={pid} version={JSON.stringify(picks)} />
           </div>
         </div>
+      )}
+      {viewing && seen && (
+        <CardModal card={viewing} pid={pid} image={seen.image?.replace('/normal/', '/large/')} foil={seen.foil} onClose={() => setViewing(null)} actions={<>
+          <p className="mid-line small muted">{seen.setName} · #{seen.number}{seen.foil ? ' · foil' : ''}{allPicked && prices?.lines[viewing.id] != null ? ` · ${usd(prices.lines[viewing.id]!)}` : ''}</p>
+          {checks(viewing)}
+          <button type="button" className="btn primary wide-btn" onClick={() => { setIndex(deck.cards.indexOf(viewing)); setTab('pick'); setViewing(null); }}>Change printing</button>
+        </>} />
       )}
     </main>
   );

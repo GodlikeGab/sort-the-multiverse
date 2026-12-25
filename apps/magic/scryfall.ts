@@ -67,7 +67,7 @@ export interface SearchPage {
   warnings: string[];
 }
 
-const ORDERS = new Set(['name', 'cmc', 'color', 'edhrec']); // edhrec: commander picker suggestions only
+const ORDERS = new Set(['name', 'cmc', 'color', 'set', 'edhrec']); // edhrec: commander picker suggestions only
 function searchUrl(query: string, sort: string) {
   const p = new URLSearchParams({ q: query, unique: 'cards', order: ORDERS.has(sort) ? sort : 'name' });
   return `${BASE}/cards/search?${p}`;
@@ -201,9 +201,8 @@ export function isRealCard(c: any): boolean {
 /** The same test for a card already stored by this app, which only has its type line. */
 export const isRealStoredCard = (typeLine: string | null | undefined) => !NON_CARD_TYPE.test(typeLine ?? '');
 
-// ---------- printings (the final printing-picker round) ----------
+// ---------- rulings ----------
 
-/** One printing of a card, as the printing picker shows it. */
 const ruled = new Map<string, Promise<{ date: string; text: string }[]>>();
 /** Wizards' published rulings of a card (kept until the app closes). The card's page address names a printing. */
 export function rulings(card: Pick<Card, 'id' | 'scryfallUri'>): Promise<{ date: string; text: string }[]> {
@@ -218,6 +217,9 @@ export function rulings(card: Pick<Card, 'id' | 'scryfallUri'>): Promise<{ date:
   return r;
 }
 
+// ---------- printings (the final printing-picker round) ----------
+
+/** One printing of a card, as the printing picker shows it. */
 export interface Printing {
   scryfallId: string;
   set: string; // set code, e.g. "mh3"

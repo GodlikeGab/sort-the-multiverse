@@ -3,8 +3,17 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { api, DECISION_META, type Card, type RoundInfo, type Decision, type ProjectState } from '../api';
 import { categoryOf } from '../cards';
 import { copyText, useDebounced } from '../../../shared/hooks';
-import { download, GOAL_FROM } from '../store';
+import { say } from '../../../shared/say';
+import { shareFile } from '../../../shared/share';
+import { GOAL_FROM } from '../store';
 import { CardModal, CardTile } from './CardModal';
+
+/** Moves a card of the current round to another list, and says so with an Undo. `changed` runs both times. */
+export async function moveCard(projectId: number | string, card: Card, d: Decision, changed: () => void) {
+  await api.swipe(projectId, card.id, d);
+  changed();
+  say(`${card.name}: ${DECISION_META[d].label.toLowerCase()}`, () => api.takeBack(projectId, card.id).then(changed));
+}
 
 /** Buttons that move a reviewed card to another list. */
 export function MoveButtons({ current, onMove }: { current: string; onMove: (d: Decision) => void }) {
@@ -21,7 +30,7 @@ export function MoveButtons({ current, onMove }: { current: string; onMove: (d: 
 }
 
 /**
- * One list of a round (keep / cut / maybe / bad), grouped by card type and
+ * One list of a round (keep / cut / maybe), grouped by card type and
  * sorted A–Z inside each type. `action` adds controls to the card dialog.
  */
 export function CardList({ projectId, round, list, action, version = 0, search = '' }: {
@@ -76,7 +85,7 @@ export function CardList({ projectId, round, list, action, version = 0, search =
         </div>
       )}
       {open && (
-        <CardModal card={open} onClose={() => setOpen(null)} actions={action?.(open, () => setOpen(null))} />
+        <CardModal card={open} pid={projectId} onClose={() => setOpen(null)} actions={action?.(open, () => setOpen(null))} />
       )}
     </>
   );
@@ -128,7 +137,6 @@ export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectSt
   );
 }
 
-/** Numbers about the kept cards: how many, lands, and counts by card type. */
 /** The cards kept so far, standing in a row you can slide through; tapping one opens the lists. */
 export function KeptStrip({ projectId, round, version }: { projectId: number | string; round: number; version: unknown }) {
   const [cards, setCards] = useState<Card[]>([]);
@@ -151,7 +159,7 @@ export function KeptStrip({ projectId, round, version }: { projectId: number | s
 /** The rounds as a funnel: each as wide as its pool, narrowing to the cards kept in the last one. */
 export function Funnel({ projectId, rounds }: { projectId: number | string; rounds: RoundInfo[] }) {
   if (!rounds.length) return null;
-  const pools = rounds.map((r) => r.pool - r.hidden);
+  const pools = rounds.map((r) => r.pool);
   const last = rounds[rounds.length - 1];
   const max = Math.max(1, ...pools);
   const wide = (n: number) => 16 + (n / max) * 84; // % of the row; the smallest still reads as a piece
@@ -173,6 +181,7 @@ export function Funnel({ projectId, rounds }: { projectId: number | string; roun
   );
 }
 
+/** Numbers about the kept cards: how many, lands, and counts by card type. */
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
 
@@ -232,7 +241,7 @@ export function ExportBox({ projectId, version }: { projectId: number | string; 
       </span>
       <div className="round-acts stacked">
         <button className="btn primary" disabled={!data.text}
-          onClick={() => download(data.fileName, data.text, 'text/plain')}>
+          onClick={() => void shareFile(new File([data.text], data.fileName, { type: 'text/plain' }))}>
           Export to ManaBox (.txt)
         </button>
         <button className="btn" onClick={copy} disabled={!data.text}>{copied ? '✓ Copied' : 'Copy'}</button>

@@ -1,12 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { THIS_APP } from './app';
-import BackupPage from './BackupPage';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { APP_ID, THIS_APP } from './app';
+import { needsLook, onlyHere, useBackupStatus } from './autosave';
+import { Gone } from './bits';
+import { FreshHost, knowFresh, type Fresh } from './Fresh';
+import { later } from './later';
 import { Icon, TabIcon } from './icons';
-import { SectionLogo } from './logos';
+import { SectionLogo, type LogoId } from './logos';
 import { QuickMenu, type Quick } from './Quick';
+import { say, SayHost } from './say';
 import { play } from './sound';
-import type { Section } from './sections';
+
+const BackupPage = later(() => import('./BackupPage').then((m) => m.default));
 
 /**
  * The day it is. An installed app stays open in the background for days: coming back to it on
@@ -23,6 +28,24 @@ function useDay() {
   return day;
 }
 
+const toData = () => { location.hash = '#/data'; };
+/**
+ * Whether the backup needs its owner (a choice to make, a refused token), said on the Data button.
+ * Two things are said in words: a phone that has lost its data while GitHub holds a copy, and, once
+ * a month on Home, that this phone is the only place it is kept (Magic says that on its own Home).
+ */
+function useBackupWatch(atHome: boolean) {
+  const st = useBackupStatus();
+  const lost = !!st.conflict?.shrunk;
+  useEffect(() => { if (lost && location.hash !== '#/data') say('This phone lost its data. GitHub has a copy.', toData, { label: 'Restore', ms: 15_000 }); }, [lost]);
+  useEffect(() => {
+    if (!atHome || APP_ID === 'magic') return;
+    const t = window.setTimeout(() => void onlyHere().then((yes) => { if (yes) say('Your data is only on this phone.', toData, { label: 'Set up', ms: 9000 }); }), 12_000);
+    return () => window.clearTimeout(t);
+  }, [atHome]);
+  return needsLook(st);
+}
+
 /**
  * The frame of a separate app (rebuilt December 2026, "make the apps the best versions of what
  * they can be"): a slim header, the app's name between two equal round buttons (`corner`, Data by
@@ -30,8 +53,8 @@ function useDay() {
  * number of tabs on each side of a raised Home button (the app's logo). A page's back link sits in
  * the header's left slot (stage.css). Pages with their own bottom bar hide the dock.
  */
-export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], quick, children }: {
-  logo: Section['id']; tabs: [string, string][]; home: string; help: string; corner?: [string, string]; quick?: Quick; children: ReactNode;
+export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], quick, fresh, children }: {
+  logo: LogoId; tabs: [string, string][]; home: string; help: string; corner?: [string, string]; quick?: Quick; fresh?: Fresh; children: ReactNode;
 }) {
   const half = Math.ceil(tabs.length / 2);
   // Where we are along the dock: each tab has its own light (html[data-tab]) and slides in from its side.
@@ -51,6 +74,8 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
     return () => window.clearTimeout(t);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const day = useDay();
+  const look = useBackupWatch(pathname === home) && corner[0] === '/data';
+  knowFresh(!!fresh);
   // The logo is Home; held down anywhere, or tapped on Home itself, it opens the quick menu.
   const [menu, setMenu] = useState(false);
   const hold = useRef(0);
@@ -71,17 +96,19 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
     <div className="app">
       <header className="top-bar">
         <div className="top-bar-in">
-          <NavLink to={corner[0]} className="round corner" aria-label={corner[1]}><TabIcon label={corner[1]} /></NavLink>
+          <NavLink to={corner[0]} className="round corner" data-look={look || undefined} aria-label={look ? `${corner[1]}: the backup needs a look` : corner[1]}><TabIcon label={corner[1]} /></NavLink>
           <span className="wordmark">{THIS_APP.name}</span>
           <NavLink to={help} className="round" aria-label="Guide"><Icon name="help" size={19} className="tab-ico" /></NavLink>
         </div>
       </header>
+      <Suspense fallback={<main className="page" aria-busy="true"><div className="spinner" /></main>}>
       <Routes key={day}>
         <Route path="/" element={<Navigate to={home} replace />} />
         <Route path="/data" element={<BackupPage />} />
         {children}
-        <Route path="*" element={<main className="page"><h1>Not found</h1><Link to={home}>Go back</Link></main>} />
+        <Route path="*" element={<Gone to={home} back="Home">There is nothing at this address</Gone>} />
       </Routes>
+      </Suspense>
       <nav className="dock" aria-label={THIS_APP.name}>
         <div className="dock-row" style={{ gridTemplateColumns: `repeat(${half}, minmax(0, 1fr)) 64px repeat(${tabs.length - half}, minmax(0, 1fr))` }}>
           {tabs.slice(0, half).map(tab)}
@@ -89,7 +116,9 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
           {tabs.slice(half).map(tab)}
         </div>
       </nav>
-      {menu && quick && <QuickMenu quick={quick} onClose={() => setMenu(false)} />}
+      {menu && quick && <QuickMenu quick={quick} places={[...tabs, ...(tabs.some(([to]) => to === '/data') ? [] : [['/data', 'Data'] as [string, string]]), [help, 'Guide']]} onClose={() => setMenu(false)} />}
+      {fresh && <FreshHost fresh={fresh} />}
+      <SayHost />
     </div>
   );
 }

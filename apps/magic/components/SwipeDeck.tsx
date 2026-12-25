@@ -8,11 +8,12 @@ const VEC: Record<Decision, { x: number; y: number }> = {
   keep: { x: 1, y: 0 },
   cut: { x: -1, y: 0 },
   maybe: { x: 0, y: -1 },
-  bad: { x: 0, y: 1 },
 };
 const THRESHOLD = 90; // px of drag needed to commit
 const LONG_PRESS_MS = 450;
 const FLY_MS = 240;
+/** Pictures already asked for since the app opened. */
+const asked = new Set<string>();
 
 export interface SwipeDeckHandle {
   /** Animate the top card away as if it was swiped (buttons, keyboard). */
@@ -27,9 +28,10 @@ interface Props {
   onInfo: (card: Card) => void;
 }
 
-function directionOf(dx: number, dy: number): Decision {
+/** Which way a card is going; down decides nothing. */
+function directionOf(dx: number, dy: number): Decision | null {
   if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'keep' : 'cut';
-  return dy < 0 ? 'maybe' : 'bad';
+  return dy < 0 ? 'maybe' : null;
 }
 
 export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
@@ -49,11 +51,14 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     setLeaving(null);
   }, [topId]);
 
-  // Preload upcoming images so the next card is instant.
+  // The pictures of every card waiting, fetched ahead: the next one is instant, and a stretch
+  // without a connection does not stop you.
   useEffect(() => {
-    for (const c of cards.slice(1, 6)) {
+    for (const c of cards.slice(1)) {
       const src = c.images.large ?? c.images.normal;
-      if (src) new Image().src = src;
+      if (!src || asked.has(src)) continue;
+      asked.add(src);
+      new Image().src = src;
     }
   }, [cards]);
 
@@ -112,7 +117,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
     const d = directionOf(dx, dy);
-    if (Math.hypot(dx, dy) > THRESHOLD && allowed.includes(d)) fly(d);
+    if (d && Math.hypot(dx, dy) > THRESHOLD && allowed.includes(d)) fly(d);
     else setDrag(null);
   };
   const cancel = () => {
@@ -167,6 +172,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
             {DECISION_META[d].label}
           </span>
         ))}
+        {top.note && <span className="note-tag"><i className="ink" data-ico="note" /><span>{top.note}</span></span>}
         {top.backImages && <span className="dfc-hint">↻ double-faced</span>}
         {top.isNew && <span className={`new-tag ${top.unbanned ? 'unbanned' : ''}`}>{top.unbanned ? 'Unbanned' : 'New'}</span>}
       </div>

@@ -14,8 +14,7 @@
  * The backup format grew out of Sort the Multiverse, so its Magic record types live here too.
  */
 import { openDB, type IDBPDatabase } from 'idb';
-import type { Card, Decision, PrintingPick, ProjectState, SortKey } from '../apps/magic/api';
-import type { Builder } from '../apps/magic/query';
+import type { Builder, Card, Decision, PrintingPick, ProjectState, SortKey } from './magic';
 import { DB_NAME, LEGACY, lsKey, ownsCollection, THIS_APP } from './app';
 
 export interface RoundMeta {
@@ -60,6 +59,8 @@ export interface ProjectRec {
   art?: { image: string; card?: string; label: string } | null;
   /** The printing picked for each card of the finished deck, by oracle id. */
   printings?: Record<string, PrintingPick>;
+  /** Your own notes on its cards, by oracle id. */
+  notes?: Record<string, string>;
 }
 export interface Rc {
   pid: number;
@@ -78,7 +79,7 @@ export interface LogRec {
   cardId: string;
   prev: Decision | null;
   d: Decision;
-  badAdded: boolean; // this swipe put the card on the global bad list
+  badAdded?: boolean; // old entries only: the swipe put the card on the retired bad list
   batch?: number; // entries sharing a batch id are undone together (written by the former Bulk tool)
 }
 
@@ -90,7 +91,7 @@ let dbPromise: Promise<IDBPDatabase> | null = null;
 export function getDb() {
   dbPromise ??= (async () => {
     // Version history: 1 = projects/cards/rc/log/bad, 2 = + snapshots (automatic local backups),
-    // 3 = + items (the Games, Health and Sports sections; see src/hub/db.ts),
+    // 3 = + items (the Games, Health and Sports sections; see shared/db.ts),
     // 4 = Bad cards retired: Bad decisions become Cut and the global bad list is emptied.
     const db = await openDB(DB_NAME, 4, {
       async upgrade(d, oldVersion, _newVersion, tx) {
@@ -155,7 +156,7 @@ const restoredHooks: (() => void)[] = [];
 export function onRestored(fn: () => void) { restoredHooks.push(fn); }
 /** autosave.ts registers here to hear about every saved change. */
 export function setChangeListener(fn: () => void) { changeListener = fn; }
-/** Hub sections call this after saving, so the automatic backup follows. */
+/** Call this after saving, so the automatic backup follows. */
 export function notifyChange() { changeListener(); }
 
 const D_CODE: Record<string, string> = { keep: 'k', cut: 'c', maybe: 'm', bad: 'b' };
@@ -176,7 +177,7 @@ export interface Snapshot {
   items?: HubItem[];
 }
 
-/** A record of a hub section (see src/hub/db.ts). Collections named "cache:…" are never backed up. */
+/** A record in the `items` store (see shared/db.ts). Collections named "cache:…" are never backed up. */
 export interface HubItem { col: string; id: string; [key: string]: unknown }
 export const isCache = (col: string) => col.startsWith('cache:');
 
@@ -225,14 +226,14 @@ export async function restoreSnapshot(snap: Snapshot, onProgress: (done: number,
     if (newAt) rec.newAt = newAt;
     void tx.objectStore('rc').put(rec);
   }
-  for (const [pid, round, cardId, prev, d, badAdded, batch] of snap.log) {
-    const rec: LogRec = { pid, round, cardId, prev: prev ? D_NAME[prev] : null, d: D_NAME[d], badAdded: false && !!badAdded };
+  for (const [pid, round, cardId, prev, d, , batch] of snap.log) {
+    const rec: LogRec = { pid, round, cardId, prev: prev ? D_NAME[prev] : null, d: D_NAME[d] };
     if (batch) rec.batch = batch;
     void tx.objectStore('log').add(rec);
   }
   // The global bad list is retired: backups that still have one leave it out.
   await tx.done;
-  // Hub sections: replaced only when the backup has them (older backups do not).
+  // The `items` collections: replaced only when the backup has them (older backups do not).
   if (Array.isArray(snap.items)) {
     const itx = db.transaction('items', 'readwrite');
     let cur = await itx.store.openCursor();
@@ -314,7 +315,9 @@ export async function exportBackup() {
     data[s] = s === 'items' ? (rows as HubItem[]).filter((i) => !isCache(i.col) && ownsCollection(i.col)) : rows;
   }
   const name = LEGACY ? 'sort-the-multiverse' : `${THIS_APP.id}-backup`;
-  download(`${name}-${now().slice(0, 10)}.json`, JSON.stringify(data));
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  download(`${name}-${day}.json`, JSON.stringify(data));
   try { localStorage.setItem(lsKey('lastBackup'), now()); } catch { /* ignore */ }
 }
 
@@ -330,7 +333,7 @@ export async function importBackup(file: File | string) {
   const db = await getDb();
   const tx = db.transaction([...STORES], 'readwrite');
   for (const s of STORES) {
-    // A file made before the hub has no "items": leave the hub sections as they are.
+    // A file made before December 2026 has no "items": leave them as they are.
     if (!Array.isArray(data[s])) continue;
     if (s === 'items') continue; // below, so only this app's collections are replaced
     if (!LEGACY) continue; // Magic's part belongs to Magic only

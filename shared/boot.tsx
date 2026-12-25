@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { initAutosave } from './autosave';
 import { initDecor } from './decor';
+import { initFly } from './fly';
 import { initGlide } from './glide';
+import { initStale, loadRest } from './later';
 import { launch } from './launch';
+import { initPull } from './pull';
 import { play, unlockAudio } from './sound';
 import { initViewport } from './viewport';
 import './styles.css';
@@ -19,6 +22,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
   }
+  initStale();
   initViewport();
   launch();
   initFeel();
@@ -27,6 +31,8 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   initPops();
   initDecor();
   initGlide();
+  initFly();
+  initPull();
   initAutosave();
   for (const f of inits) f();
   createRoot(document.getElementById('root')!).render(
@@ -37,6 +43,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
       </HashRouter>
     </StrictMode>,
   );
+  loadRest();
 }
 
 /**
@@ -123,7 +130,8 @@ function ripple(el: HTMLElement, x: number, y: number) {
   if (x < r.left || x > r.right || y < r.top || y > r.bottom) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
   const layer = document.createElement('span');
   layer.className = 'ripple-layer' + (el.classList.contains('primary') ? ' on-primary' : '');
-  layer.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
+  // Under the sheet this tap may be opening, over the one it is in.
+  layer.style.cssText = `z-index:${el.closest('.modal, .toast') ? 70 : 45};left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
   const dot = document.createElement('i');
   const size = Math.max(r.width, r.height) * 2.2;
   dot.style.cssText = `left:${x - r.left - size / 2}px;top:${y - r.top - size / 2}px;width:${size}px;height:${size}px`;
@@ -133,8 +141,8 @@ function ripple(el: HTMLElement, x: number, y: number) {
 }
 
 /** Everything that gives way under a finger (a wider set than what ripples and ticks). */
-const TOUCHABLE = '.trophy-wall > button, .trophy-next, .goal-wall > button, .shot, .your-player, .podium > button, .leader-row, .gc-leaders button, .binder-slot, .duel-card, .recent-row, .air-row, .quick-tile, .quick-hit, .story-card-btn, .rest-mid, .warm-up li button, .cook-timer, .score-tile, .game-tap, .type-ring, .find-row, .hand-card, .home-tools > *, .done-lifts > button, .phase-list > button, .news-games > button, .setup-plus, .story-card, .lead-story, .round-step, .under-pick > *, .fold > summary, .plan-row, .found, .rail-card, .month-chip, .sc-cell.has, .print-cell, .pick-tile, .btn, .run-btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .plate-open, .coming-row, .load-tabs button, a.panel, button.panel, .team-card, .project, .hub-tile, .plan-card, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .phase-choices button, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate, .log-row, .lift-row, .grocery-item, .weight-btn, .poster';
-const PRESSABLE = '.trophy-wall > button, .trophy-next, .goal-wall > button, .shot, .your-player, .podium > button, .leader-row, .gc-leaders button, .binder-slot, .duel-card, .recent-row, .air-row, .quick-tile, .quick-hit, .story-card-btn, .done-lifts > button, .phase-list > button, .news-games > button, .setup-plus, .story-card, .lead-story, .round-step, .under-pick > *, .fold > summary, .plan-go, .found, .rail-card, .month-chip, .sc-cell.has, .print-cell, .pick-tile, .wall-lead, .set-hero, .meal-slot.full, .plan-item-head, .btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .coming-row, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .poster, .shelf-item.on, .log-row, .lift-row, .grocery-item';
+const TOUCHABLE = '.seat-map button, .who-won > button, .dice, .wall-card, .card-note, .seat-chip, .news-set-row, .swap-grid > button, .remind-head, .remind-days button, .weight-card, .year-wall > button, .wall-lead, .soon-hero, button.cal-row, .price-card, .queue-strip button, .free-card, .round-act, .num-notes > *, .num-covers button, .hour-bars button, .fresh-row, .map-play, .trophy-wall > button, .trophy-next, .goal-wall > button, .shot, .your-player, .podium > button, .leader-row, .gc-leaders button, .binder-slot, .duel-card, .recent-row, .air-row, .quick-tile, .quick-hit, .story-card-btn, .rest-mid, .warm-up li button, .cook-timer, .score-tile, .game-tap, .type-ring, .find-row, .done-lifts > button, .phase-list > button, .news-games > button, .setup-plus, .story-card, .lead-story, .round-step, .under-pick > *, .fold > summary, .plan-row, .found, .rail-card, .month-chip, .sc-cell.has, .print-cell, .pick-tile, .btn, .run-btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .load-tabs button, a.panel, button.panel, .team-card, .project, .cal-cell, .game-row, .news-item, .round-row, .meal-like, .print-tile, .art-tile, .type-chip, .undo-bar, .info-btn, .link-btn, .stack-plate, .bar-plate, .log-row, .lift-row, .grocery-item, .weight-btn, .poster';
+const PRESSABLE = '.seat-map button, .who-won > button, .dice, .wall-card, .card-note, .seat-chip, .news-set-row, .swap-grid > button, .remind-head, .remind-days button, .weight-card, .soon-hero, button.cal-row, .price-card, .queue-strip button, .free-card, .round-act, .num-notes > *, .num-covers button, .hour-bars button, .year-bars button, .fresh-row, .map-play, .trophy-wall > button, .trophy-next, .goal-wall > button, .shot, .your-player, .podium > button, .leader-row, .gc-leaders button, .binder-slot, .duel-card, .recent-row, .air-row, .quick-tile, .quick-hit, .story-card-btn, .done-lifts > button, .phase-list > button, .news-games > button, .setup-plus, .story-card, .lead-story, .round-step, .under-pick > *, .fold > summary, .plan-go, .found, .rail-card, .month-chip, .sc-cell.has, .print-cell, .pick-tile, .wall-lead, .set-hero, .meal-slot.full, .plan-item-head, .btn, .chip, .seg button, .dock-row a, .round, .tab, .routine-item, .phase-chip, .plate-btn, .load-tabs button, a.panel, .team-card, .project, .link-btn, .home-row, .track-row, .news-item, .weight-btn, .poster, .shelf-item.on, .log-row, .lift-row, .grocery-item';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
   if (typeof navigator.vibrate === 'function') { navigator.vibrate(6); return; }
@@ -218,11 +226,6 @@ function initSnow(now = new Date()) {
   document.body.appendChild(snow);
 }
 
-/**
- * Swipe from the left edge to go back, like a native iPhone app. Only in the installed app (Safari's
- * own edge swipe does this in the browser), only when there is a screen to go back to, and never
- * over a sheet or Magic's swipe page. A small cyan arrow follows the finger and fills once far enough.
- */
 // A number that changes in place (a tile, a weight, a goal count) gives a small pop. Only text
 // changes count, not a new screen, so arriving on a page stays calm.
 const POPS = '.stat-tile .big, .big-tile .big, .weight-btn strong, .goal-line strong, .track-card .big';
@@ -241,6 +244,11 @@ function initPops() {
   obs.observe(document.body, { characterData: true, subtree: true });
 }
 
+/**
+ * Swipe from the left edge to go back, like a native iPhone app. Only in the installed app (Safari's
+ * own edge swipe does this in the browser), only when there is a screen to go back to, and never
+ * over a sheet or Magic's full-screen pages. A small cyan arrow follows the finger and fills once far enough.
+ */
 function initEdgeBack() {
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (!installed) return;
@@ -259,7 +267,7 @@ function initEdgeBack() {
     const t = e.touches[0];
     if (t.clientX > EDGE) return;
     if (!((history.state as { idx?: number } | null)?.idx)) return;
-    if (document.querySelector('.backdrop, .swipe-page')) return;
+    if (document.querySelector('.backdrop, .swipe-page, .full-page')) return;
     x0 = t.clientX; y0 = t.clientY; dx = 0; state = 1;
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {

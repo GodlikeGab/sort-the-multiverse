@@ -30,6 +30,7 @@ const PATHS: Record<string, string> = {
   ban: D('<circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/>'),
   library: D('<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9.5v5M6.5 12h5M15.5 10.5h.01M16.5 13.5h.01"/>'),
   play: D('<path d="M8 5.5v13l10.5-6.5z"/>'),
+  pause: D('<path d="M8.5 5.5v13M15.5 5.5v13"/>'),
   check: D('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   flag: D('<path d="M5.5 20.5V4.5M5.5 5h11l-2 4 2 4h-11"/>'),
   plus: D('<path d="M12 5v14M5 12h14"/>'),
@@ -56,15 +57,50 @@ const PATHS: Record<string, string> = {
   tv: D('<rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M8.5 3.5L12 7l3.5-3.5"/>'),
   note: D('<path d="M6 4h12v11l-5 5H6z"/><path d="M18 15h-5v5M9 8.5h6M9 12h4"/>'),
   stretch: D('<circle cx="14.500" cy="4.800" r="1.800"/><path d="M13 8.500c-2 2.500-3 4-3 6.500M13 8.500L18.500 6M12 10l5.500 1.500M10 15l-5 3.500M10 15l4 1.500 1 4"/>'),
+  drop: D('<path d="M12 3.500c3.600 4.200 6 7 6 10.200a6 6 0 0 1-12 0c0-3.200 2.400-6 6-10.200z"/>'),
   target: D('<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>'),
   versus: D('<rect x="3.500" y="6" width="7" height="12" rx="1.800"/><rect x="13.500" y="6" width="7" height="12" rx="1.800"/><path d="M7 3.500v0M17 20.500v0"/>'),
   binder: D('<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/>'),
   controller: D('<path d="M8 8h8a5 5 0 0 1 4.800 3.800l.7 3.200a2.300 2.300 0 0 1-4 2L15.500 15h-7l-2 2a2.300 2.300 0 0 1-4-2l.7-3.200A5 5 0 0 1 8 8z"/><path d="M8.500 10.500v2.500M7.200 11.800h2.600M15.500 11.800h.01"/>'),
+  scale: D('<rect x="3.5" y="4.500" width="17" height="15.500" rx="4"/><path d="M8 9.500a5.500 5.500 0 0 1 8 0l-2.300 2.300a2.400 2.400 0 0 0-3.400 0zM12 9.200l1-2"/>'),
+  swap: D('<path d="M4 8.500h14M14.500 5L18 8.500 14.500 12M20 15.500H6M9.500 12L6 15.500 9.500 19"/>'),
+  route: D('<circle cx="6" cy="18" r="2.200"/><circle cx="18" cy="6" r="2.200"/><path d="M8.200 18h7a3.500 3.500 0 0 0 0-7h-6.400a2.500 2.500 0 0 1 0-5h7"/>'),
+  bell: D('<path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.500H5zM10 20.500h4"/>'),
+  tag: D('<path d="M4 12.500V5.500A1.500 1.500 0 0 1 5.500 4h7L20 11.500a1.800 1.800 0 0 1 0 2.500L14 20a1.800 1.800 0 0 1-2.500 0z"/><circle cx="8.500" cy="8.500" r="1.200"/>'),
+  crown: D('<path d="M4 8l4 4 4-7 4 7 4-4-1.500 10.500h-13zM6 21h12"/>'),
+  swords: D('<path d="M4 4l10.500 10.500M20 4L9.500 14.500M12.500 16.500l4-4M7.500 12.500l4 4M15.500 15.500L19 19M8.500 15.500L5 19"/>'),
+  table: D('<rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M7.500 9h2.500v3.500H7.500zM14 9h2.500v3.500H14zM7.500 15.500h9"/>'),
+  rink: D('<rect x="3" y="6" width="18" height="12" rx="5"/><path d="M12 6v12M8 6v12M16 6v12"/><circle cx="12" cy="12" r="1.600"/>'),
+  image: D('<rect x="4" y="4.500" width="16" height="15" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="M4.500 17l4.500-4 3.500 3 3-2.500 4 3.500"/>'),
+  grid: D('<rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/>'),
   eye: D('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
 };
 
 /** Section headings: first match wins (words are lower-case, without leading symbols). */
 const HEADINGS: [RegExp, string][] = [
+  [/^achievements/, 'trophy'],
+  [/^try your deck/, 'table'],
+  [/^finished by year|^still to come/, 'calendar'],
+  [/^what you come back to/, 'heart'],
+  [/^where they stand/, 'library'],
+  [/^most played/, 'clock'],
+  [/^body weight|^weigh/, 'scale'],
+  [/^how you train/, 'clock'],
+  [/^muscles/, 'dumbbell'],
+  [/^reminders/, 'bell'],
+  [/^(your )?(route|path)\b/, 'route'],
+  [/^(on sale|sales?\b|free (now|to keep))/, 'tag'],
+  [/^(play next|up next|next to play)/, 'play'],
+  [/^(shot map|shots\b|every shot)/, 'target'],
+  [/^(every )?drives?\b/, 'route'],
+  [/^chance of winning/, 'chart'],
+  [/^box score/, 'table'],
+  [/^(forwards|defence|goalies|offence|special teams)$/, 'user'],
+  [/^(playoff|title chances|the race|road to)/, 'trophy'],
+  [/^(roster|players|out\b|injur|injured)/, 'user'],
+  [/^(games? played|table games|your games|last games?$)/, 'swords'],
+  [/^(revealed|first look|gallery)/, 'image'],
+  [/^(the words|keywords)/, 'book'],
   [/^(other )?workouts?\b|^lifting/, 'dumbbell'],
   [/^(walks?|runs?|running|outings?)\b/, 'shoe'],
   [/^(this|next|last) (week|month)|^coming (soon|up)|^calendar|^upcoming(?! sets)|^(in )?(january|february|march|april|may|june|july|august|september|october|november|december)\b|^not dated|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/, 'calendar'],
@@ -80,7 +116,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^streaks?|^in a row|^most hyped/, 'flame'],
   [/^(around the league|scores|how it went|by period)/, 'shield'],
   [/^(scoring|key plays|latest plays)/, 'flag'],
-  [/^(the numbers|who led)/, 'chart'],
+  [/^(the numbers|who led|best so far)/, 'chart'],
   [/^by card type/, 'cards'],
   [/^(yesterday|earlier$|(mon|tue|wed|thu|fri|sat|sun),)/, 'calendar'],
   [/^all time|^records?|^best|^track record/, 'trophy'],
@@ -94,6 +130,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^from the developers|^official/, 'megaphone'],
   [/^your teams|^teams?\b|^standings|conference$|division$|^(nhl|nfl|nba)\b|^overall/, 'shield'],
   [/^safe/, 'shieldcheck'],
+  [/^a game, this season|, last \d+ games$/, 'chart'],
   [/^your parlay|^parlay|^bets?\b|^slip/, 'ticket'],
   [/^player|^leaders/, 'user'],
   [/^upcoming sets|^sets\b|^decks?\b|^kept|^cards?\b|^(other )?projects/, 'cards'],
@@ -109,9 +146,40 @@ const HEADINGS: [RegExp, string][] = [
 
 /** Buttons: the whole label, first match wins. Labels that start with a symbol (+ ↻ ✕ ‹ ›) already have one. */
 const BUTTONS: [RegExp, string][] = [
+  [/^what.s new|^discover/, 'sparkle'],
+  [/^(start a game|back to the game)/, 'crown'],
+  [/^(drop this game|cut it from)/, 'trash'],
+  [/^see the \d* ?cards?/, 'image'],
+  [/^add a note/, 'note'],
+  [/^card words/, 'book'],
+  [/^last decisions/, 'history'],
+  [/^this round.s lists/, 'list'],
+  [/^change printing/, 'cards'],
+  [/^put into your hand/, 'hand'],
+  [/^put on the bottom/, 'download'],
+  [/^cast it/, 'sparkle'],
+  [/^onto the battlefield/, 'table'],
+  [/^(un)?tap$/, 'refresh'],
+  [/^(in numbers|your games in numbers)/, 'chart'],
+  [/^(play next|play it$)/, 'play'],
+  [/^look again/, 'refresh'],
+  [/^steam\b/, 'link'],
+  [/^add all \d+ releases/, 'calendar'],
+  [/^(swap exercise|machine taken|something else)/, 'swap'],
+  [/^(remind me|reminders|set reminders)/, 'bell'],
+  [/^(log weight|weigh in|save weight)/, 'scale'],
+  [/^(playtest|play test|play a hand|play it out)/, 'table'],
+  [/^(life counter|new game|play a game)/, 'crown'],
+  [/^(poster|make a poster|deck poster)/, 'image'],
+  [/^(share|send the)\b/, 'upload'],
+  [/^(compare)\b/, 'versus'],
+  [/^(roll|flip)\b/, 'dice'],
+  [/^(read|open the post)/, 'book'],
+  [/^(roster|players)\b/, 'user'],
+  [/^(first look|see the cards|gallery)/, 'image'],
   [/^stretch|^start stretching/, 'stretch'],
   [/^(set a|change) goal/, 'target'],
-  [/^add (to|these games to) calendar/, 'calendar'],
+  [/^add (to|it to|these games to|all \d+ to) calendar/, 'calendar'],
   [/^follow player/, 'heart'],
   [/^face-?off/, 'versus'],
   [/^binder/, 'binder'],
@@ -133,6 +201,7 @@ const BUTTONS: [RegExp, string][] = [
   [/^(import|restore|load)\b/, 'upload'],
   [/^connect|^link\b|^sign in/, 'link'],
   [/^(delete|remove|clear)\b/, 'trash'],
+  [/^secondary$/, 'swap'],
   [/^(edit|change|rename)\b/, 'pencil'],
   [/^undo\b/, 'undo'],
   [/^(swap|shuffle|deal|daily shuffle)\b/, 'shuffle'],
@@ -174,7 +243,7 @@ function decorate() {
     if (seen.get(el) === t) return;
     seen.set(el, t);
     // Labels that start with a symbol or emoji, carry a picture, or are long keep their look.
-    const own = !/^[A-Za-z]/.test(t) || t.length > 30 || el.querySelector('svg, img') !== null || el.classList.contains('close');
+    const own = !/^[A-Za-z]/.test(t) || t.length > 30 || el.querySelector('svg, img') !== null || el.classList.contains('close') || el.closest('.no-ico') !== null;
     set(el, 'data-ico', own ? undefined : pick(BUTTONS, plain(t)));
   });
   document.querySelectorAll('.empty h2, .empty p, p.muted, span.muted, div.muted, p.faint, div.faint, p.small').forEach((el) => {
@@ -197,7 +266,7 @@ function decorate() {
 }
 
 /** Rows of chips that scroll sideways fade out at the edge that has more to show. */
-const SCROLLERS = '.chip-scroll, .tabs:not(.lists), .type-bar, .chips-row';
+const SCROLLERS = '.chip-scroll, .tabs:not(.lists), .type-bar';
 function fade(el: Element) {
   const { scrollLeft: x, scrollWidth: w, clientWidth: c } = el as HTMLElement;
   const v = w - c > 4 ? (x > 4 ? 'l' : '') + (x < w - c - 4 ? 'r' : '') : '';

@@ -56,7 +56,7 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
             <button className={`art-tile ${!chosen ? 'on' : ''}`} onClick={() => pick(null)}>
               {project.commander.images.normal ? <img src={project.commander.images.normal} alt="" /> : <span className="thumb-empty" />}
               <span className="print-set">Default</span>
-              <span className="print-meta">The commander's usual art</span>
+              <span className="print-meta">The commander’s usual art</span>
             </button>
           )}
           {prints?.map((pr) => (

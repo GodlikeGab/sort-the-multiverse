@@ -7,25 +7,21 @@
  *   cards     every card a search has returned, by Scryfall oracle id
  *   rc        "round cards": one record per card per round, with its decision
  *   log       every decision change, so undo is unlimited and exact
- *   bad       the global bad-cards list
+ *   (bad, a list retired in December 2026, stays in the database, empty)
  */
 import type {
   PrintingPick,
   Card, Decision, NewProject, Project, ProjectState, RoundInfo, SortKey,
 } from './api';
 import { CATEGORIES, categoryOf, categoryRank } from './cards';
+import { expectLess } from '../../shared/autosave';
 import { banKey, banList, unbannedNames } from './news';
 import {
   fetchByOracleIds, fetchPricesById, fetchPrintings, isRealCard, isRealStoredCard, searchAll, searchFirstPage, toCard,
   type Printing,
 } from './scryfall';
 
-const ALL_BASICS = [
-  'Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes',
-  'Snow-Covered Plains', 'Snow-Covered Island', 'Snow-Covered Swamp',
-  'Snow-Covered Mountain', 'Snow-Covered Forest', 'Snow-Covered Wastes',
-];
-const DECISIONS: Decision[] = ['keep', 'cut', 'maybe', 'bad'];
+const DECISIONS: Decision[] = ['keep', 'cut', 'maybe'];
 /** Every deck is exactly 100 cards. Basic lands are added outside the app, in whatever slots are left. */
 const DECK_SIZE = 100;
 /** The daily goal: this many new decisions in a day (one shuffle batch). */
@@ -42,13 +38,12 @@ import {
   exportBackup, importBackup, storageInfo,
   type LogRec, type ProjectRec, type Rc,
 } from '../../shared/store';
-export { download, notifyChange } from '../../shared/store';
+export { notifyChange } from '../../shared/store';
 
 // ---------- in-memory view of rounds (kept in step with the database) ----------
 
 interface RoundMem { items: Rc[]; byId: Map<string, Rc> }
 const roundCache = new Map<string, RoundMem>();
-let badSet: Set<string> | null = null;
 
 async function loadRound(pid: number, round: number): Promise<RoundMem> {
   const key = `${pid}:${round}`;
@@ -67,28 +62,30 @@ const dropCache = (pid: number) => {
   for (const k of [...roundCache.keys()]) if (k.startsWith(`${pid}:`)) roundCache.delete(k);
 };
 
-async function getBad(): Promise<Set<string>> {
-  if (!badSet) badSet = new Set((await (await getDb()).getAllKeys('bad')) as string[]);
-  return badSet;
+/**
+ * Changes wait for each other, so two made at the same moment (a swipe and the page behind it, two
+ * quick picks, a check that has just found new cards) cannot undo one another.
+ */
+let line: Promise<unknown> = Promise.resolve();
+function inLine<T>(job: () => Promise<T>): Promise<T> {
+  const done = line.then(job);
+  line = done.catch(() => {});
+  return done;
 }
 
 async function getRec(id: number | string): Promise<ProjectRec> {
   const p = (await (await getDb()).get('projects', Number(id))) as ProjectRec | undefined;
-  return p ?? fail('Project not found');
+  return p ?? fail('This project isn’t here any more');
 }
 async function getReady(id: number | string) {
   const p = await getRec(id);
-  if (p.status !== 'ready') fail('Project cards are not loaded yet');
+  if (p.status !== 'ready') fail('The cards of this project aren’t downloaded yet');
   return p;
 }
 
-function counts(p: ProjectRec, items: Rc[], bad: Set<string>) {
-  const c = { pool: items.length, keep: 0, cut: 0, maybe: 0, bad: 0, hidden: 0, undecided: 0 };
-  for (const i of items) {
-    if (i.d) c[i.d]++;
-    else if (!p.ignoreBad && bad.has(i.cardId)) c.hidden++; // hidden by the global bad list
-    else c.undecided++;
-  }
+function counts(items: Rc[]) {
+  const c = { pool: items.length, keep: 0, cut: 0, maybe: 0, undecided: 0 };
+  for (const i of items) c[i.d ?? 'undecided']++;
   return c;
 }
 
@@ -124,43 +121,39 @@ function countToday(p: ProjectRec, delta: number) {
 }
 
 /** Everything the UI shows about where a project stands. */
-function computeState(p: ProjectRec, items: Rc[], bad: Set<string>): ProjectState {
-  const c = counts(p, items, bad);
+function computeState(p: ProjectRec, items: Rc[]): ProjectState {
+  const c = counts(items);
   const byType: ProjectState['byType'] = {};
   let newCount = 0;
   for (const i of items) {
-    if (!i.d && !p.ignoreBad && bad.has(i.cardId)) continue; // hidden
     if (!i.d && i.newAt) newCount++;
     const t = (byType[i.cat ?? 'Other'] ??= { total: 0, reviewed: 0 });
     t.total++;
     if (i.d) t.reviewed++;
   }
   // Progress of the daily-shuffle batch. A card counts as done once it is decided in
-  // either mode, hidden by the bad list, or gone from the pool.
+  // either mode, or gone from the pool.
   let session: ProjectState['session'] = null;
   if (p.session && p.session.round === p.currentRound && p.session.ids.length) {
     const ids = new Set(p.session.ids);
     let open = 0;
     for (const i of items) {
-      if (ids.has(i.cardId) && !i.d && (p.ignoreBad || !bad.has(i.cardId))) open++;
+      if (ids.has(i.cardId) && !i.d) open++;
     }
     session = { done: ids.size - open, size: ids.size };
   }
-  const commanderCount = p.commanderId ? 1 : 0;
-  const target = DECK_SIZE - commanderCount; // the most non-basic cards a deck can hold
-  const total = c.pool - c.hidden;
-  const reviewed = c.keep + c.cut + c.maybe + c.bad;
+  const room = DECK_SIZE - (p.commanderId ? 1 : 0); // the most non-basic cards a deck can hold
+  const total = c.pool;
+  const reviewed = c.keep + c.cut + c.maybe;
   const resolved = c.undecided === 0 && c.maybe === 0;
   // Ready: the round is fully decided and the kept cards fit in the deck. Slots left
   // open are for basic lands. (A fresh round whose whole pool already fits also counts.)
-  const freshFit = reviewed === 0 && p.currentRound > 1 && total <= target;
+  const freshFit = reviewed === 0 && p.currentRound > 1 && total <= room;
   return {
     round: p.currentRound, total, reviewed, remaining: c.undecided,
-    keep: c.keep, cut: c.cut, maybe: c.maybe, bad: c.bad, hidden: c.hidden,
-    deckSize: DECK_SIZE, commanderCount, target,
-    toCut: (freshFit ? total : c.keep) - target, // >0: still to cut, <0: slots open for basics
+    keep: c.keep, cut: c.cut, maybe: c.maybe,
     resolved,
-    complete: total > 0 && ((resolved && c.keep > 0 && c.keep <= target) || freshFit),
+    complete: total > 0 && ((resolved && c.keep > 0 && c.keep <= room) || freshFit),
     deckFromPool: freshFit,
     newCount,
     session,
@@ -171,7 +164,7 @@ function computeState(p: ProjectRec, items: Rc[], bad: Set<string>): ProjectStat
 
 async function freshState(p: ProjectRec): Promise<ProjectState | null> {
   if (p.status !== 'ready') return null;
-  return computeState(p, (await loadRound(p.id, p.currentRound)).items, await getBad());
+  return computeState(p, (await loadRound(p.id, p.currentRound)).items);
 }
 
 /** The first project in the priority order: the only one with the daily goal. */
@@ -185,9 +178,8 @@ async function toProject(p: ProjectRec, state: ProjectState | null, top?: number
   const topId = top === undefined ? await topProjectId() : top;
   return {
     id: p.id, name: p.name, query: p.query, builder: p.builder, format: p.format,
-    deckSize: p.deckSize,
     commander: p.commanderId ? ((await db.get('cards', p.commanderId)) as Card) ?? null : null,
-    sort: p.sort, ignoreBad: p.ignoreBad, basics: p.basics, status: p.status, load: p.load,
+    sort: p.sort, status: p.status, load: p.load,
     createdAt: p.createdAt, lastActivityAt: p.lastActivityAt,
     scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null, bansKey: p.bansKey ?? null,
     // The daily goal is always worked out afresh: a cached state may be from an older
@@ -196,20 +188,31 @@ async function toProject(p: ProjectRec, state: ProjectState | null, top?: number
   };
 }
 
+export interface Held { project: number; projectName: string; cardId: string; name: string }
+/** Letters without their accents, for looking things up only (names are never stored changed). */
+const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Every card of a round as one line of plain text, read once: searching the rules text of thousands of cards. */
+let textOf: { key: string; text: Map<string, string> } | null = null;
+async function roundText(pid: number, round: number, items: Rc[]): Promise<Map<string, string>> {
+  const key = `${pid}:${round}:${items.length}`;
+  if (textOf?.key !== key) {
+    const cards = await getCards(items.map((i) => i.cardId));
+    textOf = { key, text: new Map(cards.map((c) => [c.id, bare([c.name, c.typeLine, c.oracleText, ...(c.faces ?? []).map((f) => f.typeLine)].filter(Boolean).join('\n'))])) };
+  }
+  return textOf.text;
+}
+/** Every word typed must be there; "quoted words" together, as typed. */
+function hasWords(q: string): (text: string | undefined) => boolean {
+  const parts = [...bare(q).matchAll(/"([^"]+)"|(\S+)/g)].map((m) => (m[1] ?? m[2]).replace(/"/g, '').trim()).filter(Boolean);
+  return (text) => !!text && parts.length > 0 && parts.every((p) => text.includes(p));
+}
+
 async function getCards(ids: string[]): Promise<Card[]> {
   const db = await getDb();
   const tx = db.transaction('cards');
   const cards = await Promise.all(ids.map((id) => tx.store.get(id) as Promise<Card | undefined>));
   return cards.filter((c): c is Card => !!c);
-}
-
-function cleanBasics(raw: Record<string, number>): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const name of ALL_BASICS) {
-    const n = Math.floor(Number(raw[name]));
-    if (n > 0) out[name] = Math.min(n, 999);
-  }
-  return out;
 }
 
 function shuffle<T>(a: T[]) {
@@ -237,7 +240,6 @@ async function downloadProject(id: number) {
       });
       void ptx.done.catch(() => {});
     });
-    const bad = await getBad();
     if (!raw.length) fail('The search returned no cards.');
     const seen = new Set<string>();
     const real = raw.filter(isRealCard); // no tokens, emblems or pack inserts
@@ -268,7 +270,7 @@ async function downloadProject(id: number) {
       rounds: [{ number: 1, status: 'active', startedAt: now(), closedAt: null }],
       state: null,
     };
-    next.state = computeState(next, rcs, bad);
+    next.state = computeState(next, rcs);
     void tx.objectStore('projects').put(next);
     await tx.done;
     dropCache(id);
@@ -290,7 +292,7 @@ async function downloadProject(id: number) {
 /**
  * Removes tokens and other non-cards that a new-card check added to a project
  * (only cards carrying `newAt` are considered), together with their undo-log
- * entries and any place on the bad list. Returns how many were removed.
+ * entries. Returns how many were removed.
  */
 export async function purgeNonCards(pid: number): Promise<number> {
   const db = await getDb();
@@ -304,27 +306,24 @@ export async function purgeNonCards(pid: number): Promise<number> {
   const ids = new Set(junk.map((r) => r.cardId));
   const names = new Set(junk.map((r) => r.name));
 
-  const tx = db.transaction(['projects', 'rc', 'log', 'bad'], 'readwrite');
+  const tx = db.transaction(['projects', 'rc', 'log'], 'readwrite');
   for (const r of junk) void tx.objectStore('rc').delete([r.pid, r.round, r.cardId]);
   let cur = await tx.objectStore('log').index('pr').openCursor(IDBKeyRange.bound([pid, 0], [pid, Infinity]));
   while (cur) {
     if (ids.has((cur.value as LogRec).cardId)) void cur.delete();
     cur = await cur.continue();
   }
-  for (const cid of ids) void tx.objectStore('bad').delete(cid);
-  if (p.lastAdded) {
-    const kept = p.lastAdded.names.filter((n) => !names.has(n));
-    const count = p.lastAdded.count - (p.lastAdded.names.length - kept.length);
-    p.lastAdded = count > 0 ? { ...p.lastAdded, names: kept, count } : null;
+  const q = (await tx.objectStore('projects').get(pid)) as ProjectRec | undefined;
+  if (q?.lastAdded) {
+    const kept = q.lastAdded.names.filter((n) => !names.has(n));
+    const count = q.lastAdded.count - (q.lastAdded.names.length - kept.length);
+    q.lastAdded = count > 0 ? { ...q.lastAdded, names: kept, count } : null;
+    void tx.objectStore('projects').put(q);
   }
-  void tx.objectStore('projects').put(p);
   await tx.done;
 
   dropCache(pid);
-  badSet = null;
-  const cleaned = (await db.get('projects', pid)) as ProjectRec;
-  cleaned.state = await freshState(cleaned);
-  await db.put('projects', cleaned);
+  await api.project(pid); // its numbers, worked out again without them
   notifyChange();
   window.dispatchEvent(new Event('stm:projects'));
   return junk.length;
@@ -338,11 +337,67 @@ export async function purgeNonCardsEverywhere() {
 /** The finished deck: commander first, then kept cards by card type and name. */
 async function deckOf(p: ProjectRec) {
   const { items } = await loadRound(p.id, p.currentRound);
-  const s = computeState(p, items, await getBad());
+  const s = computeState(p, items);
   const kept = items
     .filter((i) => (s.deckFromPool ? true : i.d === 'keep'))
     .sort((a, b) => categoryRank(a.cat) - categoryRank(b.cat) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   return { s, kept, ids: [...(p.commanderId ? [p.commanderId] : []), ...kept.map((i) => i.cardId)] };
+}
+
+/** The last part of a check: the cards it found that are new to the pool join the current round, undecided. */
+async function addFound(id: number | string, found: Card[], bansKey: string | null): Promise<{ p: ProjectRec; fresh: number; names: string[] }> {
+  // Remove anything an earlier check added that is not a real card.
+  await purgeNonCards(Number(id));
+  // The download took a while: read the project again, it may have moved on.
+  const p = await getReady(id);
+  const first = await loadRound(p.id, 1);
+  const mem = await loadRound(p.id, p.currentRound);
+  const inPool = (cid: string) => first.byId.has(cid) || mem.byId.has(cid);
+  const fresh = found.filter((c) => !inPool(c.id) && c.id !== p.commanderId);
+  const t = now();
+  const db = await getDb();
+
+  // Random order: new cards come up next. Any other order: they are slotted in below.
+  const todo = mem.items.filter((i) => !i.d);
+  let pos = p.sort === 'random'
+    ? (todo.length ? Math.min(...todo.map((i) => i.pos)) : 0) - fresh.length
+    : mem.items.reduce((m, i) => Math.max(m, i.pos), -1) + 1;
+  const recs: Rc[] = fresh.map((c) => ({
+    pid: p.id, round: p.currentRound, cardId: c.id, name: c.name, cat: categoryOf(c.typeLine), pos: pos++, d: null, newAt: t,
+  }));
+  const before = mem.items.length;
+  const tx = db.transaction(['cards', 'rc'], 'readwrite');
+  // Cards already in the pool are refreshed as well: previews get their final text and better images later.
+  for (const c of found) if (inPool(c.id) || fresh.includes(c)) void tx.objectStore('cards').put(c);
+  for (const r of recs) void tx.objectStore('rc').put(r);
+  await tx.done;
+  for (const r of recs) {
+    mem.items.push(r);
+    mem.byId.set(r.cardId, r);
+  }
+  mem.items.sort((a, b) => a.pos - b.pos);
+  // Guard against cards silently going missing: the pool must have grown by exactly that many.
+  if (mem.items.length !== before + fresh.length) {
+    dropCache(p.id);
+    fail('The new cards were not all saved. Check again.');
+  }
+
+  const names = fresh.map((c) => c.name).sort((a, b) => a.localeCompare(b));
+  const unb = await unbannedNames();
+  const unbanned = names.filter((n) => unb.has(n));
+  // Unbanned cards first, so they are never cut from the 30 names shown.
+  const shown = [...unbanned, ...names.filter((n) => !unb.has(n))].slice(0, 30);
+  // Read once more as it is saved: a card decided meanwhile has moved today's count.
+  const ptx = db.transaction('projects', 'readwrite');
+  const q = (await ptx.store.get(p.id)) as ProjectRec | undefined;
+  if (!q) return { p, fresh: 0, names: [] }; // deleted while it was checked
+  q.scannedAt = t;
+  if (bansKey) q.bansKey = bansKey;
+  if (fresh.length) q.lastAdded = { at: t, count: fresh.length, names: shown, ...(unbanned.length ? { unbanned } : {}) };
+  q.state = computeState(q, mem.items);
+  void ptx.store.put(q);
+  await ptx.done;
+  return { p, fresh: fresh.length, names };
 }
 
 const printingCache = new Map<string, Promise<Printing[]>>();
@@ -376,7 +431,6 @@ export const api = {
   },
 
   async projects(): Promise<Project[]> {
-    await getBad();
     const recs = (await (await getDb()).getAll('projects')) as ProjectRec[];
     recs.sort(byPriority);
     // Report each project's place in the list as its priority (1 = first).
@@ -389,7 +443,11 @@ export const api = {
     const p = await getRec(id);
     const state = await freshState(p);
     if (state && JSON.stringify(state) !== JSON.stringify(p.state)) {
-      await (await getDb()).put('projects', { ...p, state });
+      // Read and saved in one step: a decision being saved at this moment keeps its count.
+      const tx = (await getDb()).transaction('projects', 'readwrite');
+      const cur = (await tx.store.get(p.id)) as ProjectRec | undefined;
+      if (cur) void tx.store.put({ ...cur, state });
+      await tx.done;
     }
     return toProject(p, state);
   },
@@ -397,14 +455,12 @@ export const api = {
   async createProject(n: NewProject): Promise<Project> {
     if (!n.name.trim()) fail('Give the project a name');
     if (!n.query.trim()) fail('The search is empty');
-    if (!(n.deckSize > 0 && n.deckSize <= 1000)) fail('Invalid deck size');
-    await getBad();
     // A new project goes to the end of the priority order.
     const last = ((await (await getDb()).getAll('projects')) as ProjectRec[]).reduce((m, p) => Math.max(m, p.priority ?? 0), 0);
     const rec: Omit<ProjectRec, 'id'> = {
       priority: last + 1,
       name: n.name.trim(), query: n.query.trim(), builder: n.builder, format: n.format,
-      deckSize: Math.floor(n.deckSize), commanderId: n.commanderId, sort: n.sort,
+      deckSize: DECK_SIZE, commanderId: n.commanderId, sort: n.sort,
       ignoreBad: false, basics: {}, currentRound: 1, status: 'loading',
       load: { fetched: 0, total: 0, error: null }, createdAt: now(), lastActivityAt: null,
       rounds: [], state: null,
@@ -414,20 +470,9 @@ export const api = {
     return toProject({ ...rec, id }, null);
   },
 
-  /** Settings that can change at any time. */
-  async updateProject(
-    id: number | string,
-    patch: Partial<{ name: string; deckSize: number; basics: Record<string, number>; ignoreBad: boolean }>,
-  ): Promise<Project> {
+  async rename(id: number | string, name: string): Promise<Project> {
     const p = await getRec(id);
-    if (patch.name?.trim()) p.name = patch.name.trim();
-    if (patch.deckSize !== undefined) {
-      const n = Math.floor(patch.deckSize);
-      if (!(n > 0 && n <= 1000)) fail('Invalid deck size');
-      p.deckSize = n;
-    }
-    if (patch.basics) p.basics = cleanBasics(patch.basics);
-    if (patch.ignoreBad !== undefined) p.ignoreBad = patch.ignoreBad;
+    if (name.trim()) p.name = name.trim();
     p.state = await freshState(p);
     await (await getDb()).put('projects', p);
     return toProject(p, p.state);
@@ -435,6 +480,7 @@ export const api = {
 
   async deleteProject(id: number | string) {
     const pid = Number(id);
+    expectLess();
     const tx = (await getDb()).transaction(['projects', 'rc', 'log'], 'readwrite');
     void tx.objectStore('projects').delete(pid);
     void tx.objectStore('rc').delete(IDBKeyRange.bound([pid], [pid, []]));
@@ -454,28 +500,39 @@ export const api = {
     return toProject(next, null);
   },
 
-  /** Next cards to swipe. mode "maybe" returns this round's Maybe cards instead. */
-  async queue(id: number | string, mode: 'swipe' | 'maybe' | 'session', limit = 8, cat: string | null = null) {
+  /**
+   * Next cards to swipe. mode "maybe" returns this round's Maybe cards instead. `words` keeps only
+   * the cards whose name, type or rules text has them all; `left` then says how many there are.
+   */
+  async queue(id: number | string, mode: 'swipe' | 'maybe' | 'session', limit = 8, cat: string | null = null, words = '') {
     const p = await getReady(id);
     const { items, byId } = await loadRound(p.id, p.currentRound);
-    const bad = await getBad();
     const ids: string[] = [];
     if (mode === 'session') {
       // The batch's cards in the order they were dealt; decided ones are skipped.
       const s = p.session && p.session.round === p.currentRound ? p.session.ids : [];
       for (const cid of s) {
         const i = byId.get(cid);
-        if (i && !i.d && (p.ignoreBad || !bad.has(cid)) && ids.push(cid) >= limit) break;
+        if (i && !i.d && ids.push(cid) >= limit) break;
       }
     }
+    const text = words && mode === 'swipe' ? await roundText(p.id, p.currentRound, items) : null;
+    const fits = hasWords(words);
+    let left = 0;
     for (const i of mode === 'session' ? [] : items) {
       if (cat && mode === 'swipe' && i.cat !== cat) continue;
-      const want = mode === 'maybe' ? i.d === 'maybe' : !i.d && (p.ignoreBad || !bad.has(i.cardId));
-      if (want && ids.push(i.cardId) >= limit) break;
+      const want = mode === 'maybe' ? i.d === 'maybe' : !i.d;
+      if (!want || (text && !fits(text.get(i.cardId)))) continue;
+      left++;
+      if (ids.length < limit) ids.push(i.cardId);
+      else if (!text) break;
     }
     const unb = await unbannedNames();
-    const cards = (await getCards(ids)).map((c) => (byId.get(c.id)?.newAt ? { ...c, isNew: true, unbanned: unb.has(c.name) || undefined } : c));
-    return { cards, state: computeState(p, items, bad) };
+    const cards = (await getCards(ids)).map((c) => ({
+      ...c, ...(p.notes?.[c.id] ? { note: p.notes[c.id] } : {}),
+      ...(byId.get(c.id)?.newAt ? { isNew: true, unbanned: unb.has(c.name) || undefined } : {}),
+    }));
+    return { cards, left, state: computeState(p, items) };
   },
 
   /**
@@ -486,11 +543,10 @@ export const api = {
   async startShuffle(id: number | string, size = 100): Promise<Project> {
     const p = await getReady(id);
     const { items } = await loadRound(p.id, p.currentRound);
-    const bad = await getBad();
-    const open = items.filter((i) => !i.d && (p.ignoreBad || !bad.has(i.cardId))).map((i) => i.cardId);
+    const open = items.filter((i) => !i.d).map((i) => i.cardId);
     shuffle(open);
     p.session = { round: p.currentRound, ids: open.slice(0, size), startedAt: now() };
-    p.state = computeState(p, items, bad);
+    p.state = computeState(p, items);
     await (await getDb()).put('projects', p);
     return toProject(p, p.state);
   },
@@ -499,27 +555,22 @@ export const api = {
   async swipe(id: number | string, cardId: string, decision: Decision) {
     const p = await getReady(id);
     const mem = await loadRound(p.id, p.currentRound);
-    const bad = await getBad();
-    const rc = mem.byId.get(cardId) ?? fail('Card is not in this round');
-    if (rc.d === decision) return { state: computeState(p, mem.items, bad) };
+    const rc = mem.byId.get(cardId) ?? fail('That card isn’t in this round any more');
+    if (rc.d === decision) return { state: computeState(p, mem.items) };
 
     const prev = rc.d;
-    const badAdded = decision === 'bad' && !bad.has(cardId);
     rc.d = decision;
-    if (badAdded) bad.add(cardId);
     if (prev === null) countToday(p, 1); // a card decided for the first time
     p.lastActivityAt = now();
-    p.state = computeState(p, mem.items, bad);
+    p.state = computeState(p, mem.items);
     try {
-      const tx = (await getDb()).transaction(['projects', 'rc', 'log', 'bad'], 'readwrite');
+      const tx = (await getDb()).transaction(['projects', 'rc', 'log'], 'readwrite');
       void tx.objectStore('rc').put(rc);
-      void tx.objectStore('log').add({ pid: p.id, round: p.currentRound, cardId, prev, d: decision, badAdded } satisfies LogRec);
-      if (badAdded) void tx.objectStore('bad').put({ cardId, addedAt: p.lastActivityAt });
+      void tx.objectStore('log').add({ pid: p.id, round: p.currentRound, cardId, prev, d: decision } satisfies LogRec);
       void tx.objectStore('projects').put(p);
       await tx.done;
     } catch (err) {
       dropCache(p.id); // memory no longer matches what was saved
-      badSet = null;
       throw err;
     }
     return { state: p.state };
@@ -529,12 +580,11 @@ export const api = {
   async undo(id: number | string) {
     const p = await getReady(id);
     const mem = await loadRound(p.id, p.currentRound);
-    const bad = await getBad();
-    const tx = (await getDb()).transaction(['projects', 'rc', 'log', 'bad'], 'readwrite');
+    const tx = (await getDb()).transaction(['projects', 'rc', 'log'], 'readwrite');
     const cur = await tx.objectStore('log').index('pr').openCursor(IDBKeyRange.only([p.id, p.currentRound]), 'prev');
     if (!cur) {
       await tx.done;
-      return { undone: null, state: computeState(p, mem.items, bad) };
+      return { undone: null, state: computeState(p, mem.items) };
     }
     const last = cur.value as LogRec;
     // A bulk action is undone as one step: every entry that shares its batch id.
@@ -549,20 +599,37 @@ export const api = {
         rc.d = rec.prev;
         void tx.objectStore('rc').put(rc);
       }
-      if (rec.badAdded) {
-        bad.delete(rec.cardId);
-        void tx.objectStore('bad').delete(rec.cardId);
-      }
       if (rec.prev === null) countToday(p, -1);
       count++;
       if (!last.batch) break;
       c = await c.continue();
     }
-    p.state = computeState(p, mem.items, bad);
+    p.state = computeState(p, mem.items);
     void tx.objectStore('projects').put(p);
     await tx.done;
     const [card] = count === 1 ? await getCards([last.cardId]) : [];
     return { undone: { card: card ?? null, from: last.d, to: last.prev, count }, state: p.state };
+  },
+
+  /** Puts one card back to what it was before its latest change, whatever was decided since (the Undo on a message). */
+  async takeBack(id: number | string, cardId: string) {
+    const p = await getReady(id);
+    const mem = await loadRound(p.id, p.currentRound);
+    const tx = (await getDb()).transaction(['projects', 'rc', 'log'], 'readwrite');
+    let cur = await tx.objectStore('log').index('pr').openCursor(IDBKeyRange.only([p.id, p.currentRound]), 'prev');
+    while (cur && (cur.value as LogRec).cardId !== cardId) cur = await cur.continue();
+    const rc = mem.byId.get(cardId);
+    if (cur && rc) {
+      const { prev } = cur.value as LogRec;
+      void cur.delete();
+      rc.d = prev;
+      void tx.objectStore('rc').put(rc);
+      if (prev === null) countToday(p, -1);
+      p.state = computeState(p, mem.items);
+      void tx.objectStore('projects').put(p);
+    }
+    await tx.done;
+    return { state: computeState(p, mem.items) };
   },
 
   /** Re-sorts the cards still to review in the current round. Decided cards are untouched. */
@@ -603,7 +670,7 @@ export const api = {
    */
   async scanNewCards(id: number | string): Promise<{ added: number; names: string[] }> {
     const start = await getReady(id);
-    const today = now().slice(0, 10);
+    const today = localDay();
     // Scryfall marks preview cards "not legal" until release day, so unreleased paper cards are accepted too.
     const query = start.query.replace(/(?<![-\w])legal:(\w+)/g, `(legal:$1 or (date>${today} game:paper -layout:token -layout:double_faced_token -layout:emblem -layout:art_series -st:token -st:memorabilia))`);
     // Usually only printings from shortly before the project was created onwards can be new to it.
@@ -618,66 +685,19 @@ export const api = {
     const seen = new Set<string>();
     const found = raw.filter(isRealCard).map(toCard).filter((c) => c.id && c.name && !seen.has(c.id) && seen.add(c.id));
 
-    // Remove anything an earlier check added that is not a real card.
-    await purgeNonCards(Number(id));
-    // The download took a while: read the project again, it may have moved on.
-    const p = await getReady(id);
-    const first = await loadRound(p.id, 1);
-    const mem = await loadRound(p.id, p.currentRound);
-    const inPool = (cid: string) => first.byId.has(cid) || mem.byId.has(cid);
-    const fresh = found.filter((c) => !inPool(c.id) && c.id !== p.commanderId);
-    const t = now();
-    const db = await getDb();
-
-    // Random order: new cards come up next. Any other order: they are slotted in below.
-    const todo = mem.items.filter((i) => !i.d);
-    let pos = p.sort === 'random'
-      ? (todo.length ? Math.min(...todo.map((i) => i.pos)) : 0) - fresh.length
-      : mem.items.reduce((m, i) => Math.max(m, i.pos), -1) + 1;
-    const recs: Rc[] = fresh.map((c) => ({
-      pid: p.id, round: p.currentRound, cardId: c.id, name: c.name, cat: categoryOf(c.typeLine), pos: pos++, d: null, newAt: t,
-    }));
-    const before = mem.items.length;
-    const tx = db.transaction(['cards', 'rc'], 'readwrite');
-    // Cards already in the pool are refreshed as well: previews get their final text and better images later.
-    for (const c of found) if (inPool(c.id) || fresh.includes(c)) void tx.objectStore('cards').put(c);
-    for (const r of recs) void tx.objectStore('rc').put(r);
-    await tx.done;
-    for (const r of recs) {
-      mem.items.push(r);
-      mem.byId.set(r.cardId, r);
-    }
-    mem.items.sort((a, b) => a.pos - b.pos);
-    // Guard against cards silently going missing: the pool must have grown by exactly that many.
-    if (mem.items.length !== before + fresh.length) {
-      dropCache(p.id);
-      fail('The new cards were not all saved. Check again.');
-    }
-
-    const names = fresh.map((c) => c.name).sort((a, b) => a.localeCompare(b));
-    const unb = await unbannedNames();
-    const unbanned = names.filter((n) => unb.has(n));
-    // Unbanned cards first, so they are never cut from the 30 names shown.
-    const shown = [...unbanned, ...names.filter((n) => !unb.has(n))].slice(0, 30);
-    // Read once more just before saving: a card decided meanwhile has moved today's count.
-    const q = await getReady(id);
-    q.scannedAt = t;
-    if (full) q.bansKey = bansKey!;
-    if (fresh.length) q.lastAdded = { at: t, count: fresh.length, names: shown, ...(unbanned.length ? { unbanned } : {}) };
-    q.state = computeState(q, mem.items, await getBad());
-    await db.put('projects', q);
+    const { p, fresh, names } = await inLine(() => addFound(id, found, full ? bansKey : null));
     // Put them where they belong in the project's order, e.g. with the other planeswalkers.
-    if (fresh.length && p.sort !== 'random') await api.reorder(p.id, p.sort);
+    if (fresh && p.sort !== 'random') await api.reorder(p.id, p.sort);
     notifyChange();
     window.dispatchEvent(new Event('stm:projects'));
-    return { added: fresh.length, names };
+    return { added: fresh, names };
   },
 
   /** Numbers about the cards currently kept: how many, lands, and counts by type. */
   async deckStats(id: number | string) {
     const p = await getReady(id);
     const { items } = await loadRound(p.id, p.currentRound);
-    const s = computeState(p, items, await getBad());
+    const s = computeState(p, items);
     const kept = items.filter((i) => (s.deckFromPool ? true : i.d === 'keep'));
     const byType: Record<string, number> = {};
     for (const i of kept) byType[i.cat ?? 'Other'] = (byType[i.cat ?? 'Other'] ?? 0) + 1;
@@ -690,13 +710,12 @@ export const api = {
 
   async rounds(id: number | string): Promise<RoundInfo[]> {
     const p = await getReady(id);
-    const bad = await getBad();
     return Promise.all(
-      p.rounds.map(async (r) => ({ ...r, ...counts(p, (await loadRound(p.id, r.number)).items, bad) })),
+      p.rounds.map(async (r) => ({ ...r, ...counts((await loadRound(p.id, r.number)).items) })),
     );
   },
 
-  /** Cards of one round's list (keep / cut / maybe / bad / undecided), by name. */
+  /** Cards of one round's list (keep / cut / maybe / undecided), by name. */
   async roundCards(id: number | string, round: number, list: string, offset = 0, q = '') {
     const p = await getReady(id);
     const { items } = await loadRound(p.id, round);
@@ -713,13 +732,41 @@ export const api = {
     return { total: wanted.length, cards };
   },
 
+  /** The cards of this round whose name, type or rules text has these words, by decision, those still open first. */
+  async textCards(id: number | string, q: string, limit = 60) {
+    const p = await getReady(id);
+    const { items } = await loadRound(p.id, p.currentRound);
+    if (q.trim().length < 2) return { total: 0, open: 0, found: [] };
+    const text = await roundText(p.id, p.currentRound, items);
+    const fits = hasWords(q);
+    const hits = items.filter((i) => fits(text.get(i.cardId)));
+    const rank = (d: Decision | null) => (d === null ? 0 : d === 'maybe' ? 1 : d === 'keep' ? 2 : 3);
+    const shown = [...hits].sort((a, b) => rank(a.d) - rank(b.d) || a.name.localeCompare(b.name)).slice(0, limit);
+    const cards = new Map((await getCards(shown.map((i) => i.cardId))).map((c) => [c.id, c]));
+    return { total: hits.length, open: hits.filter((i) => !i.d).length, found: shown.flatMap((i) => (cards.has(i.cardId) ? [{ card: cards.get(i.cardId)!, d: i.d, round: i.round, here: true }] : [])) };
+  },
+
+  /** Your notes on this project's cards, by card. */
+  async notes(id: number | string): Promise<Record<string, string>> {
+    return (await getRec(id)).notes ?? {};
+  },
+  /** Writes a note on a card; empty takes it away. */
+  async setNote(id: number | string, cardId: string, text: string) {
+    const p = await getRec(id);
+    const next = { ...(p.notes ?? {}) };
+    if (text.trim()) next[cardId] = text.trim().slice(0, 300);
+    else delete next[cardId];
+    p.notes = next;
+    await (await getDb()).put('projects', p);
+    return next;
+  },
+
   /**
    * Find a card anywhere in the project by part of its name (accents don't matter): where it stands
    * in this round, or the round it was left behind in.
    */
   async findCards(id: number | string, q: string): Promise<{ total: number; found: { card: Card; d: Decision | null; round: number; here: boolean }[] }> {
     const p = await getReady(id);
-    const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const needle = bare(q.trim());
     if (needle.length < 2) return { total: 0, found: [] };
     const hits = new Map<string, Rc>();
@@ -732,12 +779,24 @@ export const api = {
     return { total: list.length, found: shown.flatMap((i) => (cards.has(i.cardId) ? [{ card: cards.get(i.cardId)!, d: i.d, round: i.round, here: i.round === p.currentRound }] : [])) };
   },
 
+  /** Cards you keep (or might) in your Commander projects whose names are on a list: the ban list. */
+  async keptAmong(names: string[]): Promise<Held[]> {
+    const on = new Set(names);
+    const out: Held[] = [];
+    for (const p of await (await getDb()).getAll('projects')) {
+      if (p.status !== 'ready' || p.format !== 'commander') continue;
+      for (const i of (await loadRound(p.id, p.currentRound)).items) {
+        if ((i.d === 'keep' || i.d === 'maybe') && on.has(i.name)) out.push({ project: p.id, projectName: p.name, cardId: i.cardId, name: i.name });
+      }
+    }
+    return out;
+  },
+
   /** Close the current round; its kept cards become the next round's pool. */
   async nextRound(id: number | string): Promise<Project> {
     const p = await getReady(id);
     const mem = await loadRound(p.id, p.currentRound);
-    const bad = await getBad();
-    const s = computeState(p, mem.items, bad);
+    const s = computeState(p, mem.items);
     if (s.remaining > 0) fail('There are still cards to review this round');
     if (s.maybe > 0) fail('Resolve every Maybe as Keep or Cut first');
     if (s.keep === 0) fail('No cards were kept');
@@ -750,7 +809,7 @@ export const api = {
     ];
     p.currentRound = next;
     p.lastActivityAt = t;
-    p.state = computeState(p, pool, bad);
+    p.state = computeState(p, pool);
     const tx = (await getDb()).transaction(['projects', 'rc'], 'readwrite');
     for (const r of pool) void tx.objectStore('rc').put(r);
     void tx.objectStore('projects').put(p);
@@ -766,7 +825,7 @@ export const api = {
   async exportDeck(id: number | string) {
     const p = await getReady(id);
     const { items } = await loadRound(p.id, p.currentRound);
-    const s = computeState(p, items, await getBad());
+    const s = computeState(p, items);
     const kept = items.filter((i) => (s.deckFromPool ? true : i.d === 'keep'));
     const sections: string[] = [];
     // Card names are used exactly as stored; a picked printing only adds its set and number.
@@ -787,17 +846,13 @@ export const api = {
     }
     return {
       text: sections.join('\n\n'),
-      count: kept.length + s.commanderCount,
-      deckSize: DECK_SIZE,
-      openSlots: Math.max(0, s.target - kept.length),
-      complete: s.complete,
+      count: kept.length + (p.commanderId ? 1 : 0),
       fileName: `${p.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'deck'}.txt`,
     };
   },
 
   // ---------- final round: printings ----------
 
-  /** The finished deck's cards (commander first) and the printings picked so far. */
   /** The last cards decided in the current round, newest first, each once, with where it stands now. */
   async recentDecisions(id: number | string, limit = 30): Promise<{ card: Card; d: Decision }[]> {
     const p = await getReady(id);
@@ -815,6 +870,7 @@ export const api = {
     return ids.flatMap((x) => (cards.has(x) ? [{ card: cards.get(x)!, d: mem.byId.get(x)!.d! }] : []));
   },
 
+  /** The finished deck's cards (commander first) and the printings picked so far. */
   async deckCards(id: number | string) {
     const p = await getReady(id);
     const { s, ids } = await deckOf(p);
@@ -823,6 +879,9 @@ export const api = {
     cards.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
     return { cards, commanderId: p.commanderId, picks: p.printings ?? {}, complete: s.complete };
   },
+
+  /** Cards this phone holds, by id. */
+  cardsById: getCards,
 
   /** Every paper printing of a card, fetched once per app session. */
   printingsOf(oracleId: string): Promise<Printing[]> {
@@ -870,8 +929,8 @@ export const api = {
   },
 
   /**
-   * Current price of each picked printing in the deck (USD, from Scryfall), and the
-   * total. Cards marked foil use the foil (or etched) price.
+   * Current price of each picked printing in the deck (USD, from Scryfall), the total, and what
+   * is left to buy (without the ones you own). Cards marked foil use the foil (or etched) price.
    */
   async deckPrices(id: number | string) {
     const p = await getReady(id);
@@ -881,6 +940,7 @@ export const api = {
     const prices = await fetchPricesById([...new Set(picked.map((cid) => picks[cid].scryfallId))]);
     const lines: Record<string, number | null> = {};
     let total = 0;
+    let toBuy = 0;
     let unpriced = 0;
     for (const cid of picked) {
       const pick = picks[cid];
@@ -888,22 +948,9 @@ export const api = {
       const v = !pr ? null : pick.foil ? (pr.usdFoil ?? pr.usdEtched) : (pr.usd ?? pr.usdFoil ?? pr.usdEtched);
       lines[cid] = v;
       if (v == null) unpriced++;
-      else total += v;
+      else { total += v; if (!pick.own) toBuy += v; }
     }
-    return { lines, total, unpriced, missing: ids.length - picked.length };
-  },
-
-  /** The global bad-cards list, newest first. */
-  async bad(offset = 0) {
-    const all = (await (await getDb()).getAll('bad')) as { cardId: string; addedAt: string }[];
-    all.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
-    return { total: all.length, cards: await getCards(all.slice(offset, offset + 120).map((b) => b.cardId)) };
-  },
-
-  async removeBad(cardId: string) {
-    await (await getDb()).delete('bad', cardId);
-    (await getBad()).delete(cardId);
-    return { ok: true as const };
+    return { lines, total, toBuy, unpriced, missing: ids.length - picked.length };
   },
 
   // ---------- backup (shared by every app: see shared/store.ts) ----------
@@ -912,13 +959,14 @@ export const api = {
   storageInfo,
 };
 
-// Every method that changes saved data reports it, so the automatic backup can follow.
+// Every method that changes saved data reports it, so the automatic backup can follow, and takes its
+// turn. A restore stays out of the line: it can take minutes.
 for (const k of [
-  'updateProject', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'removeBad', 'importBackup',
+  'rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'importBackup',
 ] as const) {
   const fn = api[k] as (...a: any[]) => Promise<unknown>;
   (api as any)[k] = async (...a: any[]) => {
-    const r = await fn(...a);
+    const r = await (k === 'importBackup' ? fn(...a) : inLine(() => fn(...a)));
     notifyChange();
     return r;
   };
@@ -926,4 +974,4 @@ for (const k of [
 
 // Restores (shared/store.ts) re-download missing card texts through Scryfall and reset the round caches.
 setCardFetcher(fetchByOracleIds);
-onRestored(() => { roundCache.clear(); badSet = null; });
+onRestored(() => { roundCache.clear(); textOf = null; });

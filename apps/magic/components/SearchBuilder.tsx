@@ -214,7 +214,7 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
         <Field label="Commander">
           <label className="check">
             <input type="checkbox" checked={b.isCommander} onChange={(e) => set('isCommander', e.target.checked)} />
-            Can be a commander (<code>is:commander</code>)
+            Can be a commander
           </label>
         </Field>
         <Field label="Available in">

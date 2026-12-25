@@ -1,4 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { hasFresh, openFresh } from './Fresh';
 import { HelpCommon } from './HelpCommon';
 
 type El = ReactElement<{ children?: ReactNode }>;
@@ -27,6 +28,7 @@ export function Guide({ children }: { children: ReactNode }) {
   return (
     <main className="page help" style={{ maxWidth: 760 }}>
       {intro}
+      {hasFresh() && <button type="button" className="btn wide-btn guide-new" onClick={openFresh}>What’s new</button>}
       <div className="folds">
         {parts.map((p, i) => (
           <details key={i} className="fold" name="guide">

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_ID } from './app';
+import { ask } from './say';
 import { play, setSoundsOn, soundsOn } from './sound';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
-  backupError, backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, preserveCurrent,
+  backupError, backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, needsLook, preserveCurrent,
   restoreFromCloud, restoreLocal, useBackupStatus,
 } from './autosave';
 
@@ -48,6 +49,10 @@ export default function BackupPage() {
     setBusy(false);
     setProgress(null);
   };
+  /** Asks first, since what is on the phone (or on GitHub) is replaced. */
+  const sure = async (title: string, fn: () => Promise<string>, yes = 'Replace') => {
+    if (await ask(title, { yes, danger: true, body: yes === 'Replace' ? 'What is here now is kept as a snapshot first, so this can be undone.' : undefined })) await act(fn);
+  };
   const onProgress = (done: number, total: number) => setProgress(`Re-downloading cards… ${done.toLocaleString()} of ${total.toLocaleString()}`);
   const restored = (r: { projects: number }) => (MAGIC ? `Restored ${r.projects} project${r.projects === 1 ? '' : 's'}.` : 'Restored.');
 
@@ -59,8 +64,25 @@ export default function BackupPage() {
       : 'Connected. A backup already exists on GitHub; choose below what to do with it.';
   });
 
+  /** Where a token comes from and where it goes: the first one, and a new one after GitHub refused the old. */
+  const tokenBox = <>
+    <ol className="steps">
+      <li>
+        <a href={TOKEN_URL} target="_blank" rel="noreferrer">Create an access token on GitHub ↗</a>.
+        Leave only <strong>gist</strong> ticked, set <strong>Expiration</strong> to <strong>No expiration</strong>, and tap Generate.
+      </li>
+      <li>Copy the token GitHub shows you and paste it here.</li>
+    </ol>
+    <div className="stack">
+      <input className="input" type="password" autoComplete="off" autoCapitalize="none"
+        spellCheck={false} placeholder="Paste the token (starts with ghp_)" aria-label="GitHub access token"
+        value={token} onChange={(e) => setToken(e.target.value)} />
+      <button className="btn primary" onClick={connect} disabled={busy || !token.trim()}>Connect</button>
+    </div>
+  </>;
+
   const cloudOk = !!st.cloud && !st.error && !st.conflict;
-  const trouble = !!st.cloud && !cloudOk;
+  const trouble = needsLook(st);
   const safe = 1 + Number(!!st.lastLocal) + Number(cloudOk);
   return (
     <main className="page" style={{ maxWidth: 760 }}>
@@ -72,7 +94,7 @@ export default function BackupPage() {
           <strong>{safe}/3</strong>
           <span className="small muted">copies</span>
         </div>
-        <h1>{trouble ? 'Backup needs a look' : safe === 3 ? 'Everything is safe' : st.cloud ? 'Almost there' : 'Only on this phone'}</h1>
+        <h1>{trouble ? 'Backup needs a look' : safe === 3 ? 'Everything is safe' : st.soft ? 'Waiting for a connection' : st.cloud ? 'Almost there' : 'Only on this phone'}</h1>
         <div className="safe-cols">
           <div className="ok"><strong>This phone</strong><span className="muted">saved instantly</span></div>
           <div className={st.lastLocal ? 'ok' : ''}><strong>Snapshots</strong><span className="muted">{when(st.lastLocal)}</span></div>
@@ -93,54 +115,42 @@ export default function BackupPage() {
               ? 'Your progress is uploaded to a secret gist in your own GitHub account a few seconds after you stop swiping. It is free, and only decisions and card names are stored there.'
               : 'Your data is uploaded to a secret gist in your own GitHub account a few seconds after your last change. It is free, and only you can see it.'}
           </p>
-          <ol className="steps">
-            <li>
-              <a href={TOKEN_URL} target="_blank" rel="noreferrer">Create an access token on GitHub ↗</a>.
-              Leave only <strong>gist</strong> ticked, set <strong>Expiration</strong> to <strong>No expiration</strong>, and tap Generate.
-            </li>
-            <li>Copy the token GitHub shows you and paste it here.</li>
-          </ol>
-          <div className="stack">
-            <input className="input" type="password" autoComplete="off" autoCapitalize="none"
-              spellCheck={false} placeholder="Paste the token (starts with ghp_)" aria-label="GitHub access token"
-              value={token} onChange={(e) => setToken(e.target.value)} />
-            <button className="btn primary" onClick={connect} disabled={busy || !token.trim()}>Connect</button>
-          </div>
+          {tokenBox}
           <span className="hint">The token stays on this phone. It can only read and write your gists, nothing else in your account.</span>
         </> : <>
           {st.conflict ? (
             <div className="stack" style={{ gap: 10 }}>
-              <p className="notice" style={{ margin: 0 }}>
-                GitHub holds a backup{st.conflict.savedAt ? ` from ${when(st.conflict.savedAt)}` : ''} that did not come from this
-                phone as it is now. Automatic uploads are paused until you choose.
+              <p className="notice" style={{ margin: 0, textAlign: 'center' }}>
+                {st.conflict.shrunk
+                  ? <>This phone holds much less than the backup it sent to GitHub{st.conflict.savedAt ? ` ${when(st.conflict.savedAt)}` : ''}, as if it had lost its storage. Nothing is uploaded over that backup until you choose.</>
+                  : <>GitHub holds a backup{st.conflict.savedAt ? ` from ${when(st.conflict.savedAt)}` : ''} that did not come from this phone as it is now. Automatic uploads are paused until you choose.</>}
               </p>
-              <div className="row">
-                <button className="btn primary" disabled={busy}
-                  onClick={() => confirm('Replace everything on this phone with the GitHub backup?') && act(async () => restored(await restoreFromCloud(onProgress)))}>
-                  Restore the GitHub backup here
-                </button>
-                <button className="btn" disabled={busy}
-                  onClick={() => confirm('Overwrite the GitHub backup with what is on this phone?') && act(async () => { await keepThisDevice(); return 'The GitHub backup now matches this phone.'; })}>
-                  Keep this phone's data
-                </button>
-              </div>
+              <button className="btn primary" disabled={busy}
+                onClick={() => void sure('Replace everything on this phone with the GitHub backup?', async () => restored(await restoreFromCloud(onProgress)))}>
+                Restore the GitHub backup here
+              </button>
+              <button className="btn" disabled={busy}
+                onClick={() => void sure('Overwrite the GitHub backup with what is on this phone?', async () => { await keepThisDevice(); return 'The GitHub backup now matches this phone.'; }, 'Overwrite')}>
+                Keep this phone’s data
+              </button>
             </div>
           ) : (
             <>
-              <div className="pile-counts">
-                <span style={{ color: st.error ? 'var(--cut)' : 'var(--keep)' }}>{st.error ? 'Backup failing' : '✓ Connected'}</span>
+              <div className="pile-counts" style={{ justifyContent: 'center' }}>
+                <span style={{ color: !st.error ? 'var(--keep)' : st.soft ? 'var(--maybe)' : 'var(--cut)' }}>{!st.error ? '✓ Connected' : st.soft ? 'Waiting for a connection' : 'Backup failing'}</span>
                 <span>Last upload: {when(st.lastCloud)}</span>
                 {st.pending && !st.busy && <span className="muted">changes waiting</span>}
               </div>
-              {st.error && <p className="error small" style={{ margin: 0 }}>{st.error}</p>}
+              {st.error && <p className={`small ${st.soft ? 'muted' : 'error'}`} style={{ margin: 0, textAlign: 'center' }}>{st.error}</p>}
+              {st.refused && tokenBox}
               <div className="row">
                 <button className="btn sm" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = backupError(); if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
                 <button className="btn sm" disabled={busy}
-                  onClick={() => confirm('Replace everything on this phone with the GitHub backup?') && act(async () => restored(await restoreFromCloud(onProgress)))}>
+                  onClick={() => void sure('Replace everything on this phone with the GitHub backup?', async () => restored(await restoreFromCloud(onProgress)))}>
                   Restore from GitHub
                 </button>
                 <button className="btn sm ghost" disabled={busy}
-                  onClick={() => confirm('Stop automatic uploads? The backup already on GitHub stays there.') && disconnectCloud()}>
+                  onClick={() => void ask('Stop automatic uploads?', { yes: 'Stop', body: 'The backup already on GitHub stays there.' }).then((ok) => { if (ok) disconnectCloud(); })}>
                   Disconnect
                 </button>
               </div>
@@ -170,7 +180,7 @@ export default function BackupPage() {
                 </span>
               </div>
               <button className="btn sm" disabled={busy}
-                onClick={() => confirm('Replace everything on this phone with this snapshot?') && act(async () => restored(await restoreLocal(s.id, onProgress)))}>
+                onClick={() => void sure('Go back to this snapshot?', async () => restored(await restoreLocal(s.id, onProgress)))}>
                 Restore
               </button>
             </div>
@@ -190,9 +200,7 @@ export default function BackupPage() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (f && confirm('Replace everything on this phone with the backup file?')) {
-                void act(async () => { await preserveCurrent(); return restored(await importBackup(f)); });
-              }
+              if (f) void sure('Replace everything on this phone with the backup file?', async () => { await preserveCurrent(); return restored(await importBackup(f)); });
             }} />
         </div>
         {info && (
@@ -246,15 +254,17 @@ function screenInfo() {
 }
 
 /**
- * Throws away the app's saved copy of itself (not your data) and reloads, so
- * the newest published version is fetched.
+ * Throws away the app's saved copy of itself (not your data) and reloads, so the newest published
+ * version is fetched. Without a connection that copy is the only one there is: it stays until the
+ * server has answered. The other apps of the same site keep their files, and pictures are never old.
  */
 async function updateApp() {
-  // Offline, the saved copy is the only one there is: throwing it away would leave no app to open.
-  if (!navigator.onLine) throw new Error('You are offline. Try again when you have a connection.');
+  const answer = await fetch('./', { method: 'HEAD', cache: 'no-store' }).catch(() => null); // HEAD: not answered from the saved copy
+  if (!answer?.ok) throw new Error('The newest version can’t be reached right now. Try again in a moment.');
   try {
-    for (const r of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await r.update().catch(() => {});
-    for (const k of (await caches?.keys?.()) ?? []) await caches.delete(k);
-  } catch { /* nothing cached */ }
+    for (const k of await caches.keys()) if (k.startsWith(`stm-shell-${APP_ID}-`)) await caches.delete(k);
+    await (await navigator.serviceWorker?.getRegistration())?.update();
+    navigator.serviceWorker?.controller?.postMessage('fill');
+  } catch { /* nothing saved, or no worker: the page itself still comes fresh */ }
   location.reload();
 }

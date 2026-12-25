@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CountPill } from '../../../shared/bits';
+import { usePull } from '../../../shared/pull';
+import { useBanned } from '../bans';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { DailyStrip, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
-import { banList, nextSet, type BanState, type MtgSet } from '../news';
+import { banList, nextSet, sets, type BanState, type MtgSet } from '../news';
+import { openGame, standings } from '../play/game';
 import { BackupLine, Totals } from './Home';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -30,6 +33,13 @@ export default function Start() {
     banList().then(setBans).catch(() => {});
     return () => { clearTimeout(timer); off(); };
   }, []);
+  usePull(useCallback(async () => {
+    await sets(true).then(nextSet).then(setSet).catch(() => {});
+    await banList(true).then(setBans).catch(() => {});
+    setProjects(await api.projects());
+  }, []));
+  const { held } = useBanned(bans);
+  const [game] = useState(openGame);
   const d = new Date();
   if (!projects) return <main className="page"><div className="spinner" /></main>;
   const [top, ...rest] = projects;
@@ -42,6 +52,20 @@ export default function Start() {
         <span className="home-date">{d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
         <h1>{d.getHours() < 12 ? 'Good morning' : d.getHours() < 18 ? 'Good afternoon' : 'Good evening'}</h1>
       </header>
+
+      {game && (
+        <Link className="panel home-row game-on" to="/magic/play/game">
+          <span className="game-mark won"><i className="ink" data-ico="crown" /></span>
+          <span className="grow"><strong>A game is on</strong><span className="small muted">{standings(game).map((x, i) => `${game.seats[i].name} ${x.out ? 'out' : x.life}`).join(' · ')}</span></span>
+        </Link>
+      )}
+
+      {held?.slice(0, 3).map((h) => (
+        <Link key={`${h.project}-${h.cardId}`} className="panel home-row game-on" to="/magic/news">
+          <span className="game-mark lost"><i className="ink" data-ico="ban" /></span>
+          <span className="grow"><strong>{h.name} is banned</strong><span className="small muted">You keep it in {h.projectName}</span></span>
+        </Link>
+      ))}
 
       {!top ? (
         <Link className="panel home-hero" to="/magic/new">
@@ -85,7 +109,7 @@ export default function Start() {
         <div className="row home-sec"><h2 className="sec-head">Magic news</h2><Link className="link-btn small" to="/magic/news">News ›</Link></div>
         <div className="home-rows">
           {set && (
-            <Link className="panel home-row" to="/magic/news">
+            <Link className="panel home-row" to={`/magic/sets/${set.code}`}>
               {set.icon ? <img className="set-icon" src={set.icon} alt="" style={{ objectFit: 'contain', background: 'none' }} /> : <span className="home-thumb" />}
               <span className="grow"><strong>{set.name}</strong><span className="small muted">Next set · {fmtDay(set.date)}{set.cards ? ` · ${set.cards} cards revealed` : ''}</span></span>
               <CountPill date={set.date} />

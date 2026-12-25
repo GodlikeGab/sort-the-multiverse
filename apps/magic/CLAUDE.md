@@ -1,10 +1,36 @@
-# Sort the Multiverse (Magic app)
+# Sort the Multiverse: how it works now
 
-The Commander deck sorter: projects (a Scryfall search each), one card at a time Keep / Cut / Maybe, rounds, daily goal and shuffle, printing picker, ManaBox export, news (ban list, sets). Routes `#/magic/…` (`routes.tsx`). Takes over the site root once the move to five apps is done (root `CLAUDE.md`, "Five apps").
+The Commander deck sorter and the table it is played at. Routes `#/magic/…` (`routes.tsx`): Home, Projects, a project (swipe, a round's lists, printings, playtest), Shuffle, Play (life counter, card words), News, a set, and the guide. Heavy pages load `later`. Records: Magic's own stores (`projects`, `cards`, `rc`, `log`: types in `shared/store.ts` and `shared/magic.ts`) and the collection `mtggames` (finished games, backed up). Caches: `cache:magic`. How it got here is in `docs/history.md`.
 
-- Logic: `store.ts` (the `api` object), `api.ts` (types), `scryfall.ts`, `cards.ts`, `query.ts`, `newcards.ts`, `news.ts`; pages in `pages/`, components in `components/`. Storage engine and the backup format: `shared/store.ts`.
-- Never transform card names (accents such as Dúnedain, Mjölnir, Lothlórien, Nazgûl, Séance, Ifh-Bíff Efreet; `//` names; `&`; `_____` placeholders); check card counts after any change to card data.
-- No price or popularity signal anywhere a keep/cut decision is made (owner's design principle).
-- History and decisions: the root `CLAUDE.md` sections "History: first version", "Current version", "Design principle", "Basic lands", "Swipe controls", "Simplifications", "New cards", "Tokens and extras", "Magic, section 1 additions", "Project priority and art", "Retired on the owner's request", "Daily goal…", "Daily goal only on the top project", "Magic news".
-- Simpler screens (owner request, December 2026: "épuré", like Duolingo, and no screen left mostly empty; the previous version is on the `before-simplify` branch): no page titles or explanation paragraphs on tabs (they live in `HelpPage.tsx`); the project page folds *Decklist export* and *Search and settings* (`details.fold`); the projects list drops *Open* and ends with `Totals` (decided today, cards kept, goal days this week; never prices or popularity).
-- Planned (owner, December 2026): a cleaner, more polished look using ManaBox as the reference.
+## Decisions of the owner (keep them)
+
+- **Nothing may sway a keep or cut decision.** No price, no popularity or rank, no mana curve, anywhere a card is decided, listed or counted. Prices exist in one place: the printing picker's Deck tab, once every card has a printing. The builder's price filter only defines the pool. The playtest and the face-off give no advice.
+- **Card names are shown exactly as Scryfall gives them**: accents (Dúnedain, Mjölnir, Lothlórien, Nazgûl, Séance, Ifh-Bíff Efreet), `//` names, `&`, `_____` placeholders. Accents may be ignored for matching only. Check card counts after any change to card data.
+- Every deck is 100 cards. Basic lands are not tracked: they are added in ManaBox at the end. No target, no "too many cards".
+- A card is shown whole, never a crop (small thumbnails may use the art).
+- One daily goal, 100 new decisions, on the first project in the priority order. Goal days count from Monday, January 4, 2027 (`GOAL_FROM`). No streak counter, no notification.
+- No round direction buttons on the swipe page: small reminders, a wide Undo bar, an *i*.
+- A card cut from the deck stays in the log: undo has no limit within a round.
+
+## Storage (`store.ts`, the `api` object)
+
+- One record per card per round (`Rc`), one log entry per decision. Every change goes through `inLine`, one queue, so two at once cannot undo each other. A slow check reads the project again just before writing.
+- `api.swipe`, `undo`, `takeBack` (undo for one card), `queue` (modes `swipe`, `maybe`, `session`, with a type or `words`), `startShuffle` (100 random undecided cards), `nextRound`, `findCards`, `textCards`, `keptAmong`, `setNote`, `recentDecisions`, `exportDeck`.
+- Optional fields of a project, no database version needed: `session`, `daily`, `goalDays`, `byDay`, `priority`, `art`, `printings`, `notes`, `bansKey`, `scannedAt`, `lastAdded`.
+- *Bad* cards are gone: old databases and backups turn them into Cut (`getDb`, `restoreSnapshot`). The empty `bad` store stays.
+
+## Pages
+
+- `pages/Start.tsx` (Home), `Home.tsx` (Projects; `Totals`, `BackupLine`), `NewProject.tsx` with `SearchBuilder.tsx` and `query.ts`, `ProjectPage.tsx` (This round, Kept cards, Settings), `Swipe.tsx` with `SwipeDeck.tsx`, `RoundPage.tsx`, `PrintingsPage.tsx`.
+- A project's pieces: `FindCard.tsx` (by name or words on the card, then swipe only those: `?words=`), `Progress.tsx`, `Recent.tsx`, `Binder.tsx`, `FaceOff.tsx` (pairs of one type, by chance only), `RoundStory.tsx`, `DeckPoster.tsx`, `ArtPicker.tsx`, `CardModal.tsx` (sheet, rulings, note, words on this card), `Shared.tsx` (`moveCard`, lists, week dots, export).
+- **Play** (`play/`): `game.ts` keeps every event of a game in order and works out the totals, so undo is exact; the game on the table survives a reload, a finished one goes to `mtggames`. `Counter.tsx` (the life counter, several fingers at once), `Dice.tsx`, `Played.tsx` (a game read back, its picture). `solitaire.ts` and `Table.tsx`: the playtest, 20 to 99 kept cards, blank basics up to 99; it tracks cards only, no rules.
+- `glossary.ts`: 288 rules words in one sentence each, written by hand against Wizards' reminder text. `Words.tsx` lists them, offline.
+- `quick.ts`: "roll 2d6", "flip a coin", "who starts", "swipe", any card of any project.
+
+## Scryfall
+
+- Straight from the browser, one queue, 100 ms apart (`scryfall.ts`). When testing, ask at most one search a second and stop at a 429.
+- A query naming a card id (every commander project has `-oracleid:<commander>`) makes Scryfall stop hiding tokens and emblems: `isRealCard` filters every result before it is stored. Test query changes with a commander set.
+- **New cards** (`newcards.ts`, `api.scanNewCards`): on opening, at most every 12 hours per project, the search is asked again with `date>=` 45 days before the project began, and legality widened to cards not yet released (previews are marked not legal until release day). New ones join the current round, marked *New*. When the ban list changes, the whole search runs once more, and unbanned cards join, marked *Unbanned*.
+- **News** (`news.ts`): sets, the ban list compared with the last one seen (changes are dated from the first check on the phone), headlines about Commander bans through the relay, never about prices. `bans.ts` warns when a kept card is banned.
+- The export is `1 Name (SET) number` under `// SECTION` lines, the form ManaBox documents. It documents no mark for foil, so none is written.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
@@ -32,3 +32,12 @@ export async function copyText(text: string, fallbackEl?: HTMLTextAreaElement | 
   if (!fallbackEl) el.remove();
   return ok;
 }
+
+/** For a row of `n` equal bars: a tap picks the nearest one, and a finger sliding along reads each in turn. */
+export const scrub = (n: number, pick: (i: number) => void) => {
+  const read = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width) pick(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * n))));
+  };
+  return { style: { touchAction: 'pan-y' as const }, onPointerDown: read, onPointerMove: read };
+};

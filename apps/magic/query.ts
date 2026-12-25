@@ -2,50 +2,9 @@
  * The search builder's state and its translation into Scryfall search syntax
  * (https://scryfall.com/docs/syntax).
  */
-export type Op = '=' | '<' | '>' | '<=' | '>=' | 'range';
-export interface NumCrit {
-  op: Op;
-  a: string;
-  b: string; // upper bound, only for "range"
-}
-export type ColorMode = 'exact' | 'including' | 'atmost';
-export type AnyAll = 'any' | 'all';
-export interface LegalityCrit {
-  status: 'legal' | 'banned' | 'restricted';
-  format: string;
-}
+import type { AnyAll, Builder, ColorMode, NumCrit } from '../../shared/magic';
 
-export interface Builder {
-  name: string;
-  oracle: string;
-  flavor: string;
-  keywords: string;
-  cardTypes: string[];
-  cardTypeMode: AnyAll;
-  supertypes: string[];
-  subtypes: string;
-  subtypeMode: AnyAll;
-  colors: string[];
-  colorMode: ColorMode;
-  identity: string[];
-  identityMode: ColorMode;
-  mv: NumCrit;
-  manaCost: string;
-  produces: string[];
-  power: NumCrit;
-  toughness: NumCrit;
-  loyalty: NumCrit;
-  rarities: string[];
-  sets: string;
-  year: NumCrit;
-  artist: string;
-  legalities: LegalityCrit[];
-  usd: NumCrit;
-  eur: NumCrit;
-  isCommander: boolean;
-  games: string[];
-  raw: string;
-}
+export type { AnyAll, Builder, ColorMode, LegalityCrit, NumCrit, Op } from '../../shared/magic';
 
 const num = (): NumCrit => ({ op: '=', a: '', b: '' });
 

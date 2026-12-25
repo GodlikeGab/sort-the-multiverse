@@ -6,7 +6,7 @@ import { lsKey } from './app';
  * toggles, a small bell chord for real accomplishments. On an iPhone, Web Audio follows the
  * silent switch. Off with the Sounds switch on the Data page (localStorage `sounds` = 'off').
  */
-export type Sound = 'tap' | 'toggle' | 'success' | 'remove' | 'tick' | 'go' | 'ease' | 'record';
+export type Sound = 'tap' | 'toggle' | 'success' | 'remove' | 'tick' | 'go' | 'ease' | 'record' | 'horn';
 
 let ctx: AudioContext | null = null;
 const KEY = lsKey('sounds');
@@ -40,6 +40,26 @@ function tone(freq: number, at: number, dur: number, gain: number, type: Oscilla
   o.stop(t + dur + 0.02);
 }
 
+/** A held note: up fast, level, then away (a horn, where `tone` is a bell). */
+function hold(freq: number, dur: number, gain: number, type: OscillatorType) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  const f = ctx.createBiquadFilter();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(1500, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(gain, t + 0.07);
+  g.gain.setValueAtTime(gain, t + dur - 0.35);
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  o.connect(f).connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
 export function play(s: Sound) {
   if (!soundsOn()) return;
   unlockAudio();
@@ -53,6 +73,8 @@ export function play(s: Sound) {
     case 'go': [0, 0.16, 0.32].forEach((t, i) => tone(i === 2 ? 1320 : 990, t, i === 2 ? 0.4 : 0.11, 0.3, 'triangle')); break;
     case 'ease': tone(660, 0, 0.18, 0.28, 'triangle'); tone(440, 0.2, 0.42, 0.28, 'triangle'); break;
     case 'record': [784, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => { tone(f, i * 0.055, 0.5, 0.07, 'triangle'); tone(f * 2, i * 0.055, 0.25, 0.014); }); break;
+    // An arena's goal horn: a low chord, slightly out of tune with itself.
+    case 'horn': [185, 233, 277.2, 186.6, 235].forEach((f) => hold(f, 1.7, 0.045, 'sawtooth')); break;
     case 'success':
       // A soft bell chord: C6, E6, G6, then C7, each with a quiet octave shimmer.
       [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {

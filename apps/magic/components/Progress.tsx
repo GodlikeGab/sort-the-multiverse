@@ -41,7 +41,7 @@ export function Pace({ s }: { s: ProjectState }) {
   return (
     <div className="pace">
       <strong>{n === 0 ? 'Today' : n > 730 ? 'Over two years' : end.toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(end.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })}</strong>
-      <span className="small muted">this round is decided at {Math.max(1, Math.round(rate))} cards a day{own ? '' : ', the daily goal'}</span>
+      <span className="small muted">{own ? `for this round, at ${Math.max(1, Math.round(rate))} cards a day` : `for this round, at your goal of ${Math.max(1, Math.round(rate))} a day`}</span>
       {first >= 0 && (
         <div className="pace-bars" role="img" aria-label={`Cards decided per day, the last two weeks: ${days.map((d) => d.n).join(', ')}`}>
           <i className="goal" style={{ bottom: `${(s.today.goal / max) * 100}%` }} />

@@ -13,6 +13,8 @@ const ICONS: Record<string, ReactElement> = {
   help: <><path d="M9 9.2a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.5" /><path d="M12 17.8h.01" strokeWidth={2.6} /></>,
   dumbbell: <><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></>,
   shoe: <><path d="M3.5 16.5c0-3.2.9-7.2 2-9.5l3.2 1.1c.2 1.9 1.9 3 4 3 3 0 6.3 2 7.3 5.4z" /><path d="M3.5 19h17" /></>,
+  play: <><path d="M4 9.5l3 7.5h10l3-7.5-4.6 3.1L12 5.500 8.600 12.600z" /><path d="M7 20h10" /></>,
+  apple: <><path d="M12 7.5c-1.6-1.2-4.5-1.4-6 .6-1.9 2.5-1 7.4 1.6 10.4 1.3 1.5 2.7 1.6 4.4.8 1.7.8 3.1.7 4.4-.8 2.6-3 3.5-7.9 1.6-10.4-1.5-2-4.4-1.8-6-.6z" /><path d="M12 7.5c0-2 .8-3.4 2.5-4" /></>,
   bowl: <><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z" /><path d="M9 8c0-1.4 1-1.6 1-3M13 8c0-1.4 1-1.6 1-3" /></>,
   sunrise: <><path d="M4 18h16M7 18a5 5 0 0 1 10 0" /><path d="M12 4.5v3M5.2 9.2l1.9 1.9M18.8 9.2l-1.9 1.9" /></>,
   chart: <><path d="M4 19.5h16" /><path d="M5 15l4.5-4.5 3.5 3L19 7.5" /><path d="M15 7.5h4v4" /></>,
@@ -29,10 +31,10 @@ const ICONS: Record<string, ReactElement> = {
 
 /** Which icon each tab label gets (every app's tabs). */
 const TAB_ICONS: Record<string, string> = {
-  Train: 'dumbbell', Run: 'shoe', Meals: 'bowl', Routine: 'sunrise', Progress: 'chart',
+  Train: 'dumbbell', Run: 'shoe', Food: 'apple', Meals: 'bowl', Routine: 'sunrise', Progress: 'chart',
   Library: 'library', Calendar: 'calendar', News: 'news', Setup: 'setup',
   Teams: 'shield', Stats: 'bars', Bets: 'ticket',
-  Projects: 'cards', Shuffle: 'shuffle',
+  Projects: 'cards', Shuffle: 'shuffle', Play: 'play',
   Data: 'data', New: 'plus',
 };
 

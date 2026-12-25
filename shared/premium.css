@@ -24,59 +24,53 @@ body {
 html { scrollbar-color: #2a2a2a transparent; scrollbar-width: thin; }
 /* No double-tap zoom delay, no text selection on controls by accident. */
 a, button, .btn, .chip, .tab, .seg button, label, summary { touch-action: manipulation; }
-button, .btn, .chip, .tab, .seg, .wk-dot, .hub-tile, .tabs { -webkit-user-select: none; user-select: none; }
+button, .btn, .chip, .tab, .seg, .wk-dot, .tabs { -webkit-user-select: none; user-select: none; }
 :focus-visible { outline: 2px solid rgba(0, 229, 255, 0.7); outline-offset: 2px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
 
 /* Numbers that change line up instead of jiggling. */
-.big, .count, .stat-tile, .big-tile, .run-stats, .plate-total, .tile-note, .result, .score, time { font-variant-numeric: tabular-nums; }
+.big, .count, .stat-tile, .big-tile, .plate-total, .result, time { font-variant-numeric: tabular-nums; }
 
 /* ---------- headlines ---------- */
-.page-head h1, .hub-banner h1 {
+.page-head h1 {
   background: linear-gradient(180deg, #ffffff 30%, #bdefff 120%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
 /* ---------- arrival: each block of a page rises in, one after another ---------- */
 /* `backwards` only: once done, no transform remains, so fixed sheets inside still sit right. */
-.page:not(.swipe-page) > :not(.footer-bar):not(.backdrop):not(.celebrate):not(.toast):not(.spinner):not(.run-btn),
-.stack > .panel, .hub-grid > *, .coming-list > *, .routine-list > li, .game-rows > * {
+.page:not(.swipe-page) > :not(.footer-bar):not(.backdrop):not(.celebrate):not(.toast):not(.spinner):not(.run-btn), .stack > .panel, .routine-list > li, .game-rows > * {
   animation-name: rise-in; animation-duration: 0.5s; animation-timing-function: var(--ease-out); animation-fill-mode: backwards; animation-iteration-count: 1;
 }
-.page > :nth-child(2), .stack > .panel:nth-child(2), .hub-grid > :nth-child(2), .coming-list > :nth-child(2), .routine-list > li:nth-child(2), .game-rows > :nth-child(2) { animation-delay: 0.04s; }
-.page > :nth-child(3), .stack > .panel:nth-child(3), .hub-grid > :nth-child(3), .coming-list > :nth-child(3), .routine-list > li:nth-child(3), .game-rows > :nth-child(3) { animation-delay: 0.08s; }
-.page > :nth-child(4), .stack > .panel:nth-child(4), .hub-grid > :nth-child(4), .coming-list > :nth-child(4), .routine-list > li:nth-child(4), .game-rows > :nth-child(4) { animation-delay: 0.12s; }
-.page > :nth-child(5), .stack > .panel:nth-child(5), .hub-grid > :nth-child(5), .coming-list > :nth-child(5), .routine-list > li:nth-child(5), .game-rows > :nth-child(5) { animation-delay: 0.16s; }
-.page > :nth-child(n+6), .stack > .panel:nth-child(n+6), .hub-grid > :nth-child(n+6), .coming-list > :nth-child(n+6), .routine-list > li:nth-child(n+6), .game-rows > :nth-child(n+6) { animation-delay: 0.2s; }
+.page > :nth-child(2), .stack > .panel:nth-child(2), .routine-list > li:nth-child(2), .game-rows > :nth-child(2) { animation-delay: 0.04s; }
+.page > :nth-child(3), .stack > .panel:nth-child(3), .routine-list > li:nth-child(3), .game-rows > :nth-child(3) { animation-delay: 0.08s; }
+.page > :nth-child(4), .stack > .panel:nth-child(4), .routine-list > li:nth-child(4), .game-rows > :nth-child(4) { animation-delay: 0.12s; }
+.page > :nth-child(5), .stack > .panel:nth-child(5), .routine-list > li:nth-child(5), .game-rows > :nth-child(5) { animation-delay: 0.16s; }
+.page > :nth-child(n+6), .stack > .panel:nth-child(n+6), .routine-list > li:nth-child(n+6), .game-rows > :nth-child(n+6) { animation-delay: 0.2s; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
 /* The page itself no longer fades as a whole: its parts do. */
 .page { animation: none; }
 
 /* Pictures fade in when they arrive instead of popping. */
-.game-cover, .news-pic, .ex-pic img, .project .art img, .project-art img, .team-logo, .coming-row img, .tile-covers img, .print-tile img, .art-tile img {
+.game-cover, .news-pic, .ex-pic img, .project .art img, .team-logo, .print-tile img, .art-tile img {
   animation: img-in 0.5s var(--ease-out) backwards;
 }
 @keyframes img-in { from { opacity: 0; filter: blur(6px); } }
 
 /* ---------- surfaces: a whisper of light on the top edge ---------- */
-.panel, .project, .section, .stat-tile, .big-tile, .reminder, .routine-card, .coming-list, .team-card, .meal-card, .phase-card {
+.panel, .project, .section, .stat-tile, .big-tile, .reminder, .team-card, .meal-card {
   box-shadow: var(--lift), 0 18px 40px -28px rgba(0, 0, 0, 0.9);
 }
 .panel, .project, .stat-tile, .big-tile { border-radius: 20px; }
-a.panel, button.panel, .project, a.hub-tile, .team-card, .coming-row, .game-row, .news-item, .routine-item, .plan-card {
+a.panel, button.panel, .project, .team-card, .game-row, .news-item, .routine-item {
   transition: transform 0.22s var(--ease-out), box-shadow 0.3s var(--ease-out), background 0.2s, border-color 0.2s;
 }
-a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-card:active, .plan-card:active { transform: scale(0.98); }
+a.panel:active, button.panel:active, .project:active, a.team-card:active { transform: scale(0.98); }
 @media (hover: hover) {
-  a.panel:hover, .project:hover, a.hub-tile:hover, a.team-card:hover {
+  a.panel:hover, .project:hover, a.team-card:hover {
     box-shadow: var(--lift), 0 0 0 1px rgba(0, 229, 255, 0.18), 0 20px 44px -26px rgba(0, 229, 255, 0.35);
   }
 }
-
-/* Hub tiles: the corner glow breathes very slowly, the sheen catches the light. */
-.hub-tile { border-radius: 22px; }
-.hub-tile .tile-icon-wrap { transition: transform 0.35s var(--ease-spring); }
-.hub-tile:active .tile-icon-wrap { transform: scale(0.9) rotate(-4deg); }
 
 /* Stat tiles: numbers bigger and brighter, captions quieter. */
 .stat-tile .big, .big-tile .big { background: linear-gradient(180deg, #fff 35%, #9fefff); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -121,8 +115,8 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); } }
 
 /* ---------- progress: bars fill smoothly and carry a moving glint ---------- */
-.progress > span, .run-goal-bar span, .routine-progress span, .tile-meter span { transition: width 0.6s var(--ease-out); position: relative; overflow: hidden; }
-.progress > span::after, .routine-progress span::after, .tile-meter span::after {
+.progress > span, .routine-progress span { transition: width 0.6s var(--ease-out); position: relative; overflow: hidden; }
+.progress > span::after, .routine-progress span::after {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent) -100% 0 / 50% 100% no-repeat;
   animation: glint 3.2s ease-in-out infinite;
@@ -139,15 +133,13 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 @keyframes halo { 50% { opacity: 0.55; transform: scale(1.15); } }
 
 /* ---------- section headings: a small cyan tick before the words ---------- */
-.sec-head::before, .news-head::before, .coming-up h2::before, .help h2::before {
+.sec-head::before, .news-head::before, .help h2::before {
   content: ''; width: 5px; height: 5px; border-radius: 50%; flex: none;
   background: var(--accent); box-shadow: 0 0 8px rgba(0, 229, 255, 0.8);
 }
 
 /* ---------- lists ---------- */
-.news-item:active, .game-row:active, .round-row:active, .coming-row:active, .history-row:active { background: #0b0f10; }
-.coming-row { padding: 13px 15px; }
-.coming-row::after { content: '›'; color: #3a3a3a; font-size: 1.2rem; margin-left: 2px; }
+.news-item:active, .game-row:active, .round-row:active { background: #0b0f10; }
 
 /* ---------- Health ---------- */
 .wk-day.today .wk-dot { position: relative; }
@@ -162,7 +154,6 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 .routine-item.next { background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), #060606 70%); box-shadow: 0 0 22px -12px rgba(0, 229, 255, 0.7); }
 .routine-item.done .routine-box { animation: check 0.45s var(--ease-spring); box-shadow: 0 0 14px -2px rgba(57, 255, 122, 0.7); }
 @keyframes check { from { transform: scale(0.4); } 60% { transform: scale(1.18); } }
-.plan-card { border-radius: 22px; }
 .plan-pics .ex-pic.thumb { background: #050505; box-shadow: inset 0 0 0 1px #161616; }
 .meal-card { border-radius: 20px; }
 .run-btn { box-shadow: 0 0 0 8px color-mix(in srgb, var(--keep) 7%, transparent), 0 0 0 1px color-mix(in srgb, var(--keep) 60%, transparent) inset, 0 0 50px -10px color-mix(in srgb, var(--keep) 60%, transparent); }
@@ -186,11 +177,10 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 
 /* ---------- Magic ---------- */
 .swipe-card img { border-radius: 4.5% / 3.3%; }
-.daily-strip i, .daily-strip span { transition: transform 0.3s var(--ease-spring); }
 
 /* ---------- less motion for those who ask ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .btn.primary::after, .empty::before, .wk-day.today .wk-dot::after, .progress > span::after, .routine-progress span::after, .tile-meter span::after { animation: none !important; display: none; }
+  .btn.primary::after, .empty::before, .wk-day.today .wk-dot::after, .progress > span::after, .routine-progress span::after { animation: none !important; display: none; }
 }
 
 /* ==========================================================================
@@ -207,20 +197,13 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 }
 
 /* ---------- raised surfaces ---------- */
-.panel, .project, .section, .stat-tile, .big-tile, .reminder, .coming-list, .meal-card, .plan-card, .routine-item {
+.panel, .project, .section, .stat-tile, .big-tile, .reminder, .meal-card, .routine-item {
   border: 1px solid transparent;
   background: var(--surface) padding-box, var(--rim) border-box;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 48px -30px rgba(0, 0, 0, 1), 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 .routine-item { background: var(--surface-flat) padding-box, var(--rim-soft) border-box; }
 .routine-item.next { background: linear-gradient(90deg, rgba(0, 229, 255, 0.12), #070808 70%) padding-box, var(--rim-on) border-box; }
-.hub-tile {
-  background:
-    radial-gradient(150px 120px at 34px 34px, rgba(0, 229, 255, 0.16), transparent 70%) padding-box,
-    var(--surface) padding-box,
-    var(--rim) border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 50px -30px rgba(0, 229, 255, 0.28);
-}
 .team-card {
   background:
     radial-gradient(200px 140px at 0% 0%, color-mix(in srgb, var(--team, #555) 30%, transparent), transparent 70%) padding-box,
@@ -228,8 +211,6 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
     linear-gradient(155deg, color-mix(in srgb, var(--team, #555) 70%, #fff 10%) 0%, #262626 25%, #151515 70%) border-box;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 50px -30px color-mix(in srgb, var(--team, #000) 60%, transparent);
 }
-.game-row.lib-card { background: var(--surface-flat) padding-box, var(--rim-soft) border-box; }
-.game-row.lib-card::before { opacity: 0.3; }
 .stat-tile, .big-tile { position: relative; overflow: hidden; }
 .stat-tile::after, .big-tile::after {
   content: ''; position: absolute; left: 20%; right: 20%; top: 0; height: 1px; pointer-events: none;
@@ -238,7 +219,7 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 
 /* ---------- the main card of each app: a light that slowly circles its rim ---------- */
 @property --spin { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-.routine-card, .projects > .project:first-child, .phase-card, .plan-card:first-of-type, .home-hero {
+.projects > .project:first-child, .home-hero {
   border: 1px solid transparent;
   background:
     radial-gradient(90% 60% at 50% 0%, rgba(0, 229, 255, 0.1), transparent 70%) padding-box,
@@ -257,11 +238,9 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 
 /* ---------- type ---------- */
 .page-head h1 { font-size: 2.05rem; font-weight: 820; letter-spacing: -0.035em; }
-.hub-banner h1 { font-weight: 820; letter-spacing: -0.035em; }
-.panel h2, .plan-name, .meal-name, .project .title, .team-card h2, .team-card .name { font-weight: 760; letter-spacing: -0.02em; }
+.panel h2, .meal-name, .project .title, .team-card h2, .team-card .name { font-weight: 760; letter-spacing: -0.02em; }
 .stat-tile .big, .big-tile .big { font-size: 2rem; font-weight: 850; letter-spacing: -0.04em; line-height: 1.05; }
 .stat-tile .cap, .big-tile .cap, .stat-tile .label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; color: #8a8a8a; }
-.run-stats .big { font-size: 2.6rem; font-weight: 850; letter-spacing: -0.045em; }
 .label, .field > label { color: #8f8f8f; }
 .routine-step { font-weight: 820; letter-spacing: -0.035em; }
 .wk-name { letter-spacing: 0.14em; }
@@ -308,7 +287,7 @@ a.panel:active, button.panel:active, .project:active, a.hub-tile:active, a.team-
 .plan-pics .ex-pic.thumb { background: radial-gradient(circle at 50% 40%, #0b1416, #030303 75%); box-shadow: inset 0 0 0 1px #1b1b1b; }
 
 @media (prefers-reduced-motion: reduce) {
-  .routine-card, .projects > .project:first-child, .phase-card, .plan-card:first-of-type { animation-name: none !important; }
+  .projects > .project:first-child { animation-name: none !important; }
 }
 
 /* ==========================================================================
@@ -342,7 +321,7 @@ body::after {
   height: calc(28px + env(safe-area-inset-bottom));
   background: linear-gradient(rgba(0, 0, 0, 0), #000 85%);
 }
-body:has(.swipe-page)::after, body:has(.footer-bar)::after { display: none; }
+body:has(.swipe-page, .full-page)::after, body:has(.footer-bar)::after { display: none; }
 
 /* ---------- ripple: light spreads from where the finger landed (layer added by boot.tsx) ---------- */
 .ripple-layer { position: fixed; z-index: 60; pointer-events: none; overflow: hidden; }
@@ -376,7 +355,7 @@ body:has(.swipe-page)::after, body:has(.footer-bar)::after { display: none; }
 .tile-ico .hand { transform-origin: 12px 12px; animation: tick 8s steps(8) infinite; }
 @keyframes tick { to { transform: rotate(360deg); } }
 /* Section headings: their dot breathes. */
-.sec-head::before, .news-head::before, .coming-up h2::before { animation: dot 3s ease-in-out infinite; }
+.sec-head::before, .news-head::before { animation: dot 3s ease-in-out infinite; }
 @keyframes dot { 50% { box-shadow: 0 0 14px 2px rgba(0, 229, 255, 0.9); transform: scale(1.25); } }
 /* Favourites: the heart beats when it is turned on. */
 .meal-like.on { animation: beat 0.7s var(--ease-spring); }
@@ -386,14 +365,10 @@ body:has(.swipe-page)::after, body:has(.footer-bar)::after { display: none; }
 @keyframes today-glow { 50% { box-shadow: 0 0 20px -2px rgba(0, 229, 255, 0.85); } }
 .team-card:active .team-logo { transform: rotate(-8deg) scale(0.94); transition: transform 0.2s var(--ease-spring); }
 .team-logo { transition: transform 0.35s var(--ease-spring); }
-.plate-open svg { transition: transform 0.5s var(--ease-spring); }
-.plate-open:active svg { transform: rotate(120deg); }
 /* Chevrons nudge forward when their row is pressed. */
-.coming-row::after { transition: transform 0.25s var(--ease-spring), color 0.2s; }
-.coming-row:active::after { transform: translateX(4px); color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  body::before, .wk-day .wk-dot svg, .tile-ico svg, .tile-ico .hand, .sec-head::before, .news-head::before, .coming-up h2::before, .cal-cell.today { animation: none !important; }
+  body::before, .wk-day .wk-dot svg, .tile-ico svg, .tile-ico .hand, .sec-head::before, .news-head::before, .cal-cell.today { animation: none !important; }
   .draw-check path { stroke-dashoffset: 0; }
   .ripple-layer { display: none; }
 }
@@ -427,9 +402,8 @@ body { background: #000; background-attachment: scroll; }
 
 /* ---------- touch: no instant :active, only confirmed presses ---------- */
 @media (hover: none) {
-  .hub-tile:active:not([data-pressed]) .tile-icon-wrap, .team-card:active:not([data-pressed]) .team-logo, .plate-open:active:not([data-pressed]) svg { transform: none !important; }
-  .coming-row:active:not([data-pressed])::after { transform: none !important; color: #3a3a3a !important; }
-  :is(.news-item, .game-row:not(.lib-card), .round-row, .coming-row, .history-row):active:not([data-pressed]) { background: transparent !important; }
+  .team-card:active:not([data-pressed]) .team-logo { transform: none !important; }
+  :is(.news-item, .game-row, .round-row):active:not([data-pressed]) { background: transparent !important; }
   .btn.primary:active:not([data-pressed]) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(0, 80, 95, 0.35), 0 0 0 1px rgba(0, 229, 255, 0.5), 0 10px 28px -8px rgba(0, 229, 255, 0.75); }
   .plate-btn:active:not([data-pressed]) { box-shadow: 0 0 12px color-mix(in srgb, var(--plate) 35%, transparent); }
   .link-btn:active:not([data-pressed]) { opacity: 1; }
@@ -437,23 +411,19 @@ body { background: #000; background-attachment: scroll; }
 
 /* ---------- confirmed presses (touch and pen) ---------- */
 [data-pressed] { transition-duration: 0.1s !important; transition-timing-function: var(--ease-out) !important; }
-:is(.btn, .chip, .tab, .seg button, .phase-chip, .type-chip, .phase-choices button, .undo-bar, .info-btn, .load-tabs button)[data-pressed] { transform: scale(0.95) !important; }
-:is(a.panel, button.panel, .project, .hub-tile, .team-card, .plan-card, .game-row.lib-card, .routine-item, .print-tile, .art-tile)[data-pressed] { transform: scale(0.98) !important; }
+:is(.btn, .chip, .tab, .seg button, .phase-chip, .type-chip, .undo-bar, .info-btn, .load-tabs button)[data-pressed] { transform: scale(0.95) !important; }
+:is(a.panel, button.panel, .project, .team-card, .routine-item, .print-tile, .art-tile)[data-pressed] { transform: scale(0.98) !important; }
 .cal-cell[data-pressed] { transform: scale(0.94) !important; }
 .plate-btn[data-pressed] { transform: scale(0.9) !important; box-shadow: 0 0 22px color-mix(in srgb, var(--plate) 70%, transparent); }
-.plate-open[data-pressed] { transform: scale(0.92) !important; }
-.plate-open[data-pressed] svg { transform: rotate(120deg); }
 .meal-like[data-pressed] { transform: scale(0.8) !important; }
 .run-btn[data-pressed] { transform: scale(0.95) !important; }
 .link-btn[data-pressed] { opacity: 0.7; }
 .btn.primary[data-pressed] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 6px rgba(0, 229, 255, 0.14), 0 8px 24px -8px rgba(0, 229, 255, 0.7); }
-:is(.news-item, .game-row:not(.lib-card), .round-row, .coming-row, .history-row)[data-pressed] { background: #0b0f10; }
-.coming-row[data-pressed]::after { transform: translateX(4px); color: var(--accent); }
+:is(.news-item, .game-row, .round-row)[data-pressed] { background: #0b0f10; }
 .team-card[data-pressed] .team-logo { transform: rotate(-8deg) scale(0.94); }
-.hub-tile[data-pressed] .tile-icon-wrap { transform: scale(0.9) rotate(-4deg); }
 
 /* ---------- while the page scrolls, looping effects hold still ---------- */
-html.scrolling :is(.btn.primary, .wk-day.today .wk-dot, .progress > span, .routine-progress span, .tile-meter span)::after, html.scrolling :is(.empty, .sec-head, .news-head, .coming-up h2, .help h2)::before {
+html.scrolling :is(.btn.primary, .wk-day.today .wk-dot, .progress > span, .routine-progress span)::after, html.scrolling :is(.empty, .sec-head, .news-head, .help h2)::before {
   animation-play-state: paused !important;
 }
 
@@ -477,7 +447,7 @@ html.scrolling :is(.btn.primary, .wk-day.today .wk-dot, .progress > span, .routi
 @keyframes snow-fall { from { translate: 0 0; } to { translate: var(--dx, 0) 92vh; } }
 @keyframes snow-sway { from { transform: translateX(calc(var(--sway, 10px) * -1)); } to { transform: translateX(var(--sway, 10px)); } }
 /* Not behind Magic's swipe card, where the card should stand alone. */
-body:has(.swipe-page) .snow { display: none; }
+body:has(.swipe-page, .full-page) .snow { display: none; }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 
 /* ==========================================================================
@@ -486,7 +456,7 @@ body:has(.swipe-page) .snow { display: none; }
    these rules draw it as a mask in the element's own colour. Unknown words keep the old look.
    ========================================================================== */
 /* Section headings: the glowing dot becomes a small glowing icon. */
-:is(.sec-head, .news-head, .coming-up h2)[data-ico]::before {
+:is(.sec-head, .news-head)[data-ico]::before {
   width: 15px; height: 15px; border-radius: 0; flex: none; box-shadow: none; transform: none;
   background: linear-gradient(180deg, #a5f8ff, var(--accent));
   -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
@@ -602,12 +572,6 @@ img[data-broken] { visibility: hidden; }
 /* The grab handle brightens while the sheet is being pulled. */
 @media (max-width: 700px) { .modal[style*="translateY"]::before { background: #7ee9f7; box-shadow: 0 0 10px rgba(0, 229, 255, 0.6); } }
 
-/* Games setup lists: small capitals with a glowing dot, a fading line in the list's colour and a count pill. */
-.setup-head { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 8px; }
-.setup-head::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: none; }
-.setup-head::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, currentColor 45%, transparent), transparent); }
-.setup-head .muted { order: 0; font-size: 0.7rem; letter-spacing: 0; padding: 1px 8px; border-radius: 99px; color: inherit; background: color-mix(in srgb, currentColor 14%, transparent); }
-
 /* ---- Ninth pass: swipe from the left edge to go back (installed app; boot.tsx initEdgeBack) ---- */
 .edge-back {
   position: fixed; left: 0; top: 50%; z-index: 70; width: 44px; height: 44px; border-radius: 50%; pointer-events: none;
@@ -638,7 +602,7 @@ img[data-arrived] { animation: img-in 0.45s var(--ease-out) !important; }
 html.scrolling img[data-wait] { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { img[data-wait], img[data-arrived] { animation: none !important; } }
 /* Headings break into even lines; paragraphs avoid a lone last word. */
-h1, h2, h3, .page-head h1, .meal-card h3, .plan-card h3 { text-wrap: balance; }
+h1, h2, h3, .page-head h1, .meal-card h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 
 /* ---------- eleventh pass: home pages ---------- */

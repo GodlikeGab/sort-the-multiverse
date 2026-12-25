@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CountPill, daysTo, Trouble } from '../../../shared/bits';
+import { usePull } from '../../../shared/pull';
+import { api } from '../api';
+import { useBanned } from '../bans';
+import { moveCard } from '../components/Shared';
 import { banList, banNews, localToday, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
@@ -14,14 +19,16 @@ function useLoad<T>(load: (force?: boolean) => Promise<T>) {
     load().then((d) => alive && setData(d)).catch((e) => alive && setError(e?.message ?? 'Could not load'));
     return () => { alive = false; };
   }, [load, go]);
-  return { data, error, retry: () => setGo((n) => n + 1) };
+  /** Asks again whatever is kept; what is on screen stays until the answer is there. */
+  const again = useCallback(() => load(true).then(setData).catch(() => {}), [load]);
+  return { data, error, again, retry: () => setGo((n) => n + 1) };
 }
 
 function SetRow({ s }: { s: MtgSet }) {
   const n = daysTo(s.date);
   const extras = [...new Set(s.extras.map((x) => (/commander/i.test(x) ? 'Commander decks' : x)))];
   return (
-    <a className="news-set-row" href={s.url} target="_blank" rel="noreferrer">
+    <Link className="news-set-row" to={`/magic/sets/${s.code}`}>
       {s.icon ? <img className="set-icon" src={s.icon} alt="" loading="lazy" /> : <span className="set-icon" />}
       <span className="set-text">
         <strong>{s.name}</strong>
@@ -29,7 +36,7 @@ function SetRow({ s }: { s: MtgSet }) {
         <span className="small faint">{fmtDay(s.date)}{n > 0 && s.cards ? ` · ${s.cards} card${s.cards === 1 ? '' : 's'} revealed` : ''}</span>
       </span>
       {n >= 0 ? <CountPill date={s.date} /> : <span className="count-pill far">Out</span>}
-    </a>
+    </Link>
   );
 }
 
@@ -41,8 +48,9 @@ export default function MagicNews() {
   const bans = useLoad<BanState>(banList);
   const news = useLoad<Headline[]>(banNews);
   const all = useLoad<MtgSet[]>(sets);
-  const [showList, setShowList] = useState(false);
+  const { held, look } = useBanned(bans.data);
   const [allNews, setAllNews] = useState(false);
+  usePull(() => Promise.all([bans.again(), news.again(), all.again()]));
   const today = localToday();
   const upcoming = (all.data ?? []).filter((s) => s.date > today);
   const first = upcoming.find((s) => TYPE_LABEL[s.type] === 'Expansion') ?? upcoming[0];
@@ -52,33 +60,40 @@ export default function MagicNews() {
   return (
     <main className="page" style={{ maxWidth: 760 }}>
       {first && (
-        <a className="set-hero" href={first.url} target="_blank" rel="noreferrer">
+        <Link className="set-hero" to={`/magic/sets/${first.code}`}>
           {first.icon && <img src={first.icon} alt="" />}
           <span className="label">Next set</span>
           <strong>{first.name}</strong>
           <span className="set-wait"><b>{daysTo(first.date)}</b>day{daysTo(first.date) === 1 ? '' : 's'}</span>
-          <span className="small muted">{fmtDay(first.date)}{first.cards ? ` · ${first.cards} card${first.cards === 1 ? '' : 's'} revealed` : ''}</span>
-        </a>
+          <span className="small muted">{fmtDay(first.date)}</span>
+          <span className="btn primary hero-go">{first.cards ? `See the ${first.cards} card${first.cards === 1 ? '' : 's'} revealed` : 'First look'}</span>
+        </Link>
       )}
       <h2 className="news-head">Commander bans and unbans</h2>
-      <section className="panel stack" style={{ gap: 12 }}>
+      <section className="bans">
         {!bans.data && !bans.error && <div className="spinner" style={{ margin: '12px auto' }} />}
         {bans.error && !bans.data && <Trouble onRetry={bans.retry}>The ban list isn’t loading right now.</Trouble>}
         {bans.data && <>
+          {held && held.map((h) => (
+            <div key={`${h.project}-${h.cardId}`} className="panel ban-held">
+              <span><strong>{h.name}</strong> is banned, and you keep it in {h.projectName}.</span>
+              <button type="button" className="btn tint cut" onClick={() => void api.cardsById([h.cardId]).then(([c]) => { if (c) void moveCard(h.project, c, 'cut', look); })}>Cut it</button>
+            </div>
+          ))}
+          {held && !held.length && <p className="ban-clear"><i className="ink" data-ico="shieldcheck" />None of the cards you keep is banned</p>}
           {bans.data.changes.length === 0
-            ? <p className="small muted" style={{ margin: 0 }}>No change since {fmtDay(bans.data.since ?? bans.data.checkedAt)}.</p>
+            ? <p className="small muted mid-line">No change since {fmtDay(bans.data.since ?? bans.data.checkedAt)}</p>
             : bans.data.changes.map((c) => (
-              <div key={c.date} className="ban-change">
+              <div key={c.date} className="panel ban-change">
                 <span className="label">Seen {fmtDay(c.date)}</span>
                 {c.banned.length > 0 && <div><span className="ban-tag banned">Banned</span> {c.banned.join(', ')}</div>}
                 {c.unbanned.length > 0 && <div><span className="ban-tag unbanned">Unbanned</span> {c.unbanned.join(', ')}</div>}
               </div>
             ))}
-          <button type="button" className="channel-head" onClick={() => setShowList(!showList)} aria-expanded={showList}>
-            <span>Current ban list</span>
-            <span className="small muted">{bans.data.names.length} cards {showList ? '▴' : '▾'}</span>
-          </button>
-          {showList && <p className="small ban-names">{bans.data.names.join(' · ')}</p>}
+          <details className="fold">
+            <summary>The ban list, {bans.data.names.length} cards</summary>
+            <ul className="fold-body ban-names">{bans.data.names.map((n) => <li key={n}>{n}</li>)}</ul>
+          </details>
         </>}
       </section>
 

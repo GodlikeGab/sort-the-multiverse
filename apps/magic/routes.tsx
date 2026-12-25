@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, useParams } from 'react-router-dom';
+import { later } from '../../shared/later';
 import { api } from './api';
-import HelpPage from './pages/HelpPage';
 import Home from './pages/Home';
-import MagicNews from './pages/MagicNews';
-import NewProject from './pages/NewProject';
-import PrintingsPage from './pages/PrintingsPage';
-import ProjectPage from './pages/ProjectPage';
-import RoundPage from './pages/RoundPage';
 import Start from './pages/Start';
 import Swipe from './pages/Swipe';
 
-export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/news', 'News'], ['/data', 'Data']];
+// Home, Projects and swiping come with the app; the rest arrives on the first visit (and is fetched ahead, so it is there offline).
+const MagicNews = later(() => import('./pages/MagicNews').then((m) => m.default));
+const SetPage = later(() => import('./pages/SetPage').then((m) => m.default));
+const NewProject = later(() => import('./pages/NewProject').then((m) => m.default));
+const PrintingsPage = later(() => import('./pages/PrintingsPage').then((m) => m.default));
+const ProjectPage = later(() => import('./pages/ProjectPage').then((m) => m.default));
+const RoundPage = later(() => import('./pages/RoundPage').then((m) => m.default));
+const HelpPage = later(() => import('./pages/HelpPage').then((m) => m.default));
+const Play = later(() => import('./pages/Play').then((m) => m.default));
+const Words = later(() => import('./pages/Words').then((m) => m.default));
+const Counter = later(() => import('./play/Counter').then((m) => m.Counter));
+const Table = later(() => import('./play/Table').then((m) => m.Table));
+
+export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/play', 'Play'], ['/magic/news', 'News']];
 export const MAGIC_HOME = '/magic';
 export const MAGIC_HELP = '/magic/help';
 
@@ -32,7 +40,7 @@ function TopShuffle() {
   return to ? <Navigate to={to} replace /> : <main className="page"><div className="spinner" /></main>;
 }
 
-/** Sort the Multiverse's pages (used by the Magic app and by the old all-in-one hub). */
+/** Sort the Multiverse's pages. */
 export function magicRoutes() {
   return (
     <>
@@ -43,8 +51,13 @@ export function magicRoutes() {
       <Route path="/magic/help" element={<HelpPage />} />
       <Route path="/magic/shuffle" element={<TopShuffle />} />
       <Route path="/magic/news" element={<MagicNews />} />
+      <Route path="/magic/sets/:code" element={<SetPage />} />
+      <Route path="/magic/play" element={<Play />} />
+      <Route path="/magic/play/game" element={<Counter />} />
+      <Route path="/magic/words" element={<Words />} />
       <Route path="/magic/projects/:id" element={<ProjectPage />} />
       <Route path="/magic/projects/:id/swipe" element={<Swipe />} />
+      <Route path="/magic/projects/:id/table" element={<Table />} />
       <Route path="/magic/projects/:id/rounds/:n" element={<RoundPage />} />
       <Route path="/magic/projects/:id/printings" element={<PrintingsPage />} />
       <Route path="/projects/*" element={<LegacyRedirect />} />

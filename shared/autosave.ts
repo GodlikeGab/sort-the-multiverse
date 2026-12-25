@@ -22,6 +22,9 @@ const API = 'https://api.github.com';
 const QUIET_MS = 20_000; // back up this long after the last change…
 const MAX_WAIT_MS = 90_000; // …but never wait longer than this while changes keep coming
 const BURST = 40; // …or more than this many changes
+const CHECK_MS = 15 * 60_000; // an upload needs to know that GitHub held nothing newer this recently
+const RETRY_MS = 2 * 60_000; // a lost connection is tried again after this long
+const MUCH = 30; // from this many records on, losing half of them at once is taken for lost storage
 
 const ls = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -49,18 +52,30 @@ export interface BackupStatus {
   lastCloud: string | null;
   busy: boolean;
   pending: boolean; // changes not backed up yet
+  since: number; // when the oldest of them was made (0 = none)
   error: string | null; // last cloud error
-  /** Another device uploaded a newer backup; automatic uploads wait for a choice. */
-  conflict: { savedAt: string } | null;
+  /** The error is only a lost connection: it is tried again by itself. */
+  soft: boolean;
+  /** GitHub refused the token: only a new one helps. */
+  refused: boolean;
+  /**
+   * Automatic uploads wait for a choice: another device uploaded a newer backup, or this phone
+   * suddenly holds much less than it last uploaded (`shrunk`), as if its storage had been lost.
+   */
+  conflict: { savedAt: string; shrunk?: boolean } | null;
 }
 
+const waiting = ls.get(lsKey('dirty')) === '1';
 let status: BackupStatus = {
   cloud: !!cloudConfig(),
   lastLocal: ls.get(lsKey('lastLocal')),
   lastCloud: ls.get(lsKey('lastCloud')),
   busy: false,
-  pending: ls.get(lsKey('dirty')) === '1',
+  pending: waiting,
+  since: waiting ? Number(ls.get(lsKey('dirtySince'))) || Date.now() : 0,
   error: null,
+  soft: false,
+  refused: false,
   conflict: null,
 };
 const listeners = new Set<() => void>();
@@ -75,7 +90,18 @@ export function useBackupStatus(): BackupStatus {
   );
 }
 
+/** Something to see to: a choice to make, a refusal, or changes that have waited a day for a copy off the phone. Losing the connection for a while is not. */
+export const needsLook = (st: BackupStatus) =>
+  st.cloud && (!!st.conflict || (!!st.error && (!st.soft || (st.since > 0 && Date.now() - st.since > 86400_000))));
+
 // ---------- GitHub (a secret gist in the user's own account) ----------
+
+/** No connection: nothing is wrong, the upload only has to wait. */
+class Offline extends Error {}
+class Refused extends Error {}
+const failed = (err: unknown) => setStatus({ error: err instanceof Error ? err.message : String(err), soft: err instanceof Offline, refused: err instanceof Refused });
+/** Nothing went wrong. */
+const FINE = { error: null, soft: false, refused: false } as const;
 
 async function gh(token: string, path: string, init: RequestInit = {}): Promise<any> {
   let res: Response;
@@ -89,13 +115,15 @@ async function gh(token: string, path: string, init: RequestInit = {}): Promise<
       },
     });
   } catch {
-    throw new Error('Could not reach GitHub. Check your internet connection.');
+    throw new Offline('Could not reach GitHub. It will be tried again.');
   }
-  if (res.status === 401) throw new Error('GitHub rejected the access token. It may have expired; create a new one.');
-  if (res.status === 403 || res.status === 404) {
+  if (res.status === 401) throw new Refused('GitHub rejected the access token. It may have expired; create a new one.');
+  if (res.status === 403 || res.status === 404 || res.status === 429) {
     const body: any = await res.json().catch(() => ({}));
+    if (res.status === 429 || /rate limit/i.test(body?.message ?? '')) throw new Offline('GitHub asked to wait a little. It will be tried again.');
     throw new Error(`GitHub refused the request (${body?.message ?? res.status}). The token needs the "gist" permission.`);
   }
+  if (res.status >= 500) throw new Offline('GitHub is not answering right now. It will be tried again.');
   if (!res.ok) throw new Error(`GitHub returned an error (${res.status}).`);
   return res.json();
 }
@@ -136,15 +164,36 @@ let firstDirtyAt = 0;
 let changes = 0;
 let running: Promise<void> | null = null;
 
+/** Remembers, over restarts too, that something here is not in the backup yet, and since when. */
+function keepWaiting() {
+  const since = status.since || Date.now();
+  ls.set(lsKey('dirty'), '1');
+  ls.set(lsKey('dirtySince'), String(since));
+  if (!status.pending) setStatus({ pending: true, since });
+}
 function markDirty() {
   changes++;
   if (!firstDirtyAt) firstDirtyAt = Date.now();
-  ls.set(lsKey('dirty'), '1');
-  if (!status.pending) setStatus({ pending: true });
+  keepWaiting();
   clearTimeout(timer);
   const waited = Date.now() - firstDirtyAt;
   const delay = changes >= BURST || waited >= MAX_WAIT_MS ? 500 : Math.min(QUIET_MS, MAX_WAIT_MS - waited);
   timer = window.setTimeout(() => void backupNow(), delay);
+}
+
+/** How much a snapshot holds: decisions made, projects, and the other apps' records. */
+const sizeOf = (snap: Snapshot) => snap.projects.length + (snap.items?.length ?? 0) + snap.rc.reduce((n, r) => n + (r[4] ? 1 : 0), 0);
+/** Called when much is deleted or replaced on purpose, so that the next upload is not taken for a loss. */
+export const expectLess = () => ls.del(lsKey('lastSize'));
+
+/** When GitHub was last seen to hold nothing newer from another device. */
+let checkedAt = 0;
+async function lookAtCloud(cfg: CloudConfig) {
+  const gist = await gh(cfg.token, `/gists/${cfg.gistId}`);
+  const meta = parseDescription(gist.description);
+  const newer = !!meta && meta.device !== deviceId() && meta.savedAt > (status.lastCloud ?? '');
+  checkedAt = newer ? 0 : Date.now();
+  if (newer) setStatus({ conflict: { savedAt: meta.savedAt } });
 }
 
 /** Runs one backup cycle now. Safe to call at any time; calls never overlap. */
@@ -169,30 +218,47 @@ export function backupNow(): Promise<void> {
         ls.set(lsKey('lastLocal'), snap.savedAt);
         setStatus({ lastLocal: snap.savedAt });
       }
-      // 2. Off the device, if connected. An empty app never overwrites a backup.
+      // 2. Off the device, if connected. An empty app never overwrites a backup, and neither does a
+      //    phone that has not looked lately, or one that has just lost most of what it held.
       const cfg = cloudConfig();
       let cloudDone = !cfg;
       if (cfg && hasData(snap) && !status.conflict) {
-        if (!navigator.onLine) throw new Error('Offline. The backup will upload when you are back online.');
-        await uploadTo(cfg, packed, snap.savedAt);
-        ls.set(lsKey('lastCloud'), snap.savedAt);
-        setStatus({ lastCloud: snap.savedAt, error: null });
-        cloudDone = true;
+        if (!navigator.onLine) throw new Offline('Offline. The backup will upload when you are back online.');
+        const size = sizeOf(snap), before = Number(ls.get(lsKey('lastSize')) ?? 0);
+        if (before >= MUCH && size < before / 2) setStatus({ conflict: { savedAt: status.lastCloud ?? '', shrunk: true } });
+        else if (Date.now() - checkedAt > CHECK_MS) await lookAtCloud(cfg);
+        if (!paused()) {
+          await uploadTo(cfg, packed, snap.savedAt);
+          ls.set(lsKey('lastCloud'), snap.savedAt);
+          ls.set(lsKey('lastSize'), String(size));
+          setStatus({ lastCloud: snap.savedAt, ...FINE });
+          cloudDone = true;
+        }
       }
       if (cloudDone && seen === changes) {
         ls.del(lsKey('dirty'));
+        ls.del(lsKey('dirtySince'));
         firstDirtyAt = 0;
         changes = 0;
-        setStatus({ pending: false });
+        setStatus({ pending: false, since: 0 });
       }
     } catch (err) {
-      setStatus({ error: err instanceof Error ? err.message : String(err) });
+      failed(err);
+      if (status.soft && navigator.onLine) timer = window.setTimeout(() => void backupNow(), RETRY_MS);
     } finally {
       setStatus({ busy: false });
       running = null;
     }
   })();
   return running;
+}
+const paused = () => !!status.conflict;
+
+/** True once a month while much is kept on this phone and nowhere else. */
+export async function onlyHere() {
+  if (status.cloud || Date.now() - Number(ls.get(lsKey('nudged')) ?? 0) < 30 * 86400_000 || (await countProjects()) < 45) return false;
+  ls.set(lsKey('nudged'), String(Date.now()));
+  return true;
 }
 
 /** What went wrong in the last backup, if anything did. */
@@ -203,26 +269,26 @@ export function initAutosave() {
   setChangeListener(markDirty);
   // Leaving the app is the last chance to save; phones may close it at any time afterwards.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && status.pending) void backupNow();
+    if (document.visibilityState === 'hidden') { if (status.pending) void backupNow(); }
+    else if (Date.now() - checkedAt > CHECK_MS) void checkCloud(); // back after a while: anything new there?
   });
-  window.addEventListener('online', () => { if (status.pending) void backupNow(); });
+  window.addEventListener('online', () => void (status.pending ? backupNow() : checkCloud()));
   if (status.pending) window.setTimeout(() => void backupNow(), 3000);
   void checkCloud();
+  // Nothing here, though this phone had uploaded much: its storage was lost. Offer the copy at once.
+  if (status.cloud && Number(ls.get(lsKey('lastSize')) ?? 0) >= MUCH) {
+    void countProjects().then((n) => { if (!n) setStatus({ conflict: { savedAt: status.lastCloud ?? '', shrunk: true } }); }).catch(() => {});
+  }
 }
 
 /** Notices when another device has uploaded a newer backup, so we never overwrite it blindly. */
 async function checkCloud() {
   const cfg = cloudConfig();
-  if (!cfg || !navigator.onLine) return;
+  if (!cfg || !navigator.onLine || status.conflict) return;
   try {
-    const gist = await gh(cfg.token, `/gists/${cfg.gistId}`);
-    const meta = parseDescription(gist.description);
-    if (meta && meta.device !== deviceId() && meta.savedAt > (status.lastCloud ?? '')) {
-      setStatus({ conflict: { savedAt: meta.savedAt } });
-    }
-  } catch (err) {
-    setStatus({ error: err instanceof Error ? err.message : String(err) });
-  }
+    await lookAtCloud(cfg);
+    if (!status.pending) setStatus({ ...FINE });
+  } catch (err) { failed(err); }
 }
 
 // ---------- actions for the Data page ----------
@@ -245,24 +311,25 @@ export async function connectCloud(token: string): Promise<ConnectResult> {
     const meta = parseDescription(existing.description);
     if (meta && (localProjects === 0 || meta.device !== deviceId())) {
       // Never overwrite a backup made elsewhere: let the user choose.
-      setStatus({ cloud: true, error: null, conflict: { savedAt: meta?.savedAt ?? '' } });
+      setStatus({ cloud: true, ...FINE, conflict: { savedAt: meta?.savedAt ?? '' } });
       return { kind: 'found', savedAt: meta?.savedAt ?? null };
     }
-    setStatus({ cloud: true, error: null, conflict: null });
+    setStatus({ cloud: true, ...FINE, conflict: null });
   } else {
     const created = await gh(token, '/gists', {
       method: 'POST',
       body: JSON.stringify({ description: GIST_LABEL, public: false, files: { [GIST_FILE]: { content: 'empty' } } }),
     });
     ls.set(lsKey('cloud'), JSON.stringify({ token, gistId: created.id }));
-    setStatus({ cloud: true, error: null, conflict: null });
+    expectLess(); // nothing there to lose
+    setStatus({ cloud: true, ...FINE, conflict: null });
   }
 
   if (localProjects > 0) {
-    ls.set(lsKey('dirty'), '1');
-    setStatus({ pending: true });
+    keepWaiting();
     await backupNow();
     if (status.error) throw new Error(status.error);
+    if (status.conflict) return { kind: 'found', savedAt: status.conflict.savedAt };
     // Read it back, so "connected" means a restore would really work.
     const { packed } = await downloadFrom(cloudConfig()!);
     const snap = JSON.parse(await unpack(packed)) as Snapshot;
@@ -274,7 +341,7 @@ export async function connectCloud(token: string): Promise<ConnectResult> {
 export function disconnectCloud() {
   ls.del(lsKey('cloud'));
   ls.del(lsKey('lastCloud'));
-  setStatus({ cloud: false, lastCloud: null, error: null, conflict: null });
+  setStatus({ cloud: false, lastCloud: null, ...FINE, conflict: null });
 }
 
 /**
@@ -282,6 +349,7 @@ export function disconnectCloud() {
  * import), so that a restore can itself be undone from the snapshot list.
  */
 export async function preserveCurrent() {
+  expectLess();
   const snap = await buildSnapshot(deviceId());
   if (!hasData(snap)) return;
   const reviewed = snap.rc.reduce((n, r) => n + (r[4] ? 1 : 0), 0);
@@ -300,16 +368,17 @@ export async function restoreFromCloud(onProgress?: (done: number, total: number
   await preserveCurrent();
   const result = await restoreSnapshot(snap, onProgress);
   ls.set(lsKey('lastCloud'), meta?.savedAt ?? snap.savedAt);
-  setStatus({ conflict: null, lastCloud: meta?.savedAt ?? snap.savedAt, error: null });
+  setStatus({ conflict: null, lastCloud: meta?.savedAt ?? snap.savedAt, ...FINE });
   await backupNow(); // from now on this device owns the backup
   return result;
 }
 
 /** Keeps this device's data and overwrites the GitHub backup with it. */
 export async function keepThisDevice() {
+  expectLess();
+  checkedAt = Date.now(); // the choice has been made: this phone's data goes up as it is
   setStatus({ conflict: null });
-  ls.set(lsKey('dirty'), '1');
-  setStatus({ pending: true });
+  keepWaiting();
   await backupNow();
   if (status.error) throw new Error(status.error);
 }

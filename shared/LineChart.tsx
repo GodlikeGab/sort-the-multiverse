@@ -7,10 +7,12 @@ export interface Point { x: number; y: number; label?: string }
  * line over a soft fill, and the value of the nearest point under the finger or pointer (it takes
  * the place of the latest value). The title names the series, so no legend is needed.
  */
-export function LineChart({ points, format, invert = false, height = 180, ariaLabel }: {
+export function LineChart({ points, raw, format, invert = false, plain = false, height = 180, ariaLabel }: {
   points: Point[]; // x = time in ms
+  raw?: Point[]; // the readings behind the line, as quiet dots (body weight)
   format: (y: number) => string;
   invert?: boolean; // lower is better (e.g. run times): the axis grows downward
+  plain?: boolean; // no change in % (where up is neither good nor bad)
   height?: number;
   ariaLabel: string;
 }) {
@@ -24,7 +26,7 @@ export function LineChart({ points, format, invert = false, height = 180, ariaLa
 
   const geo = useMemo(() => {
     const xs = points.map((p) => p.x);
-    const ys = points.map((p) => p.y);
+    const ys = [...points, ...(raw ?? [])].map((p) => p.y);
     let y0 = Math.min(...ys);
     let y1 = Math.max(...ys);
     if (y0 === y1) { y0 -= 1; y1 += 1; }
@@ -40,7 +42,7 @@ export function LineChart({ points, format, invert = false, height = 180, ariaLa
     };
     const ticks = [0, 0.5, 1].map((f) => y0 + f * (y1 - y0));
     return { sx, sy, ticks, x0, x1 };
-  }, [points, H, invert, pad.l, pad.r, pad.t, pad.b]);
+  }, [points, raw, H, invert, pad.l, pad.r, pad.t, pad.b]);
 
   if (points.length === 0) return null;
   const { sx, sy, ticks, x0, x1 } = geo;
@@ -63,14 +65,14 @@ export function LineChart({ points, format, invert = false, height = 180, ariaLa
   const pct = lastAt > 0 && first > 0 ? Math.round(((last.y - first) / first) * 100) : null;
   const better = pct != null && (invert ? pct < 0 : pct > 0);
   // With many sessions, a marker on every point turns the line into a string of beads.
-  const dots = points.length <= 14;
+  const dots = !raw && points.length <= 14;
 
   return (
     <div className="chart">
       <div className="chart-head" aria-live="polite">
         <strong>{format(shown.y)}</strong>
         <span className="muted small">{h || lastAt === 0 ? date(shown.x) : 'latest'}{h?.label ? ` · ${h.label}` : ''}</span>
-        {!h && pct != null && pct !== 0 && <span className={`delta ${better ? 'up' : 'down'}`}>{pct > 0 ? '+' : '−'}{Math.abs(pct)} %</span>}
+        {!h && !plain && pct != null && pct !== 0 && <span className={`delta ${better ? 'up' : 'down'}`}>{pct > 0 ? '+' : '−'}{Math.abs(pct)} %</span>}
       </div>
       <svg ref={box} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}
         onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)} onPointerLeave={() => setHover(null)}>
@@ -90,6 +92,7 @@ export function LineChart({ points, format, invert = false, height = 180, ariaLa
         <text x={W - pad.r} y={H - 6} textAnchor="end" className="chart-axis">{date(x1)}</text>
         {h && <line x1={sx(h.x)} x2={sx(h.x)} y1={pad.t} y2={H - pad.b} className="chart-cross" />}
         {lastAt > 0 && <path d={`${d} L${sx(last.x).toFixed(1)},${H - pad.b} L${sx(points[0].x).toFixed(1)},${H - pad.b} Z`} fill={`url(#${fill})`} className="chart-area" />}
+        {raw?.map((p) => <circle key={p.x} cx={sx(p.x)} cy={sy(p.y)} r={2.6} className="chart-raw" />)}
         <path d={d} pathLength={1} className="chart-line" />
         {points.map((p, i) => (dots && i !== lastAt) || hover === i
           ? <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={hover === i ? 6 : 3.2} className={`chart-dot ${hover === i ? 'last' : 'past'}`} /> : null)}

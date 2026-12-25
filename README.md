@@ -1,145 +1,49 @@
 # Sort the Multiverse
 
-A Magic: The Gathering deck-building swiper for your phone, at **https://godlikegab.github.io/sort-the-multiverse/**.
+A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Then it helps you play it.
 
-**The other apps have their own repositories (December 2026).** Games, Sports, Health and Organization used to be built from this repository. Each is now its own project: `GodlikeGab/games`, `GodlikeGab/sports`, `GodlikeGab/health`, `GodlikeGab/organization`. They are still published at the same addresses under this site (`…/sort-the-multiverse/games/` and so on), so the apps on the phone and their data did not change. Each one publishes only its own folder, and publishing this repository leaves their folders alone.
+**Open it:** https://godlikegab.github.io/sort-the-multiverse/
 
-## Sort the Multiverse (the Magic section)
+It is a web app put on the home screen: no account, no server, and everything you do stays on the phone. Internet is only needed to search [Scryfall](https://scryfall.com) and to load pictures not seen yet.
 
-A Magic: The Gathering deck-building swiper for your phone. Build a Scryfall search, then
-swipe through the results round by round until only your deck is left. The aim is the best
-possible deck for a commander, reached by looking at every card it could play.
+- **iPhone (Safari):** Share → Add to Home Screen.
+- **Android (Chrome):** ⋮ → Add to Home screen → Install.
 
-It is an installable web app: once it is on your home screen it opens full-screen like any
-other app, and everything you do is saved on the phone. There is no server and no account.
-The only things that need internet are searching Scryfall and loading card images.
+## Nothing to sway you
 
-## Put it on your phone
+The app never shows what a card costs or how popular it is while you decide, and it cannot sort by either. Every card is judged on what it does. Prices appear in one place: at the very end, once you have chosen a printing for every card of the finished deck.
 
-The app has to be published once to a web address (any free static host works). After that
-the PC is never needed again.
+## Sorting
 
-### Published with GitHub Pages
+**New project:** pick a commander and the pool is limited to its color identity. Narrow it with filters (text, types, colors, mana, stats, printing, legality…) or any [Scryfall syntax](https://scryfall.com/docs/syntax); the live count says how many cards match.
 
-The app lives at **https://godlikegab.github.io/sort-the-multiverse/**.
-
-To publish a new version after changing the code, run this in the project folder on the PC:
-
-```powershell
-npm run deploy
-```
-
-It builds the app and pushes the result to the repository's `gh-pages` branch, which GitHub
-Pages serves. The site updates within a minute or two; on the phone, close the app fully and
-open it again. Your saved projects on the phone are not touched.
-
-### Install on the phone
-
-Open the address in the phone's browser, then:
-
-- **Android (Chrome):** menu **⋮ → Add to Home screen → Install**.
-- **iPhone (Safari):** **Share → Add to Home Screen**.
-
-Open it from the home-screen icon from then on. Installing also tells the phone to keep the
-app's data.
-
-## Using it
-
-The app opens on **Home** (December 2026): the top project's card, its daily goal and its swipe buttons,
-the other projects, the next set and the latest ban-list change; every project is on the
-*Projects* tab, and the logo in the middle of the bottom bar comes back to Home.
-
-Screens stay simple (owner request, December 2026; the earlier version is on the `before-simplify`
-branch): explanations live in the in-app guide, the project page has three views (*This round*,
-*Kept cards* with the decklist export, *Settings*), and the projects list ends with three totals (decided today, cards kept,
-daily-goal days this week).
-
-### New project
-
-- **Name, format** and an optional **commander**, which limits the pool to its color identity.
-  Every deck is 100 cards: the commander plus up to 99 others.
-- **Search builder**: text (name, oracle, flavor, keywords), type line (types, supertypes,
-  subtypes), colors and color identity (exactly / including / at most), mana (value, cost
-  symbols, produces), power / toughness / loyalty, printing (rarity, set, year, artist),
-  format legality (legal / banned / restricted), price (USD, EUR), and flags (`is:commander`,
-  paper / Arena / MTGO). Everything combines.
-- **Raw Scryfall query**: any [Scryfall syntax](https://scryfall.com/docs/syntax), added to
-  the builder's criteria.
-- The bar at the bottom shows the **live result count** and the exact query.
-- **Swipe order**: card type then A–Z, name, mana value, color, or random.
-
-Creating the project downloads every page of results. Keep the app open until it finishes;
-big pools (every card in a commander's colors) take a minute or two.
-
-### Two ways to swipe
-
-- **Continue in order**: every card of the round, grouped by card type and A–Z (or the order
-  you chose).
-- **Daily shuffle**: a batch of 100 random cards you have not decided yet. The header shows the
-  batch progress (37/100) and the project overall. Closing the app resumes the same batch;
-  when it is done you can deal another, or stop.
-- **Fresh start**: goal days count from Monday, January 4, 2027 (`GOAL_FROM` in `apps/magic/store.ts`); before then today's count runs but no day is ticked or recorded.
-- **Daily goal**: 100 new decisions a day on the first project in the priority order (the others have none) (one shuffle batch, though cards decided
-  in order count too). The 100th card brings up a big green check, and the project card and
-  page show this week (Monday to Sunday) as dots, ticked on the days the goal was met. A missed day is just
-  an empty dot: no streak counter, no reminders.
-
-A card decided in either mode is done in both, so nothing is ever shown twice.
-
-### Swiping
-
-| Action | Swipe | Key (on a computer) |
-| ------ | ----- | --- |
-| Keep   | right | `Enter` or `→` |
-| Cut    | left  | `Space` or `←` |
-| Maybe  | up    | `↓` or `↑` |
-| Undo (unlimited) | the wide Undo bar | `Z` |
+| | Swipe | Key |
+| --- | --- | --- |
+| Keep | right | `Enter` or `→` |
+| Cut | left | `Space` or `←` |
+| Maybe | up | `↑` or `↓` |
+| Undo, without limit | the wide Undo bar | `Z` |
 | Flip a double-faced card | tap the card | `F` |
-| Oracle text | long-press, or the *i* button | `I` |
+| Read the card | hold, or the *i* button | `I` |
 
-Every swipe is saved immediately. Close the app at any point and pick up where you left off.
+- **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
+- **By theme:** *Find a card* reads the words on cards too: type “landfall”, then swipe just those.
+- **Daily goal:** 100 new decisions on your first project, with the week as circles.
+- **Notes** on any card come back with it in the next round.
+- **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool.
+- **Kept cards:** counts by type, a binder of nine cards to a page, a face-off between two cards of the same type drawn at random, and the whole deck as a poster.
+- **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
 
-**Type filter.** The row of chips above the card (All, Creatures, Artifacts, …) shows
-reviewed/total for each card type. Tap one to swipe only that type; tap it again for all.
+## Playing
 
-**Nothing to sway you.** The app never shows a card's price or how popular it is, and it
-cannot order cards by either, so every card is judged on what it does. The header
-estimates the time left at your current pace.
+- **Playtest:** from 20 kept cards, put the deck on the table: draw, play, tap, make tokens. Basic lands fill the open slots.
+- **Life counter** for 2 to 6 players around one phone: life, commander damage, poison, tax, dice, and a record of your games.
+- **Card words:** 288 rules words in one plain sentence each, without internet.
 
-### Rounds
+## Finishing
 
-- Round 1's pool is the full search result.
-- When every card is reviewed, you **resolve each Maybe** as Keep or Cut.
-- The **summary** shows pool size → kept count and how many cards are still to cut.
-- **Review lists.** Each round has Keep, Maybe and Cut lists, grouped by card type and
-  sorted A–Z, with a search box to find a card by name. In the current round, tap any card to
-  move it to another list.
-- **Start next round** makes the kept cards the new pool.
-- The project page keeps the **history of all rounds**, drawn as a funnel; open any round to see its lists.
-
-*Kept cards* also has a **binder** (nine whole cards to a page) and a **face-off** (two kept cards of
-one type, paired at random: tap the one that stays, the other is cut, undoable). A finished round can
-be played as a **story**. *Last decisions* on the project page lists the last 30 cards decided, and a
-card's sheet has its official **rulings**. Hold the logo (or tap it on Home) for shortcuts and a search
-of every project's cards.
-
-### Basic lands
-
-Basic lands are not tracked in the app; add them in ManaBox after exporting.
-
-**Kept cards** on the project page shows how many cards you kept, lands kept, and counts by
-card type.
-
-### Picking printings (the final round)
-
-Once a round is finished, **Pick printings** shows every paper printing of each card (arts,
-variants and treatments such as borderless, showcase or foil-only). Tap the one you want and
-the next card follows. Where a printing comes in both regular and foil, tick *I'll buy this
-one foil*. Once every card has a printing, the **Deck** tab shows the deck's total price in
-USD for exactly those printings, with each card's price. Prices are never shown while swiping.
-
-**Export to ManaBox** downloads the kept cards as a `.txt` file (there is also a copy
-button), one card per line under section headers:
+- **Pick printings:** every paper printing of each kept card. Mark the ones you own; the Deck tab then shows what is left to buy.
+- **Export to ManaBox** gives a `.txt` file or copied text, one card per line:
 
 ```
 // COMMANDER
@@ -148,128 +52,35 @@ button), one card per line under section headers:
 // CREATURES
 1 Elvish Mystic
 1 Llanowar Elves (FDC) 213
-
-// LANDS
-1 Bojuka Bog
 ```
 
-Cards with a chosen printing carry its set code and collector number, the format ManaBox's
-text import documents. Foil is not marked in the file; ManaBox does not document a marker for it.
+Basic lands are not tracked; add them in ManaBox. Foil is not marked, since ManaBox documents no mark for it.
 
-### Managing a project
+## News
 
-- **Priority order**: *Reorder* on the projects list puts projects in the order you want to
-  work on them (new projects go to the end). Working on a project never moves it, and the first
-  one is shown on the home screen.
-- **Project art**: *Change art* on the project page picks any printing of the commander, or of
-  any other card by name, as the project's picture.
-- **Rename** it with the ✎ next to its name.
-- **Re-sort** the cards still to review at any time (for example card type in round 1, mana
-  value in round 2). Cards already decided are untouched.
-- **New project from this search** opens the builder pre-filled with the project's settings.
-- **?** at the right of the section bar opens this guide inside the app (each section has its own).
+The next set with every card revealed so far and which ones fit your commander, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), and headlines about Commander bans.
 
-### New cards join automatically
+Hold the logo on any page (or tap it on Home) to find any card of any project, or type *roll 2d6* or *who starts*. The **?** at the top opens the full guide.
 
-Each time you open the app (at most twice a day per project) it asks Scryfall for cards that
-match the project's search but are not in its pool yet, and adds them to the current round as
-cards to review. That covers newly released sets and **previews of sets that are not out
-yet**: Scryfall lists preview cards as soon as they are officially revealed, and although it
-marks them "not legal" until release day, the check accepts them.
+## Your data
 
-- A new card takes its place in the project's order. If you had finished the planeswalkers
-  at 38/38, the chip reads 38/39 and that card comes up next, marked **New**.
-- The home screen and the project page show how many new cards are waiting.
-- **Unbanned cards count as new.** When the Commander ban list changes (the app reads it from
-  Scryfall at most twice a day), every project searches its whole pool once more, so a card that
-  was just unbanned joins the pools whose search it matches, marked **Unbanned** instead of New.
-- **Project page → New cards → Check now** runs the check on demand and lists what was added.
-- Nothing can run while the app is closed, so cards appear the next time you open it.
+1. **On the phone at once:** every swipe is saved the moment you make it.
+2. **Snapshots on the phone:** the latest state, one a day for five days, and one before anything is deleted or restored.
+3. **A copy outside the phone, if you want it:** *Data → Create an access token on GitHub*, leave only **gist** ticked, no expiration, paste it back. The app then keeps a copy in a secret gist of your own account.
 
-### News
+An empty app never overwrites a backup, and a backup made by another device is never overwritten without asking. *Backup file* saves a copy by hand. Removing the app from the home screen removes its data, so turn on the third one first.
 
-The **News** tab (next to Projects and Shuffle) has three parts:
+## For whoever works on the code
 
-- **Commander bans and unbans.** The app reads the Commander ban list from Scryfall twice a
-  day and notes every change it sees (cards banned in red, unbanned in green, with the date it
-  noticed). Changes are noted from the first check on this phone onward; the full current list
-  is behind *Current ban list*.
-- **In the news.** Headlines about Commander ban announcements from the last four months
-  (Bing News); price stories are left out.
-- **Upcoming sets.** Every paper set announced on Scryfall, soonest first, with its type, the
-  Commander decks released alongside, the release date, how many cards are revealed so far and
-  a countdown; sets released in the last 45 days follow under *Just released*. Tap a set to see
-  its cards on Scryfall.
+React, TypeScript and Vite; no backend.
 
-**More on the project page (December 2026):** *Find a card* by name anywhere in the project, progress by card type, your pace with the day the round ends, and *Test hands* once 20 to 99 cards are kept.
-
-## Your data and backups
-
-Your progress is protected in three layers, all automatic:
-
-1. **Saved on the phone instantly.** Every swipe is written the moment you make it.
-2. **Snapshots on the phone.** About 20 seconds after you stop swiping (and when you leave
-   the app) a snapshot is taken: the latest state, plus one per day for the last five days
-   you used the app. Before a project is deleted or a restore replaces your data, the previous
-   state is set aside too. *Data → Snapshots on this phone* restores any of them.
-3. **A copy outside the phone.** Once you connect GitHub, the same snapshot is uploaded to a
-   secret gist in your own account. If the phone is lost, reset, or its browser data is
-   cleared, install the app again, connect with a token, and tap *Restore*. The card texts and
-   images are re-downloaded from Scryfall.
-
-### Turning on the off-phone backup (once)
-
-1. In the app, open **Data** and tap **Create an access token on GitHub**.
-2. On GitHub, leave only **gist** ticked, set *Expiration* to **No expiration**, and generate
-   the token.
-3. Paste it into the app and tap **Connect**. The app uploads a backup and reads it back to
-   confirm it works.
-
-The token stays on the phone and can only read and write your gists. The home screen shows
-"Backed up to GitHub …" when all is well, and a red notice if an upload ever fails.
-
-Notes:
-
-- A backup holds your decisions and card names, not prices or images.
-- An empty app never overwrites an existing backup, and a backup made by another device is
-  never overwritten without asking.
-- GitHub keeps the history of every upload on the gist's page, as a last resort.
-- **Backup file** on the Data page still saves a complete copy to a file by hand.
-- Different devices each have their own projects; restoring a backup is how you move them.
-
-## Good to know
-
-- **Basic lands are left out of searches** (`-t:basic` is added); you add them yourself in ManaBox.
-- **A project's search is fixed** once created. To change it, create a new project. New cards
-  that match the search are still added automatically.
-- **Card count check**: after a download the app compares what it saved with what Scryfall
-  reported and warns on the project page if they differ.
-- **CAD prices**: Scryfall does not provide them, so the price filter offers USD and EUR.
-- **Scryfall etiquette**: requests carry an `Accept` header and are spaced at least 100 ms
-  apart, per the [API guidelines](https://scryfall.com/docs/api). Browsers set the
-  `User-Agent` themselves; a web page is not allowed to change it.
-
-## Development (Windows)
-
-Needs [Node.js](https://nodejs.org) 20 or newer.
-
-```powershell
+```
 npm install
-npm run dev
+npm run dev       # http://localhost:5173
+npm run build     # typechecks, then builds into dist/
+npm run deploy    # builds and publishes the site (gh-pages)
 ```
 
-Opens Sort the Multiverse on `http://localhost:5173` with hot reload. `npm run build`
-typechecks and writes it to `dist`; `npm run preview` serves it on port 4173; `npm run deploy`
-publishes it (the other apps' folders on the site are left alone).
+`apps/magic/` is the app, `shared/` the layer it has in common with three other apps of the same family. Those live in their own private repositories and are published into their own folders of this site; publishing this one leaves them alone. Start with `CLAUDE.md`, then the one in the folder you are changing.
 
-```
-apps/magic/         Sort the Multiverse: store.ts (projects, rounds, undo), scryfall.ts, query.ts, pages/, components/
-  also:             routes.tsx (tabs, pages), main.tsx, index.html, CLAUDE.md (notes)
-shared/             storage engine (store.ts, db.ts), backups (autosave.ts), app frame, Data page,
-                    logos, styles, sw.js
-icons/magic/        home-screen icons and favicon
-```
-
-News opens on the next expansion with the days left, and a finished round is drawn as a funnel (December 2026).
-
-Projects are flicked one at a time, and the printing picker's Deck tab is a wall of cards. Guides and the Data page fold into sections (December 2026).
+Card data and pictures come from Scryfall, whose [API guidelines](https://scryfall.com/docs/api) the app follows. Sort the Multiverse is unofficial fan content, not approved or endorsed by Wizards of the Coast. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

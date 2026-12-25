@@ -1,5 +1,5 @@
-// Makes each app's home-screen icons from the logos the all-in-one app already uses
-// (shared/logos.tsx, owner choice): the logo on true black, like the hub's own icon.
+// Makes the app's home-screen icons from its logo (shared/logos.tsx, owner choice): the logo on
+// true black.
 // Writes icons/<app>/favicon.svg, apple-touch-icon.png (180), icon-192.png and icon-512.png.
 // Run with: node scripts/icons.mjs   (Playwright's browser turns the SVG into PNG)
 import { createRequire } from 'node:module';
@@ -25,7 +25,7 @@ const out = path.join(tmp, 'entry.cjs');
 await build({ entryPoints: [entry], bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', nodePaths: [path.join(root, 'node_modules')], logLevel: 'error' });
 const { marks } = require(out);
 
-// The logo's inner drawing, centred on black at the size the hub icon uses.
+// The logo's inner drawing, centred on black.
 const svg = (mark) => {
   const inner = mark.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#000"/><g transform="translate(6.4 6.4) scale(0.8)">${inner}</g></svg>`;
@@ -44,7 +44,7 @@ for (const [app, mark] of Object.entries(marks)) {
   }
 }
 if (process.env.SHEET) {
-  const all = ['hub', ...Object.keys(marks)];
+  const all = Object.keys(marks);
   await page.setViewportSize({ width: all.length * 200 + 40, height: 240 });
   await page.setContent(`<html><body style="margin:0;background:#222;display:flex;gap:20px;padding:20px">${all.map((a) => `<img src="data:image/png;base64,${fs.readFileSync(path.join(root, 'icons', a, 'apple-touch-icon.png')).toString('base64')}" style="width:180px;height:180px;border-radius:40px">`).join('')}</body></html>`);
   await page.screenshot({ path: process.env.SHEET });

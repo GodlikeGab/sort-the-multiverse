@@ -34,7 +34,7 @@ function RoundStory({ project, told, onClose }: { project: Project; told: Told; 
   const art = projectCardImage(project);
   const best = [...s.days].sort((a, b) => b.n - a.n)[0];
   const first = told.rounds[0];
-  const pool = first ? first.pool - first.hidden : s.total;
+  const pool = first?.pool ?? s.total;
   // A different handful of the kept cards each time, evenly at random.
   const [wall] = useState(() => [...told.cards].sort(() => Math.random() - 0.5).slice(0, 12));
   const most = Math.max(1, ...told.types.map((t) => t.count));
@@ -46,7 +46,7 @@ function RoundStory({ project, told, onClose }: { project: Project; told: Told; 
   ];
   if (told.types.length > 1) pages.push({ key: 'types', ms: 7000, body: <><h2>What stayed</h2><div className="rs-types">{told.types.map((t) => <div key={t.type}><i style={{ width: `${(t.count / most) * 100}%` }} /><span>{t.type}</span><strong>{t.count}</strong></div>)}</div></> });
   if (best?.n) pages.push({ key: 'day', glow: '#ffd84a', body: <><span className="label">Your biggest day lately</span><strong className="story-big">{best.n.toLocaleString()}</strong><h2>decisions</h2><p>{nice(best.date)}</p></> });
-  if (told.rounds.length > 1) pages.push({ key: 'rounds', ms: 7000, body: <><h2>From {pool.toLocaleString()} to {s.keep.toLocaleString()}</h2><div className="story-list">{told.rounds.map((r) => <div key={r.number}><span>Round {r.number}</span><strong>{(r.pool - r.hidden).toLocaleString()} → {r.keep.toLocaleString()}</strong></div>)}</div></> });
+  if (told.rounds.length > 1) pages.push({ key: 'rounds', ms: 7000, body: <><h2>From {pool.toLocaleString()} to {s.keep.toLocaleString()}</h2><div className="story-list">{told.rounds.map((r) => <div key={r.number}><span>Round {r.number}</span><strong>{r.pool.toLocaleString()} → {r.keep.toLocaleString()}</strong></div>)}</div></> });
   pages.push({ key: 'end', art, body: <><h2>What’s next?</h2><Link className="btn primary" to={`/magic/projects/${project.id}/swipe`}>Round {s.round + 1}</Link>{s.keep > 0 && <Link className="btn" to={`/magic/projects/${project.id}/printings`}>Pick printings</Link>}<button type="button" className="btn" onClick={onClose}>Done</button></> });
   return <Story label={`Round ${s.round}`} pages={pages} onClose={onClose} />;
 }

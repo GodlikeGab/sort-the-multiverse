@@ -4,29 +4,60 @@
  * free public service, fetches the address and returns its raw text with browser
  * access allowed. Trade-offs: it is a third party (it sees the addresses asked
  * for, here game titles and Steam app ids), and its free tier allows about 20
- * requests a minute, so requests are spaced out.
+ * requests a minute.
+ *
+ * So requests stand in one line: a few may leave at once, then one every few seconds, never more
+ * than 20 in a minute. What someone is waiting for on the screen (`first`) goes to the head of the
+ * line; what only refreshes in the background waits its turn.
  */
-const GAP_MS = 3500;
-let chain: Promise<unknown> = Promise.resolve();
-let last = 0;
+type Format = 'text' | 'html';
+interface Job { url: string; format: Format; first: boolean; again: boolean; ok: (t: string) => void; no: (e: Error) => void }
+const BURST = 5, EVERY = 4200, AT_ONCE = 3;
+const line: Job[] = [];
+const asked = new Map<string, Promise<string>>();
+let ready = BURST, counted = Date.now(), busy = 0, hold = 0, timer = 0;
 
-export function relayText(url: string, format: 'text' | 'html' = 'text'): Promise<string> {
-  const run = chain.then(async () => {
-    const wait = last + GAP_MS - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    try {
-      const res = await fetch(`https://r.jina.ai/${url}`, {
-        headers: { Accept: 'application/json', 'X-Return-Format': format },
-      });
-      if (!res.ok) throw new Error(`The news relay answered ${res.status}.`);
-      const body = (await res.json()) as { data?: { text?: string; html?: string } };
-      return body.data?.[format] ?? '';
-    } finally {
-      last = Date.now();
-    }
+function next() {
+  const now = Date.now();
+  ready = Math.min(BURST, ready + (now - counted) / EVERY);
+  counted = now;
+  window.clearTimeout(timer);
+  while (line.length && busy < AT_ONCE && ready >= 1 && now >= hold) {
+    ready--; busy++;
+    void send(line.shift()!).finally(() => { busy--; next(); });
+  }
+  if (line.length && busy < AT_ONCE) timer = window.setTimeout(next, Math.max(60, hold - now, (1 - ready) * EVERY));
+}
+
+async function send(job: Job) {
+  try {
+    const res = await fetch(`https://r.jina.ai/${job.url}`, { headers: { Accept: 'application/json', 'X-Return-Format': job.format } });
+    // Too many at once after all: everything waits, and this one is asked again.
+    if (res.status === 429 && !job.again) { hold = Date.now() + 20_000; ready = 0; line.unshift({ ...job, again: true }); return; }
+    if (!res.ok) throw new Error(`The news relay answered ${res.status}.`);
+    const body = (await res.json()) as { data?: { text?: string; html?: string } };
+    job.ok(body.data?.[job.format] ?? '');
+  } catch (e) { job.no(e as Error); }
+}
+
+export function relayText(url: string, format: Format = 'text', first = false): Promise<string> {
+  const key = `${format} ${url}`;
+  const same = asked.get(key);
+  if (same) {
+    // Asked for in the background, and now someone is waiting for it: it moves up.
+    const i = first ? line.findIndex((j) => j.url === url && j.format === format) : -1;
+    if (i > 0) { const [j] = line.splice(i, 1); line.unshift({ ...j, first }); }
+    return same;
+  }
+  const p = new Promise<string>((ok, no) => {
+    const job: Job = { url, format, first, again: false, ok, no };
+    const at = first ? line.findIndex((j) => !j.first) : -1;
+    if (at < 0) line.push(job); else line.splice(at, 0, job);
   });
-  chain = run.catch(() => {});
-  return run;
+  asked.set(key, p);
+  void p.catch(() => {}).then(() => asked.delete(key));
+  next();
+  return p;
 }
 
 /** The items of an RSS feed (Bing News through the relay): title, article address, date, source. */

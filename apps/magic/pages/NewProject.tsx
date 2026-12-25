@@ -114,7 +114,7 @@ export default function NewProject() {
     setSaving(true);
     try {
       const p = await api.createProject({
-        name: called, query, builder, format: format || null, deckSize: 100,
+        name: called, query, builder, format: format || null,
         commanderId: commander?.id ?? null, sort,
       });
       navigate(`/magic/projects/${p.id}`, { replace: true });

@@ -13,7 +13,7 @@
 .seg button.on, .load-tabs button.on, .tabs.lists .tab.on {
   background: none; box-shadow: none; animation: none;
 }
-.tabs.lists .tab.on { border-color: transparent; }
+.tabs.lists .tab.on { border-color: transparent; background: #000; }
 .load-tabs button.on::before { border-radius: 10px; }
 
 /* Segments: every choice the same size, the whole row used when it holds four or more. */

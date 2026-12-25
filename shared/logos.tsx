@@ -1,10 +1,8 @@
 import type { ReactElement } from 'react';
-import type { Section } from './sections';
 
 /**
- * One logo per section, in the style of the app logo: a dark grey shape behind
- * a cyan one, with black for details. Magic keeps the original two-card logo;
- * the hub itself has its own (`HubLogo`).
+ * One logo per app, all in the same style: a dark grey shape behind a cyan one, with
+ * black for details. Magic keeps the original two-card logo.
  */
 const GREY = '#3a3a3a';
 const CYAN = '#00e5ff';
@@ -77,60 +75,14 @@ function Sports() {
   </>;
 }
 
-/** A speech bubble (say it) behind a calendar page. */
-function Calendar() {
-  return <>
-    <path d="M10 6h26a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H22l-8 7v-7h-4a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z" fill={GREY} />
-    <path d="M13 15.5h20M13 22.5h13" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-    <g transform="translate(22 20)">
-      <rect x="0" y="4" width="38" height="36" rx="6" fill={CYAN} />
-      <rect x="0" y="4" width="38" height="10" rx="6" fill={CYAN} />
-      <path d="M0 14H38" stroke={INK} strokeWidth="2.4" />
-      <rect x="9" y="0" width="4.4" height="9" rx="2.2" fill={INK} />
-      <rect x="24.6" y="0" width="4.4" height="9" rx="2.2" fill={INK} />
-      <rect x="6" y="19" width="6" height="5.4" rx="1.4" fill={INK} />
-      <rect x="16" y="19" width="6" height="5.4" rx="1.4" fill={INK} />
-      <rect x="26" y="19" width="6" height="5.4" rx="1.4" fill={INK} />
-      <rect x="6" y="29" width="6" height="5.4" rx="1.4" fill={INK} />
-      <rect x="16" y="29" width="6" height="5.4" rx="1.4" fill={INK} />
-    </g>
-  </>;
-}
+export type LogoId = 'magic' | 'games' | 'health' | 'sports';
+const LOGOS: Record<LogoId, () => ReactElement> = { magic: Magic, games: Games, health: Health, sports: Sports };
 
-const LOGOS: Record<Section['id'], () => ReactElement> = { magic: Magic, games: Games, health: Health, sports: Sports, calendar: Calendar };
-
-export function SectionLogo({ id, size = 40, className }: { id: Section['id']; size?: number; className?: string }) {
+export function SectionLogo({ id, size = 40, className }: { id: LogoId; size?: number; className?: string }) {
   const L = LOGOS[id];
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <L />
-    </svg>
-  );
-}
-
-/**
- * The hub's own logo, for the app as a whole (a collection of interests): a
- * grid of tiles, like the home screen, with a cyan star in front. Kept in step
- * with public/favicon.svg and the PNG icons.
- */
-function HubMark() {
-  return <>
-    <g transform="rotate(-10 27 27)" fill={GREY}>
-      <rect x="8" y="8" width="17" height="17" rx="4" />
-      <rect x="29" y="8" width="17" height="17" rx="4" />
-      <rect x="8" y="29" width="17" height="17" rx="4" />
-      <rect x="29" y="29" width="17" height="17" rx="4" />
-    </g>
-    <path
-      d="M42 25.5l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L42 49.1l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5Z"
-      fill={CYAN} stroke={INK} strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" />
-  </>;
-}
-
-export function HubLogo({ size = 40, className }: { size?: number; className?: string }) {
-  return (
-    <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <HubMark />
     </svg>
   );
 }

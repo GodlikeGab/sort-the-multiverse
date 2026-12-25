@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isSheet = () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
+
+/** Closes the sheet around a component the way ✕ does, exit included. */
+const SheetClose = createContext<() => void>(() => {});
+export const useSheetClose = () => useContext(SheetClose);
 
 /**
  * A sheet over the page (a bottom sheet on a phone); Escape, ✕ or a tap outside closes it, and on a
@@ -14,6 +18,11 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
   const latest = useRef(onClose);
   latest.current = onClose;
   const closing = useRef(false);
+  // The touch that opened this sheet may still have its click to come (a card let go, a long hold):
+  // that click is not meant for what now lies under the finger. And a press that began in the sheet
+  // (selecting text) does not close it by ending outside.
+  const born = useRef(performance.now());
+  const began = useRef<'sheet' | 'outside' | null>(null);
 
   const close = useCallback(() => {
     if (closing.current) return;
@@ -30,13 +39,36 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
     }, 190);
   }, []);
 
+  // The sheet takes the focus (screen readers, keyboards) unless something in it already has it.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    if (!sheet.current?.contains(before)) sheet.current?.focus({ preventScroll: true });
+    return () => { if (keyed.current && before?.isConnected) before.focus({ preventScroll: true }); };
+  }, []);
+  const keyed = useRef(false);
+
+  // Named after its first heading (or `data-sheet`), so that a screen reader says what has opened, also when it loads late.
+  useEffect(() => {
+    const m = sheet.current;
+    if (!m) return;
+    const name = () => {
+      const h = m.querySelector('[data-sheet], h1, h2, h3');
+      const t = h?.getAttribute('data-sheet') || h?.textContent?.trim();
+      if (t && t !== m.getAttribute('aria-label')) m.setAttribute('aria-label', t);
+    };
+    name();
+    const o = new MutationObserver(name);
+    o.observe(m, { childList: true, subtree: true });
+    return () => o.disconnect();
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       // A sheet over a sheet: only the one on top closes.
       const open = document.querySelectorAll('.backdrop');
-      if (open[open.length - 1] === back.current) close();
+      if (open[open.length - 1] === back.current) { keyed.current = true; close(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -94,10 +126,13 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
   }, [close]);
 
   return (
-    <div className="backdrop" ref={back} onClick={close}>
-      <div ref={sheet} className={`modal ${narrow ? 'narrow' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+    <div className="backdrop" ref={back}
+      onPointerDownCapture={(e) => { began.current = e.target === e.currentTarget ? 'outside' : 'sheet'; }}
+      onClickCapture={(e) => { if (e.detail && !began.current && performance.now() - born.current < 700) e.stopPropagation(); }}
+      onClick={() => { if (began.current !== 'sheet') close(); }}>
+      <div ref={sheet} className={`modal ${narrow ? 'narrow' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabIndex={-1}>
         <button className="btn ghost sm close" onClick={close} aria-label="Close">✕</button>
-        {children}
+        <SheetClose.Provider value={close}>{children}</SheetClose.Provider>
       </div>
     </div>
   );

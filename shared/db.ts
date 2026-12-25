@@ -1,5 +1,5 @@
 /**
- * Storage for the hub sections (Games, Health, Sports).
+ * Storage for the `items` collections: every record of Games, Health and Sports, and Magic's finished games.
  *
  * Everything lives in the shared IndexedDB database, in one "items" store keyed
  * by [collection, id]. Collections whose name starts with "cache:" hold data that
@@ -7,6 +7,7 @@
  * backups. Every write tells the automatic backup about the change.
  */
 import { useEffect, useState } from 'react';
+import { lsKey } from './app';
 import { getDb, notifyChange, type HubItem } from './store';
 
 const isCache = (col: string) => col.startsWith('cache:');
@@ -46,6 +47,24 @@ export async function remove(col: string, id: string) {
   changed(col);
 }
 
+/** Drops fetched answers (`cache:…`) nobody has asked for in `days` days. Once a week, well after start-up. */
+export function tidyCache(col: string, days = 45) {
+  const key = lsKey(`tidy.${col}`);
+  if (Date.now() - Number(localStorage.getItem(key) ?? 0) < 7 * 86400_000) return;
+  window.setTimeout(() => void (async () => {
+    const tx = (await getDb()).transaction('items', 'readwrite');
+    let c = await tx.store.index('col').openCursor(col);
+    while (c) {
+      const { at: t } = c.value as { at?: string | number };
+      const at = typeof t === 'number' ? t : Date.parse(t ?? '');
+      if (Date.now() - at > days * 86400_000) void c.delete();
+      c = await c.continue();
+    }
+    await tx.done;
+    localStorage.setItem(key, String(Date.now()));
+  })().catch(() => {}), 12_000);
+}
+
 /** A collection kept in sync with storage; reloads after any write or restore. */
 export function useCollection<T extends object>(col: string) {
   const [rows, setRows] = useState<(T & { id: string })[] | null>(null);
@@ -72,5 +91,5 @@ export function useDoc<T extends object>(col: string, defaults: T): [T, (patch: 
   return [doc, save, rows !== null];
 }
 
-/** Text from any public web address, through a reader that allows browser access. See src/hub/relay.ts. */
+/** Text from any public web address, through a reader that allows browser access. See relay.ts. */
 export { relayText } from './relay';

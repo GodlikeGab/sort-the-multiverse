@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
-import { useBackupStatus } from '../../../shared/autosave';
+import { needsLook, useBackupStatus } from '../../../shared/autosave';
 import { Flick } from '../../../shared/Flick';
 import { DailyStrip, SwipeButtons } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
@@ -61,12 +61,12 @@ function ProjectCard({ p }: { p: Project }) {
 export function BackupLine({ projects }: { projects: Project[] }) {
   const st = useBackupStatus();
   const reviewed = projects.reduce((n, p) => n + (p.state?.reviewed ?? 0), 0);
-  if (st.cloud && (st.error || st.conflict)) {
+  if (needsLook(st)) {
     return (
       <div className="reminder bad">
         <span style={{ flex: 1, minWidth: 180 }}>
           <strong>Backup needs attention.</strong>{' '}
-          <span className="muted">{st.conflict ? 'GitHub holds a different backup.' : st.error}</span>
+          <span className="muted">{st.conflict?.shrunk ? 'This phone holds much less than its copy on GitHub.' : st.conflict ? 'GitHub holds a different backup.' : st.error}</span>
         </span>
         <Link className="btn sm primary" to="/data">Fix</Link>
       </div>
@@ -87,7 +87,7 @@ export function BackupLine({ projects }: { projects: Project[] }) {
   return (
     <p className="backup-line">
       <span className="dot" style={{ background: 'var(--keep)' }} />
-      {st.busy ? 'Backing up…' : st.pending ? 'Changes will be backed up in a moment' : `Backed up to GitHub ${when(st.lastCloud)}`}
+      {st.busy ? 'Backing up…' : st.pending ? (st.soft ? 'Changes will be backed up when you are online' : 'Changes will be backed up in a moment') : `Backed up to GitHub ${when(st.lastCloud)}`}
     </p>
   );
 }

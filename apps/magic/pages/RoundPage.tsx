@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, DECISION_META, type Decision, type RoundInfo } from '../api';
-import { CardList, MoveButtons } from '../components/Shared';
+import { Gone } from '../../../shared/bits';
+import { api, DECISION_META, type Card, type Decision, type RoundInfo } from '../api';
+import { CardList, moveCard, MoveButtons } from '../components/Shared';
 
 const LISTS: Decision[] = ['keep', 'maybe', 'cut'];
 
@@ -20,14 +21,13 @@ export default function RoundPage() {
   }, [pid]);
   useEffect(load, [load]);
 
-  if (error) return <main className="page"><p className="error">{error}</p></main>;
+  if (error) return <Gone to="/magic/projects" back="Projects">{error}</Gone>;
   if (!rounds) return <main className="page"><div className="spinner" /></main>;
   const round = rounds.find((r) => r.number === number);
-  if (!round) return <main className="page"><p>Round not found.</p><Link to={`/magic/projects/${pid}`}>Back</Link></main>;
+  if (!round) return <Gone to={`/magic/projects/${pid}`} back="Project">This round isn’t here</Gone>;
   const active = round.status === 'active';
 
-  const move = (cardId: string, d: Decision, close: () => void) =>
-    api.swipe(pid, cardId, d).then(() => { close(); setVersion((v) => v + 1); load(); });
+  const move = (card: Card, d: Decision, close: () => void) => moveCard(pid, card, d, () => { setVersion((v) => v + 1); load(); }).then(close);
 
   return (
     <main className="page">
@@ -36,7 +36,7 @@ export default function RoundPage() {
           <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
           <h1>Round {round.number}</h1>
           <div className="muted small">
-            {(round.pool - round.hidden).toLocaleString()} cards → {round.keep.toLocaleString()} kept ·{' '}
+            {round.pool.toLocaleString()} cards → {round.keep.toLocaleString()} kept ·{' '}
             {active ? 'tap a card to move it' : 'closed'}
           </div>
         </div>
@@ -57,9 +57,9 @@ export default function RoundPage() {
             {DECISION_META[l].label} <span className="count">{round[l]}</span>
           </button>
         ))}
-        {round.undecided + round.hidden > 0 && (
+        {round.undecided > 0 && (
           <button className={`tab ${list === 'undecided' ? 'on' : ''}`} onClick={() => setList('undecided')}>
-            Left <span className="count">{round.undecided + round.hidden}</span>
+            Left <span className="count">{round.undecided}</span>
           </button>
         )}
       </div>
@@ -68,7 +68,7 @@ export default function RoundPage() {
         aria-label="Find a card by name" onChange={(e) => setQ(e.target.value)} />
       <CardList key={`${number}-${list}`} projectId={pid} round={number} list={list} version={version} search={q}
         action={active && list !== 'undecided'
-          ? (card, close) => <MoveButtons current={list} onMove={(d) => move(card.id, d, close)} />
+          ? (card, close) => <MoveButtons current={list} onMove={(d) => void move(card, d, close)} />
           : undefined} />
     </main>
   );
