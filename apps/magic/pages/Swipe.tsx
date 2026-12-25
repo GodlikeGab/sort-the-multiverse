@@ -7,6 +7,8 @@ import { api, DECISION_META, projectCardImage, type Card, type Decision, type Pr
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light, Stack } from '../components/Deck';
+import { Marks, Medallion, OnTable } from '../components/TableTop';
+import { Threads } from '../components/Threads';
 import { CardList, ExportBox, MoveButtons } from '../components/Shared';
 import { RoundStoryCard } from '../components/RoundStory';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
@@ -75,11 +77,9 @@ function etaText(times: number[], remaining: number, pid: string): string | null
 
 /** Today's count in a ring that fills up to the daily goal. */
 function GoalRing({ today }: { today: ProjectState['today'] }) {
-  const c = 2 * Math.PI * 20;
   return (
     <span className={`goal-ring ${today.done ? 'done' : ''}`} role="img" aria-label={today.done ? `Daily goal met, ${today.n} today` : `${today.n} of ${today.goal} today`}>
-      <svg viewBox="0 0 44 44" aria-hidden><circle cx="22" cy="22" r="20" />{today.n > 0 && <circle cx="22" cy="22" r="20" className="f" strokeDasharray={`${Math.min(1, today.n / Math.max(1, today.goal)) * c} ${c}`} />}</svg>
-      <b>{today.n}</b>
+      <Marks p={today.done ? 1 : today.n / Math.max(1, today.goal)} n={40} thick={13} /><b data-roll>{today.n}</b>
     </span>
   );
 }
@@ -114,6 +114,7 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
   const [starting, setStarting] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [mile, setMile] = useState(0); // 25, 50, 75… today: a small cheer on the way to the goal
+  const [landed, setLanded] = useState<{ d: Decision; n: number } | null>(null); // the pile the last card went to
   const times = useRef<number[]>([]); // when each swipe of this session happened
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -182,6 +183,7 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
       window.setTimeout(() => setMile(0), 1500);
     }
     setSt((s) => s && applyLocal(s, card, from, d, shuffle && !from));
+    setLanded((l) => ({ d, n: (l?.n ?? 0) + 1 }));
     done.current.add(card.id);
     if (!from) times.current.push(Date.now());
     const ready = queue.length - 1;
@@ -301,17 +303,16 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
   );
 
   if (phase === 'summary') {
-    const mouth = (14 + (st.keep / Math.max(1, st.total)) * 86) / 2; // half the funnel's end, in %
     return (
       <main className="page round-end">
         <Light src={projectCardImage(project)} />
         <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
-        <span className="lead-card"><Stack art={projectCardImage(project)} /></span>
+        <OnTable colors={project.commander?.colorIdentity} lit={100}><span className="lead-card"><Stack art={projectCardImage(project)} /></span></OnTable>
         <h1>Round {st.round} is done</h1>
         <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
           <strong>{st.total.toLocaleString()}</strong><span>cards</span>
-          <i style={{ clipPath: `polygon(0 0, 100% 0, ${50 + mouth}% 100%, ${50 - mouth}% 100%)` }}><em>{st.cut.toLocaleString()} cut</em></i>
-          <strong className="figure">{st.keep.toLocaleString()}</strong><span>kept</span>
+          <Threads total={st.total} kept={st.keep} to={st.keep / Math.max(1, st.total)} h={128} />
+          <strong className="figure">{st.keep.toLocaleString()}</strong><span>kept, {st.cut.toLocaleString()} cut</span>
         </div>
         {error && <p className="error small mid-line">{error}</p>}
         {st.keep === 0 && <p className="muted small mid-line">Nothing was kept. Bring cards back from the cut list, or undo.</p>}
@@ -341,7 +342,7 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
         {header}
         <div className="stage">
           <div className="batch-done">
-            <span className={`big-tick ${st.today.done ? 'met' : ''}`}><i className="ink" data-ico="check" aria-hidden /></span>
+            <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>
             <h2>{st.today.done && project.dailyGoal ? 'Today’s goal is met' : 'The batch is done'}</h2>
             <p className="muted">{st.remaining.toLocaleString()} left in round {st.round}</p>
             <div className="lead-acts no-ico">
@@ -369,10 +370,10 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
       )}
       <div className="stage">
         {queue.length ? (
-          <SwipeDeck ref={deck} cards={queue} allowed={allowed} onDecide={decide} onInfo={setInfo} />
+          <SwipeDeck ref={deck} cards={queue} waiting={(phase === 'maybe' ? st.maybe : batch ? batch.size - batch.done : kind ? kind.total - kind.reviewed : words ? left : st.remaining) - 1} allowed={allowed} onDecide={decide} onInfo={setInfo} />
         ) : typeDone ? (
           <div className="batch-done">
-            <span className="big-tick"><i className="ink" data-ico="check" aria-hidden /></span>
+            <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>
             <h2>{words ? `Every card with “${plain}” is decided` : `${cat} are done`}</h2>
             <p className="muted">{st.remaining.toLocaleString()} {words ? 'others' : 'of other types'} left this round</p>
             <div className="lead-acts no-ico">
@@ -390,7 +391,7 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
       <div className="legend">
         {(['cut', 'maybe', 'keep'] as Decision[]).filter((d) => allowed.includes(d)).map((d) => (
           <button key={d} type="button" className={`dir ${d}`} tabIndex={-1} onClick={() => deck.current?.swipe(d)} disabled={!queue.length}>
-            <i aria-hidden />{DECISION_META[d].label}<span>{st[d].toLocaleString()}</span>
+            {landed?.d === d && <u key={landed.n} aria-hidden />}<i aria-hidden />{DECISION_META[d].label}<span data-roll>{st[d].toLocaleString()}</span>
           </button>
         ))}
       </div>
@@ -401,12 +402,11 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
         {' '}<kbd>Z</kbd>undo <kbd>F</kbd>flip <kbd>I</kbd>read
       </p>
       {info && <CardModal card={info} pid={pid} onClose={() => setInfo(null)} onNote={(note) => setQueue((q) => q.map((c) => (c.id === info.id ? { ...c, note: note || undefined } : c)))} />}
-      {mile > 0 && !celebrate && <div className="mile" key={mile} role="status"><b>{mile}</b><span>today</span></div>}
+      {mile > 0 && !celebrate && <div className="mile" key={mile} role="status"><Medallion lit={mile}><b>{mile}</b><small>today</small></Medallion></div>}
       {celebrate && (
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>
-          <svg viewBox="0 0 120 120" aria-hidden><circle cx="60" cy="60" r="56" /></svg>
-          <strong>{st.today.goal}</strong>
-          <span>Today’s goal is met</span>
+          <Medallion lit={100} done><b>{st.today.goal}</b></Medallion>
+          <strong>Today’s goal is met</strong>
         </div>
       )}
     </main>

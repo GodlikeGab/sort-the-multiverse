@@ -8,6 +8,8 @@ import { categoryOf, categoryRank } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { ColorPicker } from '../components/Mana';
 import { MoveButtons } from '../components/Shared';
+import { OnTable } from '../components/TableTop';
+import { Crown } from '../../../shared/Crown';
 import { localToday, oneSet, setCards, TYPE_LABEL, type MtgSet, type SetCards } from '../news';
 
 const longDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', ...(d.slice(0, 4) === localToday().slice(0, 4) ? {} : { year: 'numeric' }) });
@@ -19,16 +21,17 @@ const fresh = (d: string | undefined) => !!d && daysTo(d) > -4;
 /** A set's name that needs two lines breaks after its colon ("Nauctis:" / "The Sunken Realm"). */
 const atColon = (name: string) => { const i = name.indexOf(': '); return i < 0 ? name : <>{name.slice(0, i + 1)} <span>{name.slice(i + 2)}</span></>; };
 
-/** A set at the top of a page: its sign, its name, and the days until it is out. */
-export function SetHero({ s }: { s: MtgSet }) {
+/** A set at the top of a page: its sign on the table, a mark lit for each day until it is out, and its name. */
+export function SetHero({ s, lone }: { s: MtgSet; /** The whole page is about it. */ lone?: boolean }) {
   const n = daysTo(s.date);
   return (
     <header className="set-hero">
-      {s.icon && <img src={s.icon} alt="" />}
+      {s.icon && <OnTable lit={n > 0 ? n : 100} done={n <= 0}><img src={s.icon} alt="" /></OnTable>}
       <h1>{atColon(s.name)}</h1>
       {n > 0 && <span className="set-wait"><b className="figure">{n}</b>day{n === 1 ? '' : 's'}</span>}
       <p className="muted">{n > 0 ? longDay(s.date) : n === 0 ? 'Out today' : `Out since ${longDay(s.date)}`}</p>
       <p className="small faint">{TYPE_LABEL[s.type] ?? s.type}</p>
+      {lone && <Crown pic={s.icon && <img src={s.icon} alt="" />} name={s.name.split(': ')[0]} note={n > 0 ? `${n} day${n === 1 ? '' : 's'}` : undefined} />}
     </header>
   );
 }
@@ -116,7 +119,7 @@ export default function SetPage() {
   return (
     <main className="page set-page">
       {back}
-      <SetHero s={s} />
+      <SetHero s={s} lone />
       {days > 0 && <button type="button" className="btn wide-btn" onClick={() => void addToCalendar([{ uid: `mtg-${s.code}`, title: `${s.name} (Magic)`, at: s.date }], s.name)}>Add to calendar</button>}
 
       {!got ? <div className="spinner" /> : !got.cards.length ? <p className="muted mid-line none">No cards revealed yet</p> : <>

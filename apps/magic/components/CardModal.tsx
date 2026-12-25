@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Trouble } from '../../../shared/bits';
+import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { askText } from '../../../shared/say';
 import { Tilt } from '../../../shared/Tilt';
@@ -123,6 +124,7 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: 
           {light && <span className="sheet-light" style={{ backgroundImage: `url("${light}")` }} aria-hidden />}
           <Tilt foil={foil}>{image && !back ? <img className="card-img" src={image} alt={card.name} data-fly draggable={false} /> : <CardImage card={card} back={back} size="large" fly />}</Tilt>
           {card.backImages && <button type="button" className="btn sm no-ico" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
+          <Crown pic={light && <img src={light} alt="" />} name={card.name} />
         </div>
         {actions}
         <CardDetails card={card} />

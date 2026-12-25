@@ -10,6 +10,7 @@ import { ask, askText, say } from '../../../shared/say';
 import { play } from '../../../shared/sound';
 import { api, type Card } from '../api';
 import { CardDetails, CardFoot } from '../components/CardModal';
+import { TableTop } from '../components/TableTop';
 import { OracleText } from '../components/Mana';
 import { moveCard } from '../components/Shared';
 import { DiceSheet } from './Dice';
@@ -259,6 +260,8 @@ export function Table() {
 
   return (
     <main className="full-page solo-page" onContextMenu={(e) => e.preventDefault()}>
+      {/* The table itself: a mark is lit for each card left in the library. */}
+      <div className="on-table solo-table" aria-hidden><TableTop lit={s.zones.library.length} /></div>
       <header className="solo-top">
         <button type="button" className="round" aria-label="Leave the table" onClick={() => nav(-1)}><i className="back-arrow" aria-hidden /></button>
         <span><h1>{s.turn ? `Turn ${s.turn}` : 'Opening hand'}</h1><small>{deck.name}</small></span>

@@ -15,6 +15,7 @@ import type {
 } from './api';
 import { CATEGORIES, categoryOf, categoryRank } from './cards';
 import { expectLess } from '../../shared/autosave';
+import { bare, matcher } from '../../shared/Quick';
 import { banKey, banList, unbannedNames } from './news';
 import {
   fetchByOracleIds, fetchPricesById, fetchPrintings, isRealCard, isRealStoredCard, searchAll, searchFirstPage, toCard,
@@ -189,9 +190,6 @@ async function toProject(p: ProjectRec, state: ProjectState | null, top?: number
 }
 
 export interface Held { project: number; projectName: string; cardId: string; name: string }
-/** Letters without their accents, for looking things up only (names are never stored changed). */
-const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
 /** Every card of a round as one line of plain text, read once: searching the rules text of thousands of cards. */
 let textOf: { key: string; text: Map<string, string> } | null = null;
 async function roundText(pid: number, round: number, items: Rc[]): Promise<Map<string, string>> {
@@ -427,7 +425,7 @@ export const api = {
 
   /** Commander picker: cards that can be a commander, matched by name. */
   async commanders(q: string): Promise<Card[]> {
-    const words = q.trim().split(/\s+/).map((w) => `name:"${w.replace(/"/g, '')}"`).join(' ');
+    const words = q.trim().split(/\s+/).map((w) => `name:"${w.replace(/["“”]/g, '')}"`).join(' ');
     const page = await searchFirstPage(`is:commander ${words}`, 'edhrec');
     const cards = page.cards.slice(0, 12).map(toCard);
     const db = await getDb();
@@ -726,9 +724,9 @@ export const api = {
   async roundCards(id: number | string, round: number, list: string, offset = 0, q = '') {
     const p = await getReady(id);
     const { items } = await loadRound(p.id, round);
-    const needle = q.trim().toLowerCase();
+    const named = q.trim() ? matcher(q) : () => true;
     const wanted = items
-      .filter((i) => !needle || i.name.toLowerCase().includes(needle))
+      .filter((i) => named(i.name))
       .filter((i) => (list === 'undecided' ? !i.d : (DECISIONS as string[]).includes(list) ? i.d === list : true))
       .sort(
         (a, b) =>
@@ -776,9 +774,10 @@ export const api = {
     const p = await getReady(id);
     const needle = bare(q.trim());
     if (needle.length < 2) return { total: 0, found: [] };
+    const named = matcher(q);
     const hits = new Map<string, Rc>();
     for (let r = p.currentRound; r >= 1; r--) {
-      for (const i of (await loadRound(p.id, r)).items) if (!hits.has(i.cardId) && bare(i.name).includes(needle)) hits.set(i.cardId, i);
+      for (const i of (await loadRound(p.id, r)).items) if (!hits.has(i.cardId) && named(i.name)) hits.set(i.cardId, i);
     }
     const list = [...hits.values()].sort((a, b) => Number(bare(b.name).startsWith(needle)) - Number(bare(a.name).startsWith(needle)) || a.name.localeCompare(b.name));
     const shown = list.slice(0, 30);

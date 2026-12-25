@@ -12,9 +12,9 @@ export default function HelpPage() {
 
       <h2>Home</h2>
       <ul>
-        <li><strong>Your first project</strong>, with the last cards you kept behind its commander, today’s count toward the daily goal, and its swipe buttons.</li>
+        <li><strong>Your first project</strong>, with the last cards you kept behind its commander, and its swipe buttons. The hundred marks around the table light up with today’s decisions; the stones set in it are your deck’s colors.</li>
         <li><strong>Under it</strong>, your other projects, the next set, the latest change to the Commander ban list and this week’s goal days. A game left open, or a card you keep that has been banned, shows above.</li>
-        <li><strong>Hold the logo</strong> (or tap it here) to search every card of every project and every rules word, or type something to do: <em>roll 2d6</em>, <em>flip a coin</em>, <em>who starts</em>, <em>swipe</em>.</li>
+        <li><strong>Hold the logo</strong> (or tap it here) to search every card of every project and every rules word, or type something to do: <em>roll 2d6</em>, <em>flip a coin</em>, <em>who starts</em>, <em>swipe</em>, <em>playtest</em>.</li>
       </ul>
 
       <h2>Create a project</h2>
@@ -45,6 +45,7 @@ export default function HelpPage() {
         <li><strong>Daily shuffle</strong> (its own tab) deals 100 random cards you have not decided. Close the app and the same batch resumes.</li>
         <li><strong>By theme.</strong> In a project, <em>Find a card</em>, then <em>Words on it</em>: type “landfall” or “draw a card”, then swipe just those.</li>
         <li><strong>On the page:</strong> what is left and about how long it takes, today’s count in the ring, and how many cards each pile holds.</li>
+        <li><strong>A quick flick</strong> decides as well as a long swipe. Let go early and slowly, and the card comes back.</li>
         <li><strong>One progress.</strong> A card decided in any of these is done in all of them, saved at once. Undo has no limit within the round.</li>
         <li><strong>Pictures ahead.</strong> The next 30 cards are fetched early, so a tunnel does not stop you.</li>
         <li><strong>Nothing to sway you.</strong> No price and no popularity, ever, while you decide.</li>
@@ -76,7 +77,7 @@ export default function HelpPage() {
 
       <h2>Kept cards</h2>
       <ul>
-        <li><strong>The view</strong> shows them side by side (tap one to read it or move it), how many of each type, and the rounds as a funnel.</li>
+        <li><strong>The view</strong> shows them side by side (tap one to read it or move it), how many of each type, and the rounds as threads: the cards you kept draw together, the ones you cut fall away.</li>
         <li><strong>Binder</strong>: your kept cards nine to a page, whole.</li>
         <li><strong>Face-off</strong>: two kept cards of the same type, paired at random. Tap the one that stays, or <em>Keep both</em>.</li>
         <li><strong>Poster</strong>: the whole deck in one picture, ready to share.</li>
@@ -88,14 +89,14 @@ export default function HelpPage() {
         <li><strong>From 20 to 99 kept cards</strong>, on the Play tab or under <em>Kept cards</em>. Basic lands fill the open slots.</li>
         <li><strong>Play a card</strong> by flicking it up out of your hand. An instant or sorcery goes to the graveyard, the rest to the table.</li>
         <li><strong>Tap</strong> a card on the table to tap it. <strong>Hold</strong> it for counters, its text, and everywhere it can go. The commander’s tax is counted for you.</li>
-        <li><strong>Tap a pile</strong> to draw, look at the top, search, mill or shuffle.</li>
+        <li><strong>Tap a pile</strong> to draw, look at the top, search, mill or shuffle. The lit marks around the table are the cards left in your library.</li>
         <li><strong>The list at the top right</strong> makes tokens, rolls dice and starts over. The table is kept if you close the app.</li>
         <li><strong>A card that disappoints</strong> can be cut from the deck straight from its sheet.</li>
       </ul>
 
       <h2>Life counter</h2>
       <ul>
-        <li><strong>On the Play tab</strong>, choose 2 to 6 players and tap <em>Start a game</em>: everyone’s side is turned toward them. Tap a seat to name it; the line under the button sets the starting life, how you sit and your deck.</li>
+        <li><strong>On the Play tab</strong>, choose 2 to 6 players and tap <em>Start a game</em>: everyone’s side is turned toward them. Tap a seat to name it; tap the stone in the middle for the starting life, how you sit and your deck.</li>
         <li><strong>Tap</strong> the right or left half of a panel for one life more or less; <strong>hold</strong> for tens. Several people can tap at once.</li>
         <li><strong>The swords</strong> under a number open damage by commander, poison, commander tax and the monarch. 21 from one commander or 10 poison puts a player out.</li>
         <li><strong>The round button in the middle</strong> has undo, dice, <em>Who starts</em> and the end of the game. The screen stays on, and the game is kept if you leave.</li>
@@ -104,7 +105,7 @@ export default function HelpPage() {
 
       <h2>Card words</h2>
       <ul>
-        <li><strong>On the Play tab</strong>: every ability and rules word in one plain sentence, without internet.</li>
+        <li><strong>On the Play tab</strong>: every ability and rules word in one plain sentence, without internet. Slide a finger along the letters at the top to run through them.</li>
       </ul>
 
       <h2>Pick printings</h2>
@@ -122,7 +123,7 @@ export default function HelpPage() {
 
       <h2>News and sets</h2>
       <ul>
-        <li><strong>The next set</strong> opens the page with the days left. Open it for every card revealed so far, which ones fit your commander, and what is new since you last looked.</li>
+        <li><strong>The next set</strong> opens the page with the days left, the later ones under it. Open one for every card revealed so far, which ones fit your commander, and what is new since you last looked.</li>
         <li><strong>Ban list</strong>, read twice a day. The page tells you if a card you keep is banned, with a button to cut it.</li>
         <li><strong>Headlines</strong> are about Commander bans only, from the last four months. Price stories are left out.</li>
         <li><strong>Sources.</strong> Cards, sets and legality: Scryfall. Headlines: Bing News.</li>

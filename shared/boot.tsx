@@ -245,22 +245,39 @@ function initSnow(now = new Date()) {
   document.body.appendChild(snow);
 }
 
-// A number that changes in place (a tile, a weight, a goal count) gives a small pop. Only text
-// changes count, not a new screen, so arriving on a page stays calm.
-const POPS = '.stat-tile .big, .big-tile .big, .weight-btn strong, .goal-line strong, .track-card .big';
+// A number that changes in place (a tile, a weight, a goal count) rolls: the old one leaves, up when
+// the new one is higher and down when it is lower, and the new one follows it in. Only text changes
+// count, not a new screen, so arriving on a page stays calm. A running clock is `Digits`, left alone.
+const POPS = '.stat-tile .big, .big-tile .big, .weight-btn strong, .goal-line strong, .track-card .big, [data-roll]';
 function initPops() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const obs = new MutationObserver((records) => {
+    if (still.matches) return;
     const seen = new Set<Element>();
     for (const r of records) {
-      const el = r.target.parentElement?.closest(POPS);
-      if (!el || seen.has(el)) continue;
+      const holder = r.target.parentElement;
+      const el = holder?.closest<HTMLElement>(POPS);
+      const now = r.target.textContent ?? '', was = r.oldValue ?? '';
+      if (!holder || !el || seen.has(el) || now === was || holder.closest('.digits')) continue;
       seen.add(el);
-      el.removeAttribute('data-pop');
-      void (el as HTMLElement).offsetWidth;
+      const at = document.createRange();
+      at.selectNodeContents(r.target);
+      const box = at.getBoundingClientRect();
+      if (!box.width || box.bottom < 0 || box.top > innerHeight) continue;
+      const num = (t: string) => parseFloat(t.replace(/[^\d.]/g, ''));
+      const way = num(now) < num(was) ? -1 : 1;
+      const own = getComputedStyle(holder), ghost = document.createElement('span');
+      ghost.className = 'num-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.textContent = was;
+      ghost.style.cssText = `left:${box.left + box.width / 2}px;top:${box.top}px;line-height:${box.height}px;color:${own.color};font-family:${own.fontFamily};font-size:${own.fontSize};font-weight:${own.fontWeight};font-stretch:${own.fontStretch};letter-spacing:${own.letterSpacing}`;
+      document.body.appendChild(ghost);
+      ghost.animate([{ transform: 'translateX(-50%)' }, { opacity: 0, transform: `translate(-50%, ${way * -0.55}em)` }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = () => ghost.remove();
       el.setAttribute('data-pop', '');
+      el.animate([{ opacity: 0, transform: `translateY(${way * 0.5}em)` }, { opacity: 0, transform: `translateY(${way * 0.5}em)`, offset: 0.2 }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     }
   });
-  obs.observe(document.body, { characterData: true, subtree: true });
+  obs.observe(document.body, { characterData: true, characterDataOldValue: true, subtree: true });
 }
 
 /**

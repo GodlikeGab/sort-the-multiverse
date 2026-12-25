@@ -5,6 +5,7 @@ import { usePull } from '../../../shared/pull';
 import { api } from '../api';
 import { useBanned } from '../bans';
 import { moveCard } from '../components/Shared';
+import { Marks } from '../components/TableTop';
 import { SetHero } from './SetPage';
 import { banList, banNews, localToday, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
 
@@ -25,16 +26,15 @@ function useLoad<T>(load: (force?: boolean) => Promise<T>) {
   return { data, error, again, retry: () => setGo((n) => n + 1) };
 }
 
-function SetRow({ s }: { s: MtgSet }) {
+/** A set as its sign cut into a stone; the ring goes out as its day comes, two days a mark. */
+function SetStone({ s }: { s: MtgSet }) {
   const n = daysTo(s.date);
   return (
-    <Link className="set-row" to={`/magic/sets/${s.code}`}>
-      {s.icon ? <img src={s.icon} alt="" loading="lazy" /> : <span />}
-      <span>
-        <strong>{s.name}</strong>
-        <span className="small muted">{fmtDay(s.date)}{n > 0 && s.cards ? `, ${s.cards} card${s.cards === 1 ? '' : 's'} revealed` : ''}</span>
-      </span>
-      {n > 0 ? <CountPill date={s.date} /> : <i className="go" aria-hidden />}
+    <Link className="set-stone" to={`/magic/sets/${s.code}`}>
+      <span className="tr-dial"><Marks p={n > 0 ? Math.min(1, n / 100) : 0} />{s.icon && <img src={s.icon} alt="" loading="lazy" />}</span>
+      <strong>{s.name}</strong>
+      <span className="small muted">{fmtDay(s.date)}{n > 0 && s.cards ? `, ${s.cards} card${s.cards === 1 ? '' : 's'}` : ''}</span>
+      {n > 0 && <CountPill date={s.date} />}
     </Link>
   );
 }
@@ -111,10 +111,10 @@ export default function MagicNews() {
       {!all.data && !all.error && <div className="spinner" />}
       {all.error && !all.data && <Trouble onRetry={all.retry}>The set list isn’t loading right now.</Trouble>}
       {all.data && upcoming.length === 0 && <p className="small muted mid-line none">No coming set is listed yet</p>}
-      {later.length > 0 && <div className="rows">{later.map((s) => <SetRow key={s.code} s={s} />)}</div>}
+      {later.length > 0 && <div className="set-stones">{later.map((s) => <SetStone key={s.code} s={s} />)}</div>}
       {recent.length > 0 && <>
         <h2 className="sec-head">Just released</h2>
-        <div className="rows">{recent.map((s) => <SetRow key={s.code} s={s} />)}</div>
+        <div className="set-stones">{recent.map((s) => <SetStone key={s.code} s={s} />)}</div>
       </>}
     </main>
   );

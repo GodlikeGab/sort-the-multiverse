@@ -10,6 +10,7 @@ const VEC: Record<Decision, { x: number; y: number }> = {
   maybe: { x: 0, y: -1 },
 };
 const THRESHOLD = 90; // px of drag needed to commit
+const FLICK = 0.55, FLICK_PX = 38; // or a quick throw: px a millisecond, over at least this far
 const LONG_PRESS_MS = 450;
 const FLY_MS = 240;
 /** Pictures already asked for since the app opened. */
@@ -23,10 +24,16 @@ export interface SwipeDeckHandle {
 
 interface Props {
   cards: Card[]; // cards[0] is on top
+  /** Cards waiting under the top one, for the thickness of the deck. */
+  waiting: number;
   allowed: Decision[];
   onDecide: (card: Card, d: Decision) => void;
   onInfo: (card: Card) => void;
 }
+
+const within = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+/** A card in the hand: it leans the way it is carried, and turns about the point it is held by. */
+const held = (x: number, y: number, grip: number) => `perspective(1200px) translate3d(${x}px, ${y}px, 0) rotateX(${within(-y * 0.045, 9)}deg) rotateY(${within(x * 0.055, 13)}deg) rotate(${x * 0.05 * grip}deg)`;
 
 /** Which way a card is going; down decides nothing. */
 function directionOf(dx: number, dy: number): Decision | null {
@@ -35,14 +42,14 @@ function directionOf(dx: number, dy: number): Decision | null {
 }
 
 export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
-  { cards, allowed, onDecide, onInfo },
+  { cards, waiting, allowed, onDecide, onInfo },
   ref,
 ) {
   const top = cards[0];
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [leaving, setLeaving] = useState<Decision | null>(null);
   const [flipped, setFlipped] = useState(false);
-  const g = useRef({ x: 0, y: 0, active: false, moved: false, held: false, timer: 0 });
+  const g = useRef({ x: 0, y: 0, active: false, moved: false, held: false, timer: 0, grip: 1, trail: [] as [number, number, number][] });
   const topId = top?.id;
 
   useEffect(() => {
@@ -82,8 +89,10 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (leaving || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const s = g.current;
-    Object.assign(s, { x: e.clientX, y: e.clientY, active: true, moved: false, held: false });
+    const s = g.current, box = e.currentTarget.getBoundingClientRect();
+    // Held by its upper half it swings after the finger, by its foot the other way.
+    const grip = within(0.9 - ((e.clientY - box.top) / box.height - 0.5) * 2.6, 1);
+    Object.assign(s, { x: e.clientX, y: e.clientY, active: true, moved: false, held: false, grip: Math.max(-0.5, grip), trail: [[e.clientX, e.clientY, e.timeStamp]] });
     window.clearTimeout(s.timer);
     s.timer = window.setTimeout(() => {
       if (s.active && !s.moved) {
@@ -100,6 +109,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     if (!s.moved && Math.hypot(dx, dy) < 8) return;
     s.moved = true;
     window.clearTimeout(s.timer);
+    s.trail = [...s.trail.filter((t) => e.timeStamp - t[2] < 90), [e.clientX, e.clientY, e.timeStamp]];
     setDrag({ x: dx, y: dy });
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
@@ -116,8 +126,11 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     }
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
-    const d = directionOf(dx, dy);
-    if (d && Math.hypot(dx, dy) > THRESHOLD && allowed.includes(d)) fly(d);
+    const d = directionOf(dx, dy), far = Math.hypot(dx, dy);
+    // How fast the finger was still going that way when it let go: a throw counts early, a card on its way back does not.
+    const [x0, y0, t0] = s.trail.find((t) => e.timeStamp - t[2] < 90) ?? [e.clientX, e.clientY, 0];
+    const v = d ? ((e.clientX - x0) * VEC[d].x + (e.clientY - y0) * VEC[d].y) / Math.max(16, e.timeStamp - t0) : 0;
+    if (d && allowed.includes(d) && ((far > THRESHOLD && v > -0.3) || (far > FLICK_PX && v > FLICK))) fly(d);
     else setDrag(null);
   };
   const cancel = () => {
@@ -133,11 +146,11 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     const v = VEC[leaving];
     const x = (drag?.x ?? 0) + v.x * window.innerWidth * 1.1;
     const y = (drag?.y ?? 0) + v.y * window.innerHeight * 1.1;
-    style = { transform: `translate(${x}px, ${y}px) rotate(${v.x * 22}deg)`, transition: `transform ${FLY_MS}ms ease-in`, opacity: 0.9 };
+    style = { transform: `perspective(1200px) translate3d(${x}px, ${y}px, 0) rotateX(${v.y * -9}deg) rotateY(${v.x * 13}deg) rotate(${v.x * 20 * g.current.grip}deg)`, transition: `transform ${FLY_MS}ms ease-in` };
   } else if (drag) {
-    style = { transform: `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x * 0.05}deg)` };
+    style = { transform: held(drag.x, drag.y, g.current.grip) };
   } else {
-    style = { transition: 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2)' };
+    style = { transform: held(0, 0, 0), transition: 'transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25)' };
   }
 
   const hint = leaving ?? (drag ? directionOf(drag.x, drag.y) : null);
@@ -151,31 +164,34 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     <>
       <span className="deck-aura" data-hint={strength > 0.3 ? hint ?? undefined : undefined} aria-hidden>{glow && <i key={glow} style={{ backgroundImage: `url("${glow}")` }} />}</span>
       {allowed.map((d) => <span key={d} className={`deck-edge ${d}`} aria-hidden style={{ opacity: hint === d ? strength : 0 }} />)}
-      <div className="deck-stack">
-        {cards[1] && (
-          <div key={cards[1].id} className={`swipe-card under ${leaving ? 'rising' : ''}`} style={leaving ? undefined : face}>
-            <CardImage card={cards[1]} size="large" />
+      <div className="deck-room">
+        <div className="deck-stack">
+          <span className="pile" style={{ '--n': waiting < 1 ? 0 : Math.min(7, 1 + Math.floor(Math.log2(waiting))) } as CSSProperties} aria-hidden />
+          {cards[1] && (
+            <div key={cards[1].id} className={`swipe-card under ${leaving ? 'rising' : ''}`} style={leaving ? undefined : face}>
+              <CardImage card={cards[1]} size="large" />
+            </div>
+          )}
+          <div
+            key={top.id}
+            className={`swipe-card ${drag || leaving ? 'dragging' : ''}`}
+            style={style}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={cancel}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <CardImage card={top} back={flipped} size="large" />
+            {allowed.map((d) => (
+              <span key={d} className={`seal ${d} ${hint === d && strength === 1 ? 'set' : ''}`} style={hint === d ? { ...face, opacity: Math.min(1, strength * 1.7) } : { opacity: 0 }}>
+                <i aria-hidden />{DECISION_META[d].label}
+              </span>
+            ))}
+            {top.note && <span className="note-tag"><i className="ink" data-ico="note" /><span>{top.note}</span></span>}
+            {top.backImages && <span className="dfc-hint"><i className="ink" data-ico="refresh" aria-hidden />Tap to turn</span>}
+            {top.isNew && <span className={`new-tag ${top.unbanned ? 'unbanned' : ''}`}>{top.unbanned ? 'Unbanned' : 'New'}</span>}
           </div>
-        )}
-        <div
-          key={top.id}
-          className={`swipe-card ${drag ? 'dragging' : ''}`}
-          style={style}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={cancel}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <CardImage card={top} back={flipped} size="large" />
-          {allowed.map((d) => (
-            <span key={d} className={`seal ${d} ${hint === d && strength === 1 ? 'set' : ''}`} style={hint === d ? { ...face, opacity: Math.min(1, strength * 1.7) } : { opacity: 0 }}>
-              <i aria-hidden />{DECISION_META[d].label}
-            </span>
-          ))}
-          {top.note && <span className="note-tag"><i className="ink" data-ico="note" /><span>{top.note}</span></span>}
-          {top.backImages && <span className="dfc-hint"><i className="ink" data-ico="refresh" aria-hidden />Tap to turn</span>}
-          {top.isNew && <span className={`new-tag ${top.unbanned ? 'unbanned' : ''}`}>{top.unbanned ? 'Unbanned' : 'New'}</span>}
         </div>
       </div>
     </>

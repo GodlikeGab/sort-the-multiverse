@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { scrub } from '../../../shared/hooks';
 import type { ProjectState } from '../api';
 import { CATEGORIES } from '../cards';
+import { Emblem } from './Emblem';
+import { Marks } from './TableTop';
 
-/** One ring per card type, filled by what is decided; a tap swipes only that type. */
+/** A sign per card type in its ring, lit by what is decided, over what is left; a tap swipes only that type. */
 export function TypeRings({ projectId, s }: { projectId: number; s: ProjectState }) {
   const go = useNavigate();
-  const c = 2 * Math.PI * 27;
   const types = [...CATEGORIES.filter((t) => s.byType[t]), ...Object.keys(s.byType).filter((t) => !(CATEGORIES as readonly string[]).includes(t))];
   return (
     <div className={`type-rings ${types.length === 4 || types.length > 6 ? 'four' : ''}`}>
@@ -17,10 +18,8 @@ export function TypeRings({ projectId, s }: { projectId: number; s: ProjectState
         return (
           <button key={t} type="button" className={`type-ring ${done ? 'done' : ''}`} disabled={done} aria-label={`${t}: ${reviewed} of ${total} decided`}
             onClick={() => { try { localStorage.setItem(`stm.typeFilter.${projectId}`, t); } catch { /* no filter then */ } go(`/magic/projects/${projectId}/swipe`); }}>
-            <span className="tr-dial">
-              <svg viewBox="0 0 60 60" aria-hidden><circle cx="30" cy="30" r="27" />{reviewed > 0 && <circle cx="30" cy="30" r="27" className="f" strokeDasharray={`${(reviewed / total) * c} ${c}`} />}</svg>
-              <b>{done ? <i className="ink" data-ico="check" /> : (total - reviewed).toLocaleString()}</b>
-            </span>
+            <span className="tr-dial"><Marks p={reviewed / total} /><Emblem type={t} /></span>
+            <b>{done ? 'Done' : (total - reviewed).toLocaleString()}</b>
             {t}
           </button>
         );

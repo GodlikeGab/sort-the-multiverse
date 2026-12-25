@@ -12,7 +12,7 @@ function same(a: string, b: string) {
   const key = (u: string) => {
     const q = /[?&]img=([^&]+)/.exec(u); // ESPN's resizer names the picture in its query
     return decodeURIComponent(q ? q[1] : u.split('?')[0]).toLowerCase()
-      .replace(/\/(small|normal|large|png|art_crop|border_crop)\//, '/').replace(/\/\d+px-/, '/').replace(/\.(jpg|jpeg|png|webp)$/, '');
+      .replace(/\/(small|normal|large|png|art_crop|border_crop)\//, '/').replace(/\/\d+px-/, '/').replace(/\.(jpg|jpeg|png|webp)$/, '').replace(/(drawings\/.+)-\d$/, '$1'); // an exercise's two positions
   };
   return key(a) === key(b);
 }
@@ -25,7 +25,7 @@ export function initFly() {
     const ctl = t?.closest?.('button, a, [role="button"]');
     if (!ctl || still()) return;
     // The picture under the finger, else the largest one in the control.
-    const pics = [...ctl.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth > 0 && !i.hasAttribute('data-broken'));
+    const pics = [...ctl.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth > 0 && !i.hasAttribute('data-broken') && getComputedStyle(i).opacity !== '0');
     const area = (i: Element) => { const r = i.getBoundingClientRect(); return r.width * r.height; };
     const img = (t instanceof HTMLImageElement && pics.includes(t) ? t : pics.sort((a, b) => area(b) - area(a))[0]) as HTMLImageElement | undefined;
     if (!img) return;
@@ -68,10 +68,10 @@ function fly(from: { src: string; rect: DOMRect; radius: string }, to: HTMLEleme
   copy.className = 'flying';
   copy.setAttribute('data-seen', '');
   copy.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(to).borderRadius}`;
-  // Fitted and blended as it will be at rest: a line drawing arrives without a black box around it.
+  // Fitted as it will be at rest; a line drawing has no box to cast a shadow.
   const rest = getComputedStyle(to instanceof HTMLImageElement ? to : to.querySelector('img') ?? to);
   copy.style.objectFit = rest.objectFit === 'fill' ? 'cover' : rest.objectFit;
-  if (rest.mixBlendMode !== 'normal') { copy.style.mixBlendMode = rest.mixBlendMode; copy.style.boxShadow = 'none'; }
+  if (rest.objectFit === 'contain') copy.style.boxShadow = 'none';
   document.body.appendChild(copy);
   to.setAttribute('data-flying', '');
   const kx = from.rect.width / r.width, ky = from.rect.height / r.height;

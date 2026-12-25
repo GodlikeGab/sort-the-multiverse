@@ -1,9 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import * as db from '../../../shared/db';
 import { Modal, useSheetClose } from '../../../shared/Modal';
 import { ask, askText, say } from '../../../shared/say';
 import { api, projectThumb, type Project } from '../api';
+import { TableTop } from '../components/TableTop';
 import { localToday } from '../news';
 import { DiceSheet } from '../play/Dice';
 import {
@@ -20,8 +21,8 @@ import { gameDay, gameTime, PlayedSheet, wonBy } from '../play/Played';
 /** Where a player's own edge is, from the way the panel is turned: the seat is lit from there. */
 const EDGE: Record<number, string> = { 0: '50% 100%', 180: '50% 0%', 90: '0% 50%', [-90]: '100% 50%' };
 
-/** The table seen from above: a seat for each player, in its place, lit from where that player sits. */
-function SeatMap({ seats, around, onSeat }: { seats: { name: string; hue: number; life?: number; out?: boolean }[]; around: boolean; onSeat?: (i: number) => void }) {
+/** The table seen from above: a seat for each player, in its place, lit from where that player sits, and in the middle what the game starts with. */
+function SeatMap({ seats, around, onSeat, children }: { seats: { name: string; hue: number; life?: number; out?: boolean; deck?: string }[]; around: boolean; onSeat?: (i: number) => void; children?: ReactNode }) {
   const { rows, turn } = seating(seats.length, around);
   return (
     <div className={`seat-map r${rows.length}`}>
@@ -29,14 +30,15 @@ function SeatMap({ seats, around, onSeat }: { seats: { name: string; hue: number
         <div key={k}>
           {r.map((i) => {
             const s = seats[i];
-            const inside = <>{s.life != null && <b className="figure">{s.life}</b>}<span>{s.name}</span></>;
+            const inside = <>{s.life != null && <b className="figure">{s.life}</b>}<span>{s.name}</span>{s.deck && <small>{s.deck}</small>}</>;
             const style = { '--c': HUES[s.hue], '--at': EDGE[turn[i]] } as CSSProperties;
             return onSeat
-              ? <button type="button" key={i} style={style} onClick={() => onSeat(i)} aria-label={`${s.name}: change the name`}>{inside}</button>
+              ? <button type="button" key={i} data-turn={turn[i]} style={style} onClick={() => onSeat(i)} aria-label={`${s.name}: change the name`}>{inside}</button>
               : <div key={i} className={s.out ? 'out' : ''} style={style}>{inside}</div>;
           })}
         </div>
       ))}
+      {children}
     </div>
   );
 }
@@ -127,7 +129,7 @@ export default function Play() {
   const [projects, setProjects] = useState<Project[]>([]);
   const games = db.useCollection<Played>(GAMES);
   const [params, setParams] = useSearchParams();
-  const [sheet, setSheet] = useState<'add' | 'dice' | null>(params.has('dice') ? 'dice' : null);
+  const [sheet, setSheet] = useState<'add' | 'dice' | 'table' | null>(params.has('dice') ? 'dice' : null);
   const seen = params.get('game');
   const played = games?.find((g) => g.id === seen) ?? null;
   useEffect(() => { api.projects().then(setProjects).catch(() => {}); }, []);
@@ -161,17 +163,11 @@ export default function Play() {
           <button type="button" className="btn primary wide-btn" onClick={() => nav('/magic/play/game')}>Back to the game</button>
           <button type="button" className="btn ghost sm" onClick={() => void drop()}>Drop this game</button>
         </> : <>
-          <SeatMap seats={Array.from({ length: set.n }, (_, i) => ({ name: seatName(set, i), hue: i }))} around={set.around} onSeat={(i) => void rename(i)} />
+          <SeatMap seats={Array.from({ length: set.n }, (_, i) => ({ name: seatName(set, i), hue: i, deck: i ? undefined : deck?.name }))} around={set.around} onSeat={(i) => void rename(i)}>
+            <button type="button" className="seat-hub" aria-label={`${set.life} life each. Change how the game starts`} onClick={() => setSheet('table')}><TableTop flat /><b className="figure">{set.life}</b><small>life</small></button>
+          </SeatMap>
           <div className="seg" role="group" aria-label="Players">{[2, 3, 4, 5, 6].map((n) => <button type="button" key={n} className={set.n === n ? 'on' : ''} aria-pressed={set.n === n} aria-label={`${n} players`} onClick={() => change({ n })}>{n}</button>)}</div>
           <button type="button" className="btn primary wide-btn" onClick={start}>Start a game</button>
-          <details className="tuck table-set">
-            <summary>{set.life} life{deck ? `, ${deck.name}` : ''}</summary>
-            <div className="stack">
-              <div className="field"><span className="label">Starting life</span><div className="seg">{LIVES.map((n) => <button type="button" key={n} className={set.life === n ? 'on' : ''} aria-pressed={set.life === n} onClick={() => change({ life: n })}>{n}</button>)}</div></div>
-              {set.n > 2 && <div className="field"><span className="label">Players sit</span><div className="seg"><button type="button" className={set.around ? 'on' : ''} aria-pressed={set.around} onClick={() => change({ around: true })}>Along the sides</button><button type="button" className={set.around ? '' : 'on'} aria-pressed={!set.around} onClick={() => change({ around: false })}>At both ends</button></div></div>}
-              <div className="field"><span className="label">Your deck</span><DeckChoice value={deck} decks={decks} onPick={(d) => change({ deck: d })} /></div>
-            </div>
-          </details>
         </>}
       </section>
 
@@ -198,6 +194,16 @@ export default function Play() {
       {games && (games.length > 0 ? <Record games={games} onOpen={(g) => { params.set('game', g.id); setParams(params, { replace: true }); }} /> : <p className="muted mid-line none">Finished games and your record go here</p>)}
 
       {sheet === 'add' && <AddGame decks={decks} first={deck} onClose={() => setSheet(null)} />}
+      {sheet === 'table' && (
+        <Modal narrow onClose={() => setSheet(null)}>
+          <div className="table-set">
+            <h2>The table</h2>
+            <div className="field"><span className="label">Starting life</span><div className="seg">{LIVES.map((n) => <button type="button" key={n} className={set.life === n ? 'on' : ''} aria-pressed={set.life === n} onClick={() => change({ life: n })}>{n}</button>)}</div></div>
+            {set.n > 2 && <div className="field"><span className="label">Players sit</span><div className="seg"><button type="button" className={set.around ? 'on' : ''} aria-pressed={set.around} onClick={() => change({ around: true })}>Along the sides</button><button type="button" className={set.around ? '' : 'on'} aria-pressed={!set.around} onClick={() => change({ around: false })}>At both ends</button></div></div>}
+            <div className="field"><span className="label">Your deck</span><DeckChoice value={deck} decks={decks} onPick={(d) => change({ deck: d })} /></div>
+          </div>
+        </Modal>
+      )}
       {sheet === 'dice' && <DiceSheet onClose={() => { setSheet(null); if (params.has('dice')) clear('dice'); }} />}
       {played && <PlayedSheet key={played.id} g={played} onClose={() => clear('game')} />}
     </main>

@@ -139,8 +139,8 @@ export default function PrintingsPage() {
       <Light src={(tab === 'pick' ? pick?.image ?? card?.images.normal : null) ?? deck.cards[0]?.images.normal} />
       <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
       <h1>Printings</h1>
-      <div className="goal">
-        <p><span><b>{done}</b>of {deck.cards.length} chosen</span><span>{allPicked ? 'All set' : `${deck.cards.length - done} to go`}</span></p>
+      <div className="chosen">
+        <p className={`goal ${allPicked ? 'met' : ''}`}><span><b>{done}</b>of {deck.cards.length} chosen</span><span>{allPicked ? 'All set' : <><b>{deck.cards.length - done}</b>to go</>}</span></p>
         <div className="progress" aria-hidden><span style={{ width: `${deck.cards.length ? (done / deck.cards.length) * 100 : 0}%` }} /></div>
       </div>
       <div className="seg views" role="group" aria-label="Show">

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from './Modal';
 import { shareFile } from './share';
+import mona from './fonts/mona-sans.woff2?url';
+import monaExt from './fonts/mona-sans-ext.woff2?url';
 
 /**
  * Pictures to share (December 2026), drawn on a canvas in the app's own look: black, one light, one
@@ -9,17 +11,23 @@ import { shareFile } from './share';
 export const INK = { text: '#f2f6f7', dim: '#8d999d', soft: '#c3cdd0', cyan: '#22e3ff', line: 'rgba(214,240,247,.14)' };
 /** The letters: `t` for names (the app's cut), `n` for large numbers, `b` for everything else. */
 export type Cut = 't' | 'n' | 'b';
-const WIDTHS: [number, string][] = [[75, 'condensed'], [87.5, 'semi-condensed'], [100, 'normal'], [112.5, 'semi-expanded'], [125, 'expanded']];
+/** A canvas in Safari takes no width for its letters, so each width the pictures use is a face of its own. */
+const faces = new Map<number, Promise<unknown>>();
+const wide = (w: number) => {
+  const face = (url: string) => { const f = new FontFace(`Mona ${w}`, `url("${url}")`, { weight: '200 900', stretch: `${w}%`, ...(url === monaExt && { unicodeRange: 'U+0100-1FFF' }) }); document.fonts.add(f); return f.load().catch(() => null); };
+  if (!faces.has(w)) faces.set(w, Promise.all([mona, monaExt].map(face)));
+  return faces.get(w)!;
+};
 function letters(cut: Cut) {
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
   const [f, w, s, t] = cut === 'b' ? ['', '', '', ''] : cut === 'n' ? ['--nf', '--nw', '--ns', '--nt'] : ['--df', '--dw', '--ds', '--dt'];
-  const wide = parseFloat(f ? v(s) : '') || 100;
-  return {
-    family: (f && v(f)) || 'Mona, -apple-system, system-ui, sans-serif', weight: Number(w && v(w)) || 0,
-    width: WIDTHS.reduce((a, b) => (Math.abs(b[0] - wide) < Math.abs(a[0] - wide) ? b : a))[1], track: (t && parseFloat(v(t))) || 0,
-  };
+  const family = (f && v(f)) || 'Mona, -apple-system, system-ui, sans-serif';
+  const width = (/^mona/i.test(family) && s && parseFloat(v(s))) || 100;
+  return { family: width === 100 ? family : `"Mona ${width}", ${family}`, width, weight: Number(w && v(w)) || 0, track: (t && parseFloat(v(t))) || 0 };
 }
+/** The letters first: a canvas draws in another face, without a word, while they are still loading. */
+const inked = () => Promise.all((['t', 'n', 'b'] as Cut[]).map(letters).map((l) => (l.width === 100 ? document.fonts.load(`${l.weight || 480} 40px ${l.family}`) : wide(l.width)))).catch(() => null);
 
 /** A picture for the canvas, or null when its site does not let the app copy it. */
 export const loadPic = (src: string | null | undefined) => new Promise<HTMLImageElement | null>((ok) => {
@@ -32,6 +40,18 @@ export const loadPic = (src: string | null | undefined) => new Promise<HTMLImage
   // A separate address, so a copy cached without permission to reuse it is not served again.
   im.src = src.startsWith('data:') || src.startsWith('blob:') || !/^https?:/.test(src) ? src : `${src}${src.includes('?') ? '&' : '?'}card=1`;
 });
+
+/** Only the colours of a picture: down to 9 × 12 dots and up again, by halves, so every browser blurs it alike. */
+function colours(im: CanvasImageSource) {
+  let at = im;
+  for (const k of [32, 16, 8, 4, 2, 1, 2, 4, 8, 16, 32]) {
+    const s = document.createElement('canvas');
+    s.width = 9 * k; s.height = 12 * k;
+    s.getContext('2d')!.drawImage(at, 0, 0, s.width, s.height);
+    at = s;
+  }
+  return at;
+}
 
 /** What a poster is drawn with. */
 export class Pen {
@@ -48,10 +68,8 @@ export class Pen {
       c.globalAlpha = strength; c.fillStyle = g; c.fillRect(0, 0, W, h); c.globalAlpha = 1;
       return;
     }
-    const s = document.createElement('canvas'); s.width = 9; s.height = 12;
-    s.getContext('2d')!.drawImage(light, 0, 0, 9, 12);
-    c.globalAlpha = strength; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(s, -W * 0.15, -h * 0.3, W * 1.3, h * 1.25); c.globalAlpha = 1;
+    c.imageSmoothingQuality = 'high';
+    c.globalAlpha = strength; c.drawImage(colours(light), -W * 0.15, -h * 0.3, W * 1.3, h * 1.25); c.globalAlpha = 1;
     const fade = c.createLinearGradient(0, 0, 0, h);
     fade.addColorStop(0, 'rgba(0,0,0,.2)'); fade.addColorStop(1, '#000');
     c.fillStyle = fade; c.fillRect(0, 0, W, h); c.fillStyle = '#000'; c.fillRect(0, h - 1, W, H - h + 1);
@@ -60,7 +78,7 @@ export class Pen {
   private spaced(t: string, cut: Cut) { return letters(cut).track <= -0.04 ? t.replace(/ /g, ' \u200a') : t; }
   private font(size: number, cut: Cut, weight?: number) {
     const l = letters(cut);
-    this.c.font = `${weight ?? (l.weight || 480)} ${l.width} ${size}px ${l.family}`;
+    this.c.font = `${weight ?? (l.weight || 480)} ${size}px ${l.family}`;
     this.c.letterSpacing = `${(l.track || -0.008) * size}px`;
   }
   /** Text on the centre line (or at x), shrunk until it fits in `max`. */
@@ -121,8 +139,7 @@ export function Poster({ title, file, label, size = [1080, 1620], draw, onClose 
     const el = cv.current;
     const c = el?.getContext('2d');
     if (!el || !c) return;
-    // The letters first: a canvas draws in another face, without a word, while they are still loading.
-    void Promise.all([document.fonts?.load(`${letters('t').weight || 600} 40px ${letters('t').family}`), document.fonts?.load(`${letters('n').weight || 600} 40px ${letters('n').family}`), document.fonts?.load('480 40px Mona')]).catch(() => null)
+    void inked()
       .then(() => draw(new Pen(c, size[0], size[1])))
       .then(() => el.toBlob((b) => { if (alive) { if (b) setBlob(b); else setFailed(true); } }, 'image/png'))
       .catch(() => alive && setFailed(true));

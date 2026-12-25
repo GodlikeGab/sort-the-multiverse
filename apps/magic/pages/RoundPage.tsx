@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
+import { Crown } from '../../../shared/Crown';
 import { api, DECISION_META, type Card, type Decision, type RoundInfo } from '../api';
 import { CardList, moveCard, MoveButtons } from '../components/Shared';
 
@@ -34,8 +35,9 @@ export default function RoundPage() {
   return (
     <main className="page">
       <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
-      <h1>Round {round.number}</h1>
+      <header className="round-head"><h1>Round {round.number}</h1>
       <p className="small muted">{active ? `${round.pool.toLocaleString()} cards, tap one to move it` : `${round.pool.toLocaleString()} cards down to ${round.keep.toLocaleString()}`}</p>
+        <Crown name={`Round ${round.number}`} note={list === 'undecided' ? `${round.undecided.toLocaleString()} left` : `${DECISION_META[list as Decision].label} ${round[list as Decision].toLocaleString()}`} /></header>
 
       {rounds.length > 1 && (
         <div className="tabs round-tabs">

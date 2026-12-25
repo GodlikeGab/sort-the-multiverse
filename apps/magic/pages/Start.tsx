@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CountPill } from '../../../shared/bits';
+import { Crown } from '../../../shared/Crown';
 import { usePull } from '../../../shared/pull';
 import { useBanned } from '../bans';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { Light, Stack, useBehind } from '../components/Deck';
+import { OnTable } from '../components/TableTop';
 import { Goal, SwipeButtons, Week } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 import { banList, nextSet, sets, type BanState, type MtgSet } from '../news';
@@ -68,18 +70,19 @@ export default function Start() {
 
       {!top ? (
         <section className="lead first">
-          <span className="lead-card"><Stack art={null} /></span>
+          <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
           <h1>Start sorting a deck</h1>
           <p className="muted">Choose a commander, then go through every card it can play, one swipe at a time.</p>
           <div className="lead-acts"><Link className="btn primary" to="/magic/new">New project</Link></div>
         </section>
       ) : (
         <section className="lead">
-          <Link to={`/magic/projects/${top.id}`} className="lead-card" aria-label={top.name}><Stack art={art} behind={behind} /></Link>
+          <OnTable colors={top.commander?.colorIdentity} lit={s ? (s.today.n / Math.max(1, s.today.goal)) * 100 : null} done={s?.today.done}><Link to={`/magic/projects/${top.id}`} className="lead-card" aria-label={top.name}><Stack art={art} behind={behind} /></Link></OnTable>
           <h1>{top.name}</h1>
           <p className="muted">{underName(top)}</p>
           {top.status === 'loading' && <p className="small muted">Fetching its cards, {top.load.fetched.toLocaleString()} of {top.load.total ? top.load.total.toLocaleString() : '…'}</p>}
           {s && <><Goal s={s} /><SwipeButtons projectId={top.id} s={s} /></>}
+          <Crown pic={projectThumb(top) && <img src={projectThumb(top)!} alt="" />} name={top.name} note={s ? `${s.today.n.toLocaleString()} today` : undefined} />
         </section>
       )}
 

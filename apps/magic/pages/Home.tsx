@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
 import { needsLook, useBackupStatus } from '../../../shared/autosave';
 import { when } from '../../../shared/BackupPage';
+import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { Light, Stack, useBehind } from '../components/Deck';
+import { OnTable } from '../components/TableTop';
 import { SwipeButtons, Tally } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 
@@ -105,16 +107,17 @@ function Shelf({ projects, at, setAt }: { projects: Project[]; at: number; setAt
     const el = row.current, k = el?.children[i] as HTMLElement | undefined;
     if (el && k) el.scrollTo({ left: k.offsetLeft + k.offsetWidth / 2 - el.clientWidth / 2, behavior: 'smooth' });
   };
-  const behind = useBehind(projects[at]?.status === 'ready' ? projects[at].id : null);
+  const lead = projects[at];
+  const behind = useBehind(lead?.status === 'ready' ? lead.id : null);
   return (
     <>
-      <div className={`shelf-row ${projects.length === 1 ? 'one' : ''}`} ref={row}>
+      <OnTable colors={lead?.commander?.colorIdentity} lit={lead?.state ? (lead.state.reviewed / Math.max(1, lead.state.total)) * 100 : null}><div className={`shelf-row ${projects.length === 1 ? 'one' : ''}`} ref={row}>
         {projects.map((p, i) => (
           <button key={p.id} type="button" className={`shelf-item ${i === at ? 'on' : ''}`} aria-label={i === at ? `Open ${p.name}` : `Show ${p.name}`} onClick={() => (i === at ? nav(`/magic/projects/${p.id}`) : go(i))}>
             <Stack art={projectCardImage(p)} behind={i === at ? behind : []} />
           </button>
         ))}
-      </div>
+      </div></OnTable>
       {projects.length > 1 && <div className="flick-dots">{projects.map((p, i) => <button key={p.id} type="button" className={i === at ? 'on' : ''} aria-label={`Show ${p.name}`} onClick={() => go(i)}><i /></button>)}</div>}
     </>
   );
@@ -151,13 +154,12 @@ export default function Home() {
       <Light src={projectCardImage(p)} />
       <Shelf projects={projects} at={at} setAt={setAt} />
       <section className="lead" key={p.id}>
-        <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link></h1>
+        <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></h1>
         <p className="muted">{underName(p)}</p>
         {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
         {p.status === 'error' && <p className="small error">{p.load.error}</p>}
         {s && <>
           <div className="standing">
-            <div className="progress" aria-hidden><span style={{ width: `${s.total ? (s.reviewed / s.total) * 100 : 0}%` }} /></div>
             <p className="small muted">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
           </div>
           <Tally projectId={p.id} s={s} />

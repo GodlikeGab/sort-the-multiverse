@@ -26,12 +26,6 @@ function commands(q: string): Hit[] {
   }
   return out;
 }
-/** Words that lead somewhere although no page is called that. */
-const PLACES: [RegExp, Omit<Hit, 'key'>][] = [
-  [/^(ban|bans|banned|ban ?list)$/i, { title: 'Commander ban list', sub: 'News', ico: 'shield', to: '/magic/news' }],
-  [/^(set|sets|next set|spoilers?|previews?|first look)$/i, { title: 'Sets to come', sub: 'News', ico: 'image', to: '/magic/news' }],
-];
-
 /** The quick menu's shortcuts and search (shared/Quick.tsx): projects, any card in them, words on cards, dice. */
 export const magicQuick: Quick = {
   hint: 'A card, a word, “roll 2d6”…',
@@ -43,13 +37,22 @@ export const magicQuick: Quick = {
     { label: 'New project', ico: 'plus', to: '/magic/new' },
     { label: 'Guide', ico: 'bulb', to: '/magic/help' },
   ],
-  async find(q) {
+  also: [
+    ['ban bans banned banlist list', 'Commander ban list', 'News', 'shield', '/magic/news'],
+    ['sets next spoilers previews first look new cards', 'Sets to come', 'News', 'image', '/magic/news'],
+    ['players seats pod commander damage', 'Life counter', 'Play', 'crown', '/magic/play'],
+    ['keywords rules glossary abilities', 'Card words', 'A to Z', 'book', '/magic/words'],
+  ],
+  async find(typed) {
+    const q = typed.trim().replace(/[‘’]/g, "'");
     const [ps, { findWords }] = await Promise.all([api.projects(), import('./glossary')]);
-    const out: Hit[] = commands(q.trim());
-    out.push(...PLACES.filter(([re]) => re.test(q.trim())).map(([, h], i) => ({ ...h, key: `go${i}` })));
-    if (ps[0] && /^(swipe|sort|continue|review|next card)$/i.test(q.trim())) out.push({ key: 'go-swipe', title: `Continue ${ps[0].name}`, sub: 'Where you left off', img: projectThumb(ps[0]), ico: 'cards', to: `/magic/projects/${ps[0].id}/swipe` });
+    const out: Hit[] = commands(q);
+    if (ps[0] && /^(swipe|sort|continue|review|next card)$/i.test(q)) out.push({ key: 'go-swipe', title: `Continue ${ps[0].name}`, sub: 'Where you left off', img: projectThumb(ps[0]), ico: 'cards', to: `/magic/projects/${ps[0].id}/swipe` });
+    // A deck near its hundred can be tried out; one that is sorted has its printings to choose.
+    if (/^(playtest|goldfish|draw a hand|test hand|mulligan)$/i.test(q)) out.push(...ps.filter((p) => p.state && p.state.keep >= 20 && p.state.keep <= 99).slice(0, 3).map((p) => ({ key: `t${p.id}`, title: `Playtest ${p.name}`, sub: 'Draw a hand', img: projectThumb(p), ico: 'table', to: `/magic/projects/${p.id}/table` })));
+    if (/^(printings?|arts?|versions?)$/i.test(q)) out.push(...ps.filter((p) => p.state?.resolved && p.state.keep > 0).slice(0, 3).map((p) => ({ key: `a${p.id}`, title: `Printings of ${p.name}`, sub: 'Choose the art', img: projectThumb(p), ico: 'image', to: `/magic/projects/${p.id}/printings` })));
     out.push(...byCloseness(ps.filter((p) => matches(p.name, q)), (p) => p.name, q).map((p) => ({ key: `p${p.id}`, title: p.name, sub: 'Project', img: projectThumb(p), ico: 'cards', to: `/magic/projects/${p.id}` })));
-    if (q.trim().length > 2) out.push(...findWords(q).slice(0, 3).map((w) => ({ key: `w${w.name}`, title: w.name, sub: w.text.replace(/[{}]/g, ''), ico: 'book', to: `/magic/words?q=${encodeURIComponent(w.name)}` })));
+    if (q.length > 2) out.push(...findWords(q).slice(0, 3).map((w) => ({ key: `w${w.name}`, title: w.name, sub: w.text.replace(/[{}]/g, ''), ico: 'book', to: `/magic/words?q=${encodeURIComponent(w.name)}` })));
     for (const p of ps.filter((x) => x.status === 'ready')) {
       if (out.length >= 16) break;
       const r = await api.findCards(p.id, q).catch(() => null);

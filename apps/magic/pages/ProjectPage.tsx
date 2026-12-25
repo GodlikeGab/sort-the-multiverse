@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, projectCardImage, type Project, type RoundInfo, type SortKey } from '../api';
+import { api, projectCardImage, projectThumb, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
 import { DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons, Tally } from '../components/Shared';
 import { FindCard } from '../components/FindCard';
 import { Binder } from '../components/Binder';
 import { CardModal } from '../components/CardModal';
 import { Light, Stack, useBehind } from '../components/Deck';
+import { OnTable } from '../components/TableTop';
 import { FaceOff } from '../components/FaceOff';
 import { Recent } from '../components/Recent';
 import { RoundStoryCard } from '../components/RoundStory';
@@ -14,6 +15,7 @@ import { DeckPoster } from '../components/DeckPoster';
 import { Pace, TypeRings } from '../components/Progress';
 import { onProjectsChanged } from '../newcards';
 import { Gone } from '../../../shared/bits';
+import { Crown } from '../../../shared/Crown';
 import { when } from '../../../shared/BackupPage';
 import { ask, askText, say } from '../../../shared/say';
 import { underName } from './Home';
@@ -105,9 +107,10 @@ export default function ProjectPage() {
   const art = projectCardImage(p);
   const lead = (
     <section className="lead">
-      <button type="button" className="lead-card" aria-label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onClick={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} /></button>
+      <OnTable colors={p.commander?.colorIdentity} lit={p.state ? (p.state.reviewed / Math.max(1, p.state.total)) * 100 : null}><button type="button" className="lead-card" aria-label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onClick={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} /></button></OnTable>
       <h1>{p.name}</h1>
       <p className="muted">{underName(p)}</p>
+      <Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={p.state?.remaining ? `${p.state.remaining.toLocaleString()} left` : undefined} />
     </section>
   );
   const sheets = <>

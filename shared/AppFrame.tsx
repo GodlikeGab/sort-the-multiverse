@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { APP_ID, THIS_APP } from './app';
 import { needsLook, onlyHere, useBackupStatus } from './autosave';
 import { Gone } from './bits';
@@ -58,18 +58,24 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
 }) {
   const half = Math.ceil(tabs.length / 2);
   // Where we are along the dock: each tab has its own light (html[data-tab]) and slides in from its side.
-  const { pathname } = useLocation();
+  // A page deeper than the tabs comes from the right, and going back out from the left.
+  const { pathname, state } = useLocation();
+  // A jump from the quick menu builds its page afresh: what a page holds is often what it was opened with.
+  const asked = (state as { jump?: number } | null)?.jump ?? 0;
+  const [jump, setJump] = useState(asked);
+  if (asked && asked !== jump) setJump(asked);
+  const how = useNavigationType();
   const at = tabs.findIndex(([to]) => pathname === to || pathname.startsWith(`${to}/`));
   const place = pathname === home ? half - 0.5 : tabs.some(([to]) => to === pathname) ? at : null;
-  const from = useRef(place);
+  const from = useRef<number | null | undefined>(undefined);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.tab = at >= 0 ? tabs[at][1] : 'Home';
     const was = from.current;
     from.current = place;
-    const slide = was != null && place != null && was !== place;
-    root.style.setProperty('--from', slide ? (place > was ? '34px' : '-34px') : '0px');
-    if (!slide) return;
+    const way = was === undefined ? 0 : was != null && place != null ? Math.sign(place - was) : how === 'POP' || place != null ? -1 : 1;
+    root.style.setProperty('--from', `${way * 34}px`);
+    if (!way) return;
     const t = window.setTimeout(() => root.style.setProperty('--from', '0px'), 750);
     return () => window.clearTimeout(t);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,6 +84,7 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
   knowFresh(!!fresh);
   // The logo is Home; held down anywhere, or tapped on Home itself, it opens the quick menu.
   const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [pathname]); // a swipe back changes the page under it
   const hold = useRef(0);
   const opened = useRef(false);
   const press = () => {
@@ -97,12 +104,12 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
       <header className="top-bar">
         <div className="top-bar-in">
           <NavLink to={corner[0]} className="round corner" data-look={look || undefined} aria-label={look ? `${corner[1]}: the backup needs a look` : corner[1]}><TabIcon label={corner[1]} /></NavLink>
-          <span className="wordmark">{THIS_APP.name}</span>
+          <div className="top-mid" id="crown"><span className="wordmark">{THIS_APP.name}</span></div>
           <NavLink to={help} className="round" aria-label="Guide"><Icon name="help" size={19} className="tab-ico" /></NavLink>
         </div>
       </header>
       <Suspense fallback={<main className="page" aria-busy="true"><div className="spinner" /></main>}>
-      <Routes key={day}>
+      <Routes key={`${day} ${jump}`}>
         <Route path="/" element={<Navigate to={home} replace />} />
         <Route path="/data" element={<BackupPage />} />
         {children}

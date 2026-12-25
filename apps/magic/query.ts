@@ -21,7 +21,7 @@ export const emptyBuilder = (): Builder => ({
   raw: '',
 });
 
-const quote = (s: string) => `"${s.replace(/"/g, '').trim()}"`;
+const quote = (s: string) => `"${s.replace(/["“”]/g, '').trim()}"`;
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 const group = (terms: string[], mode: AnyAll) =>
   terms.length <= 1 || mode === 'all' ? terms.join(' ') : `(${terms.join(' or ')})`;

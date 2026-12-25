@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, DECISION_META, type Card, type RoundInfo, type Decision, type ProjectState } from '../api';
 import { categoryOf } from '../cards';
 import { copyText, useDebounced } from '../../../shared/hooks';
@@ -8,6 +8,9 @@ import { shareFile } from '../../../shared/share';
 import { localToday } from '../news';
 import { GOAL_FROM } from '../store';
 import { CardModal, CardTile } from './CardModal';
+import { Emblem } from './Emblem';
+import { Marks } from './TableTop';
+import { Threads } from './Threads';
 
 /** Moves a card of the current round to another list, and says so with an Undo. `changed` runs both times. */
 export async function moveCard(projectId: number | string, card: Card, d: Decision, changed: () => void) {
@@ -93,10 +96,9 @@ export function CardList({ projectId, round, list, action, version = 0, search =
 export function Goal({ s }: { s: ProjectState }) {
   const { n, goal, done } = s.today;
   return (
-    <div className={`goal ${done ? 'met' : ''}`} role="img" aria-label={`${n} of ${goal} decided today, ${s.remaining} left in this round`}>
-      <p><span><b>{n.toLocaleString()}</b>{done ? 'today, goal met' : `of ${goal} today`}</span><span>{s.remaining || !s.maybe ? `${s.remaining.toLocaleString()} left` : `${s.maybe} maybe`}</span></p>
-      <div className="progress"><span style={{ width: `${Math.min(100, (n / Math.max(1, goal)) * 100)}%` }} /></div>
-    </div>
+    <p className={`goal ${done ? 'met' : ''}`}>
+      <span><b>{n.toLocaleString()}</b>{done ? 'today, goal met' : `of ${goal} today`}</span><span><b>{(s.remaining || !s.maybe ? s.remaining : s.maybe).toLocaleString()}</b>{s.remaining || !s.maybe ? 'left' : 'maybe'}</span>
+    </p>
   );
 }
 
@@ -113,8 +115,8 @@ export function Week({ s }: { s: ProjectState }) {
     <div className="week">
       <div className="week-days" role="img" aria-label={`Daily goal met on ${met} day${met === 1 ? '' : 's'} this week`}>
         {s.week.map((w) => (
-          <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`} style={{ '--p': Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal)) } as CSSProperties}>
-            <i />{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
+          <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`}>
+            <i>{!w.done && <Marks p={Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))} n={30} thick={13} />}</i>{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
           </span>
         ))}
       </div>
@@ -180,22 +182,20 @@ export function KeptStrip({ projectId, round, version, onChanged }: { projectId:
   );
 }
 
-/** The rounds as a funnel: each as wide as its pool, narrowing to the cards kept in the last one. */
+/** The rounds one under the other, each as wide as its pool, its threads drawing together to the cards kept. */
 export function Funnel({ projectId, rounds }: { projectId: number | string; rounds: RoundInfo[] }) {
   if (!rounds.length) return null;
-  const pools = rounds.map((r) => r.pool);
   const last = rounds[rounds.length - 1];
-  const max = Math.max(1, ...pools);
-  const wide = (n: number) => 46 + (n / max) * 54; // % of the row; the smallest still holds its line of words
+  const max = Math.max(1, ...rounds.map((r) => r.pool));
   return (
     <div className="funnel">
       {rounds.map((r, i) => {
-        const a = wide(pools[i]) / 2, b = wide(i + 1 < rounds.length ? pools[i + 1] : last.keep) / 2;
+        const next = i + 1 < rounds.length ? rounds[i + 1].pool : last.keep;
         return (
-          <Link key={r.number} to={`/magic/projects/${projectId}/rounds/${r.number}`} className={`funnel-step ${r.status === 'active' ? 'now' : ''}`}>
-            <i aria-hidden style={{ clipPath: `polygon(${50 - a}% 0, ${50 + a}% 0, ${50 + b}% 100%, ${50 - b}% 100%)` }} />
+          <Link key={r.number} to={`/magic/projects/${projectId}/rounds/${r.number}`} className="funnel-step">
             <span className="small">Round {r.number}</span>
-            <strong>{pools[i].toLocaleString()}</strong>
+            <strong>{r.pool.toLocaleString()}</strong>
+            <Threads total={r.pool} kept={r.keep} left={r.undecided + r.maybe} from={r.pool / max} to={next / max} />
             <span className="small">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.undecided ? `${r.undecided.toLocaleString()} left` : ''].filter(Boolean).join(', ')}</span>
           </Link>
         );
@@ -209,7 +209,7 @@ const ONE: Record<string, string> = { Sorceries: 'Sorcery', Other: 'Other' };
 /** One of a kind: Creature, Sorcery, Land. */
 export const one = (type: string) => ONE[type] ?? type.replace(/s$/, '');
 
-/** The kept cards counted by type, as bars on the centre line. */
+/** The kept cards by type: a sign for each, its ring lit by its share of the deck. */
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
 
@@ -221,11 +221,10 @@ export function DeckStats({ projectId, version }: { projectId: number | string; 
 
   if (!d) return null;
   if (!d.count) return <p className="muted mid-line none">Nothing kept yet this round</p>;
-  const most = Math.max(1, ...d.byType.map((t) => t.count));
   return (
-    <div className="type-bars">
+    <div className={`type-rings ${d.byType.length === 4 || d.byType.length > 6 ? 'four' : ''}`}>
       {d.byType.map((t) => (
-        <div key={t.type}><i style={{ width: `${(t.count / most) * 100}%` }} aria-hidden /><span><b>{t.count}</b> {t.count === 1 ? one(t.type) : t.type}</span></div>
+        <div key={t.type} className="type-ring"><span className="tr-dial"><Marks p={t.count / d.count} /><Emblem type={t.type} /></span><b>{t.count}</b>{t.count === 1 ? one(t.type) : t.type}</div>
       ))}
     </div>
   );

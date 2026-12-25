@@ -1,6 +1,6 @@
 # Sort the Multiverse
 
-A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Then it helps you play it.
+A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Then it helps you play it. Your deck stands on an engraved stone table, whose hundred marks light up with the day’s decisions.
 
 **Open it:** https://godlikegab.github.io/sort-the-multiverse/
 
@@ -27,8 +27,9 @@ The app never shows what a card costs or how popular it is while you decide, and
 | Read the card | hold, or the *i* button | `I` |
 
 - **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
+- A quick flick decides as well as a long swipe.
 - **By theme:** *Find a card* reads the words on cards too: type “landfall”, then swipe just those.
-- **Daily goal:** 100 new decisions on your first project, with the week as rings.
+- **Daily goal:** 100 new decisions on your first project, a mark of the table for each, and the week as rings.
 - **Notes** on any card come back with it in the next round.
 - **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool.
 - **Kept cards:** counts by type, a binder of nine cards to a page, a face-off between two cards of the same type drawn at random, and the whole deck as a poster.
@@ -38,7 +39,7 @@ The app never shows what a card costs or how popular it is while you decide, and
 
 - **Playtest:** from 20 kept cards, put the deck on the table: draw, play, tap, make tokens. Basic lands fill the open slots.
 - **Life counter** for 2 to 6 players around one phone: life, commander damage, poison, tax, dice, and a record of your games.
-- **Card words:** 288 rules words in one plain sentence each, without internet.
+- **Card words:** 288 rules words in one plain sentence each, without internet, with the letters on a rim to run a finger along.
 
 ## Finishing
 

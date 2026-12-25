@@ -131,7 +131,10 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
       onClickCapture={(e) => { if (e.detail && !began.current && performance.now() - born.current < 700) e.stopPropagation(); }}
       onClick={() => { if (began.current !== 'sheet') close(); }}>
       <div ref={sheet} className={`modal ${narrow ? 'narrow' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabIndex={-1}>
-        <button className="btn ghost sm close" onClick={close} aria-label="Close"><i className="ink" data-ico="cross" aria-hidden /></button>
+        <div className="sheet-top">
+          <div className="sheet-bar" />
+          <button className="btn ghost sm close" onClick={close} aria-label="Close"><i className="ink" data-ico="cross" aria-hidden /></button>
+        </div>
         <SheetClose.Provider value={close}>{children}</SheetClose.Provider>
       </div>
     </div>

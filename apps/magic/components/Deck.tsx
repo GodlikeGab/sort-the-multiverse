@@ -28,12 +28,13 @@ export function useBehind(id: number | null | undefined, version?: unknown) {
   return two;
 }
 
-/** A deck seen from the front: its card, whole, and two more fanned out behind it. */
+/** A deck seen from the front: its card, whole, and two more fanned out behind it. On the table, the stone shows its foot. */
 export function Stack({ art, behind = [] }: { art: string | null; behind?: (string | null)[] }) {
   return (
     <span className="deck">
       {[1, 0].map((i) => <i key={i}>{behind[i] && <img src={behind[i]!} alt="" />}</i>)}
       {art ? <img src={art} alt="" /> : <b className="card-back" />}
+      {art && <span className="mirror" aria-hidden><img src={art} alt="" /></span>}
     </span>
   );
 }

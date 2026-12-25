@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, FORMATS, formatName, type Card, type Project, type SortKey } from '../api';
 import { Light, Stack } from '../components/Deck';
+import { OnTable } from '../components/TableTop';
 import { ManaCost } from '../components/Mana';
 import { SearchBuilder } from '../components/SearchBuilder';
 import { Switch } from '../../../shared/bits';
@@ -37,7 +38,7 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
   if (value) {
     return (
       <section className="lead">
-        <span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span>
+        <OnTable colors={value.colorIdentity}><span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span></OnTable>
         <h1>{value.name}</h1>
         <p className="muted identity">Every card in its colors <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></p>
         <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Another commander</button>
@@ -46,7 +47,7 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
   }
   return (
     <section className={`lead first ${results ? 'found' : ''}`}>
-      {!results && <span className="lead-card"><Stack art={null} /></span>}
+      {!results && <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>}
       <h1>Who leads the deck?</h1>
       <div className="suggest">
         <label className="quick-find"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"

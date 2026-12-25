@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { TabIcon } from './icons';
 import { Modal } from './Modal';
 import { say } from './say';
@@ -10,16 +10,23 @@ export interface QuickAction { label: string; ico: string; to: string }
 export interface Did { text?: string; undo?: () => unknown; to?: string }
 /** Something found: where it lives in the app (`to`), or something to do at once (`run`). */
 export interface Hit { key: string; title: string; sub?: string; img?: string | null; ico?: string; /** A tab's name, for its own icon. */ tab?: string; to?: string; run?: () => Promise<string | Did> }
-export interface Quick { hint: string; actions: QuickAction[]; find: (q: string) => Promise<Hit[]> }
+export interface Quick {
+  hint: string; actions: QuickAction[]; find: (q: string) => Promise<Hit[]>;
+  /** Everyday words for a place that is called something else: the words, then the name, where it is, icon and address shown. */
+  also?: [words: string, title: string, sub: string, ico: string, to: string][];
+}
+const ALSO: NonNullable<Quick['also']> = [['backup restore copy export import sounds mute', 'Data', 'Backup and sounds', 'cloud', '/data']];
 
-/** Lower-case, without accents, for matching only (names are shown exactly as stored). */
-export const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const words = (s: string) => bare(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-/** Every word typed is in the name; a short one has to start a word ("run" is not in "crunches"). */
-export const matches = (name: string, q: string) => {
-  const n = ` ${words(name).join(' ')}`, want = words(q);
-  return want.length > 0 && want.every((w) => n.includes(w.length < 4 ? ` ${w}` : w));
+/** Lower-case, without accents and with plain quotes (a phone types ’ “ ”), for matching only: names are shown exactly as stored. */
+export const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase();
+/** An apostrophe may be left out: "urzas" finds Urza’s. */
+const line = (s: string) => bare(s).replace(/'/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Is every word typed in a name? A short one has to start a word ("run" is not in "crunches"). For a long list; `matches` for one name. */
+export const matcher = (q: string) => {
+  const want = line(q).split(' ').filter(Boolean).map((w) => (w.length < 4 ? ` ${w}` : w));
+  return (name: string) => want.length > 0 && ((n) => want.every((w) => n.includes(w)))(` ${line(name)}`);
 };
+export const matches = (name: string, q: string) => matcher(q)(name);
 /** Names that start with what was typed first, then the shorter ones. */
 export const byCloseness = <T,>(list: T[], name: (x: T) => string, q: string) => {
   const b = bare(q.trim());
@@ -32,6 +39,7 @@ export const byCloseness = <T,>(list: T[], name: (x: T) => string, q: string) =>
  */
 export function QuickMenu({ quick, places, onClose }: { quick: Quick; /** The app's pages: address and name. */ places: [string, string][]; onClose: () => void }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<{ q: string; list: Hit[] } | null>(null);
   const seq = useRef(0);
@@ -47,17 +55,28 @@ export function QuickMenu({ quick, places, onClose }: { quick: Quick; /** The ap
   // Things to do lead, then the pages and shortcuts by that name, then what was found.
   const mine: Hit[] = text.length < 2 ? [] : [
     ...places.filter(([, label]) => matches(label, text)).map(([to, label]) => ({ key: `p${to}`, title: label, sub: 'Page', tab: label, ico: 'book', to })),
-    ...quick.actions.filter((a) => matches(a.label, text) && !places.some(([to]) => to === a.to)).map((a) => ({ key: `a${a.to}`, title: a.label, sub: 'Shortcut', ico: a.ico, to: a.to })),
+    ...quick.actions.filter((a) => matches(a.label, text) && !places.some(([to, label]) => to === a.to && matches(label, text))).map((a) => ({ key: `a${a.to}`, title: a.label, sub: 'Shortcut', ico: a.ico, to: a.to })),
   ];
+  // "groceries" is Shopping: a word from three letters on, unless its page is there already.
+  const typed = bare(text).split(/[^a-z0-9]+/).filter(Boolean);
+  if (text.length > 2) for (const [say, title, sub, ico, to] of [...(quick.also ?? []), ...ALSO, ['help manual how', 'Guide', 'Page', 'bulb', places[places.length - 1][0]] as const]) {
+    if (typed.length && !mine.some((m) => m.to === to) && typed.every((w) => ` ${say}`.includes(` ${w}`))) mine.push({ key: `w${to}`, title, sub, ico, to });
+  }
   const found = hits?.list ?? [];
-  const all = [...found.filter((h) => h.run), ...mine, ...found.filter((h) => !h.run)];
-  const go = (to: string) => { onClose(); navigate(to); };
+  const all = [...found.filter((h) => h.run), ...mine, ...found.filter((h) => !h.run && !mine.some((m) => m.to === h.to && matches(h.title, m.title)))]; // a shortcut and what it leads to are one
+  // The page opens afresh (AppFrame), also when it is another view of the one you are on: Back then leads out of it.
+  const go = (to: string) => {
+    const here = to.split('?')[0] === pathname;
+    onClose();
+    if (here) window.scrollTo({ top: 0, behavior: 'instant' });
+    navigate(to, { replace: here, state: { jump: Date.now() } });
+  };
   const take = (h: Hit) => {
     if (h.to) return go(h.to);
     onClose();
     void h.run?.().then((r) => {
       const d = typeof r === 'string' ? { text: r } : r;
-      if (d.to) navigate(d.to);
+      if (d.to) go(d.to);
       if (d.text) say(d.text, d.undo);
     });
   };
