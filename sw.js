@@ -10,7 +10,7 @@ const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = ["games","sports","health","organization"]; // folders under this scope that belong to other apps
-const SHELL = ["./assets/index-CzDslv9M.css","./assets/index-RCNmBPxW.js","./assets/MagicNews-DQUsYJPW.js","./assets/SetPage-CEa_AJFf.js","./assets/NewProject-D4L9xU3P.js","./assets/PrintingsPage-CfqLxbCu.js","./assets/ProjectPage-Bn0f45Y0.js","./assets/RoundPage-DdHwGC9A.js","./assets/HelpPage-C4Ec4ECt.js","./assets/Play-Bd1a5AZG.js","./assets/Poster-BCa1_QOs.js","./assets/Words-DlwzvT0l.js","./assets/glossary-7nUoBwVy.js","./assets/Counter-ZOyy9P0i.js","./assets/Table-CfBYBKSn.js","./assets/awake-48QZfd7H.js","./assets/Dice-CUXYaN1F.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/marcellus-86dSXJnk.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-YSsHXeeS.css","./assets/index-D9bhbFKM.js","./assets/MagicNews-DqVlkxHK.js","./assets/SetPage-COSLSwaC.js","./assets/NewProject-uPZyDdgK.js","./assets/PrintingsPage-DTEuz_ib.js","./assets/ProjectPage-C37OkxAt.js","./assets/RoundPage-CJRw0TOg.js","./assets/HelpPage-CH6SShCd.js","./assets/Play-CA0X4E8j.js","./assets/Poster-BljBUKqz.js","./assets/Words-DKULp7p8.js","./assets/glossary-7nUoBwVy.js","./assets/Counter-rWqS3Wd9.js","./assets/Table-CEle6S8a.js","./assets/awake-Bs3z_iu6.js","./assets/Dice-sp0y53Rc.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
