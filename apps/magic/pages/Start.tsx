@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CountPill } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { usePull } from '../../../shared/pull';
 import { useBanned } from '../bans';
 import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
+import { Turnable } from '../../../shared/Solid';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { OnTable } from '../components/TableTop';
 import { Goal, SwipeButtons, Week } from '../components/Shared';
@@ -45,6 +46,7 @@ export default function Start() {
   const [game] = useState(openGame);
   const top = projects?.[0];
   const behind = useBehind(top?.status === 'ready' ? top.id : null);
+  const nav = useNavigate();
   if (!projects) return <main className="page"><div className="spinner" /></main>;
   const rest = projects.slice(1);
   const s = top?.state;
@@ -77,7 +79,7 @@ export default function Start() {
         </section>
       ) : (
         <section className="lead">
-          <OnTable colors={top.commander?.colorIdentity} lit={s ? (s.today.n / Math.max(1, s.today.goal)) * 100 : null} done={s?.today.done}><Link to={`/magic/projects/${top.id}`} className="lead-card" aria-label={top.name}><Stack art={art} behind={behind} /></Link></OnTable>
+          <OnTable colors={top.commander?.colorIdentity} lit={s ? (s.today.n / Math.max(1, s.today.goal)) * 100 : null} done={s?.today.done}><Turnable className="lead-card" enter={-38} label={`Open ${top.name}`} onTap={() => nav(`/magic/projects/${top.id}`)}><Stack art={art} behind={behind} n={top.state?.keep} /></Turnable></OnTable>
           <h1>{top.name}</h1>
           <p className="muted">{underName(top)}</p>
           {top.status === 'loading' && <p className="small muted">Fetching its cards, {top.load.fetched.toLocaleString()} of {top.load.total ? top.load.total.toLocaleString() : '…'}</p>}

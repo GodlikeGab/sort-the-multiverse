@@ -1,8 +1,8 @@
 /**
- * Things, drawn for these apps: small pictures in solid colour on a 48 × 48 stage, lit from the upper
- * left by one shared sheen, their parts held apart by a thin dark gap. A picture is a list of layers
- * from back to front: a colour, a shape, and a third part (1) for a detail that needs no gap around
- * it. Health's food and what Games' setup needs are drawn with it.
+ * Things, made for these apps. Each is drawn as layers of flat colour on a 48 × 48 stage, from back to front (a colour, a shape,
+ * and a third part, 1, for a detail that hardly rises), and then sculpted into a small object with one
+ * light from the upper left (shared/clay). The apps show the finished pictures; the drawings stay in
+ * each app's `drawn/` folder.
  */
 export type Layer = [string, string, 1?];
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -19,19 +19,12 @@ export const pen = (x1: number, y1: number, x2: number, y2: number, w: number, w
   return `M${n(x1 - v * w)} ${n(y1 + u * w)}A${w} ${w} 0 0 1 ${n(x1 + v * w)} ${n(y1 - u * w)}L${n(x2 + v * w2)} ${n(y2 - u * w2)}A${w2} ${w2} 0 0 1 ${n(x2 - v * w2)} ${n(y2 + u * w2)}Z`;
 };
 
-// The sheen is put on the page once, so a picture only names it.
-if (!document.getElementById('sheen')) document.body.insertAdjacentHTML('afterbegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="sheen" x1="12" y1="3" x2="34" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.42"/><stop offset="0.42" stop-color="#fff" stop-opacity="0.04"/><stop offset="0.6" stop-opacity="0.06"/><stop offset="1" stop-opacity="0.46"/></linearGradient></defs></svg>');
+/** A thing in the page, and the same to stand in another drawing, on a 48 × 48 stage: `of` is the address of its picture. */
+export const Drawn = ({ of }: { of: string }) => <img className="drawn" src={of} alt="" draggable={false} />;
+export const Shape = ({ of }: { of: string }) => <image href={of} width="48" height="48" />;
 
-/** The shapes of a picture, to stand in another drawing. */
-export function Shape({ of }: { of: Layer[] }) {
-  return <>{of.map(([c, d, detail], i) => <path key={i} d={d} fill={c} className={detail ? undefined : 'drawn-cut'} />)}<path d={of.map((l) => l[1]).join('')} fill="url(#sheen)" /></>;
-}
-export function Drawn({ of }: { of: Layer[] }) {
-  return <svg viewBox="0 0 48 48" className="drawn" aria-hidden><Shape of={of} /></svg>;
-}
-
-export interface Ware { key: string; name: string; sub?: string; pic: Layer[]; on: boolean }
-/** Things to buy or do as tiles of drawings, three to a row: a tap takes one, and it stays where it was, so nothing moves under a thumb. */
+export interface Ware { key: string; name: string; sub?: string; /** The address of its picture. */ pic: string; on: boolean }
+/** Things to buy or do as tiles of pictures, three to a row: a tap takes one, and it stays where it was, so nothing moves under a thumb. */
 export function Wares({ items, onTake }: { items: Ware[]; onTake: (key: string) => void }) {
   return (
     <ul className="wares">

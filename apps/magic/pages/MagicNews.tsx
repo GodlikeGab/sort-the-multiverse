@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CountPill, daysTo, Trouble } from '../../../shared/bits';
+import { CountPill, daysTo, Trouble, Wait } from '../../../shared/bits';
 import { usePull } from '../../../shared/pull';
 import { api } from '../api';
 import { useBanned } from '../bans';
@@ -67,7 +67,7 @@ export default function MagicNews() {
 
       <h2 className="sec-head">Bans</h2>
       <section className="bans">
-        {!bans.data && !bans.error && <div className="spinner" />}
+        {!bans.data && !bans.error && <Wait as="lines" n={1} />}
         {bans.error && !bans.data && <Trouble onRetry={bans.retry}>The ban list isn’t loading right now.</Trouble>}
         {bans.data && <>
           {held && held.map((h) => (
@@ -95,7 +95,7 @@ export default function MagicNews() {
       </section>
 
       <h2 className="sec-head">Headlines</h2>
-      {!news.data && !news.error && <div className="spinner" />}
+      {!news.data && !news.error && <Wait as="lines" n={4} />}
       {news.error && !news.data && <Trouble onRetry={news.retry}>The headlines aren’t loading right now.</Trouble>}
       {news.data && news.data.length === 0 && <p className="small muted mid-line none">No ban news in the last four months</p>}
       <div className="news-list">
@@ -108,7 +108,7 @@ export default function MagicNews() {
       {!allNews && (news.data?.length ?? 0) > HEADLINES && <button type="button" className="btn ghost wide-btn" onClick={() => setAllNews(true)}>All {news.data!.length} headlines</button>}
 
       {(!all.data || upcoming.length === 0 || later.length > 0) && <h2 className="sec-head">{first ? 'Sets after that' : 'Coming sets'}</h2>}
-      {!all.data && !all.error && <div className="spinner" />}
+      {!all.data && !all.error && <Wait as="faces" n={3} />}
       {all.error && !all.data && <Trouble onRetry={all.retry}>The set list isn’t loading right now.</Trouble>}
       {all.data && upcoming.length === 0 && <p className="small muted mid-line none">No coming set is listed yet</p>}
       {later.length > 0 && <div className="set-stones">{later.map((s) => <SetStone key={s.code} s={s} />)}</div>}

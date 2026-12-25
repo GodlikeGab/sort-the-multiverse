@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-/** One screen of a story: its light, what it says, and how long it stays (ms). */
-export interface Page { key: string; glow?: string; art?: string | null; ms?: number; body: ReactNode }
+/** One screen of a story: its light, the scene behind it, what it says, and how long it stays (ms). */
+export interface Page { key: string; glow?: string; art?: string | null; back?: ReactNode; ms?: number; body: ReactNode }
 
 /**
  * A story told one full screen at a time (December 2026: the week, a year of games, a finished
@@ -51,6 +51,7 @@ export function Story({ pages, label, onClose }: { pages: Page[]; label: string;
       }}>
       {p.art && <span className="story-art" key={`a${p.key}`} style={{ backgroundImage: `url("${p.art}")` }} aria-hidden />}
       <span className="story-glow" aria-hidden />
+      {p.back && <div className="story-back" key={`b${p.key}`} aria-hidden>{p.back}</div>}
       <div className="story-bars" aria-hidden>
         {pages.map((x, i) => (
           <i key={x.key}>

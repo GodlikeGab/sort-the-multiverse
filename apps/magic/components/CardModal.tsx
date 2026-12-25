@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Trouble } from '../../../shared/bits';
+import { Trouble, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { askText } from '../../../shared/say';
-import { Tilt } from '../../../shared/Tilt';
+import { Solid, Turnable } from '../../../shared/Solid';
 import { api, type Card, type CardFace } from '../api';
 import type { Word } from '../glossary';
 import { rulings } from '../scryfall';
@@ -46,7 +46,7 @@ function Rulings({ card }: { card: Card }) {
     <details className="fold rulings" onToggle={(e) => { if (e.currentTarget.open && (rows === null || rows === 'failed')) read(); }}>
       <summary>Rulings</summary>
       <div className="fold-body">
-        {rows === 'wait' || rows === null ? <span className="spinner" />
+        {rows === 'wait' || rows === null ? <Wait as="text" n={3} />
           : rows === 'failed' ? <Trouble onRetry={read}>The rulings aren’t loading right now.</Trouble>
           : !rows.length ? <p className="muted mid-line none">This card has no rulings</p>
           : rows.map((r, i) => <p key={i}><OracleText text={r.text} /><small>{new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</small></p>)}
@@ -113,7 +113,7 @@ export function CardFoot({ card, pid, onNote }: { card: Card; pid?: number | str
   );
 }
 
-/** A card, large: hold it to tip it. With `pid`, your note on it in that project. */
+/** A card, large and in your hand: drag it round or tap it to see its other side. With `pid`, your note on it in that project. */
 export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void }) {
   const [back, setBack] = useState(false);
   const light = image ?? card.images.normal;
@@ -122,7 +122,12 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: 
       <div className="card-sheet">
         <div className="sheet-hero card-hero">
           {light && <span className="sheet-light" style={{ backgroundImage: `url("${light}")` }} aria-hidden />}
-          <Tilt foil={foil}>{image && !back ? <img className="card-img" src={image} alt={card.name} data-fly draggable={false} /> : <CardImage card={card} back={back} size="large" fly />}</Tilt>
+          <Turnable label={card.backImages ? 'the card’s other side' : 'the back of the card'} turned={back} onTurn={setBack}>
+            <Solid className="held-card" sides={{
+              front: <span className="hc-front">{image ? <img className="card-img" src={image} alt={card.name} data-fly draggable={false} /> : <CardImage card={card} size="large" fly />}{foil && <i className="foil-run" />}</span>,
+              back: card.backImages ? <CardImage card={card} back size="large" /> : <b className="card-back" />, left: <i />, right: <i />,
+            }} />
+          </Turnable>
           {card.backImages && <button type="button" className="btn sm no-ico" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
           <Crown pic={light && <img src={light} alt="" />} name={card.name} />
         </div>

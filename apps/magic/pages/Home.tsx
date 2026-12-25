@@ -114,7 +114,7 @@ function Shelf({ projects, at, setAt }: { projects: Project[]; at: number; setAt
       <OnTable colors={lead?.commander?.colorIdentity} lit={lead?.state ? (lead.state.reviewed / Math.max(1, lead.state.total)) * 100 : null}><div className={`shelf-row ${projects.length === 1 ? 'one' : ''}`} ref={row}>
         {projects.map((p, i) => (
           <button key={p.id} type="button" className={`shelf-item ${i === at ? 'on' : ''}`} aria-label={i === at ? `Open ${p.name}` : `Show ${p.name}`} onClick={() => (i === at ? nav(`/magic/projects/${p.id}`) : go(i))}>
-            <Stack art={projectCardImage(p)} behind={i === at ? behind : []} />
+            <Stack art={projectCardImage(p)} behind={i === at ? behind : []} n={p.state?.keep} />
           </button>
         ))}
       </div></OnTable>
@@ -159,11 +159,9 @@ export default function Home() {
         {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
         {p.status === 'error' && <p className="small error">{p.load.error}</p>}
         {s && <>
-          <div className="standing">
-            <p className="small muted">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
-          </div>
-          <Tally projectId={p.id} s={s} />
           <SwipeButtons projectId={p.id} s={s} />
+          <p className="small muted standing">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
+          <Tally projectId={p.id} s={s} />
         </>}
       </section>
       <div className="quick-tiles acts">

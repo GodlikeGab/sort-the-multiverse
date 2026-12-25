@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Gone, Trouble } from '../../../shared/bits';
+import { Gone, Trouble, Wait } from '../../../shared/bits';
 import { say } from '../../../shared/say';
 import { shareText } from '../../../shared/share';
 import { api, type Card, type PrintingPick } from '../api';
@@ -159,7 +159,7 @@ export default function PrintingsPage() {
         </div>
         {checks(card)}
         {list === 'error' && <Trouble onRetry={() => load(card)}>The printings aren’t loading right now.</Trouble>}
-        {!list && <div className="spinner" />}
+        {!list && <Wait as="cards" n={6} />}
         {list && list !== 'error' && (
           <div className="print-wall">
             {list.map((pr) => {

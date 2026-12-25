@@ -307,7 +307,7 @@ function Swipe({ pid, shuffle, words }: { pid: string; shuffle: boolean; words: 
       <main className="page round-end">
         <Light src={projectCardImage(project)} />
         <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
-        <OnTable colors={project.commander?.colorIdentity} lit={100}><span className="lead-card"><Stack art={projectCardImage(project)} /></span></OnTable>
+        <OnTable colors={project.commander?.colorIdentity} lit={100}><span className="lead-card"><Stack art={projectCardImage(project)} n={project.state?.keep} /></span></OnTable>
         <h1>Round {st.round} is done</h1>
         <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
           <strong>{st.total.toLocaleString()}</strong><span>cards</span>

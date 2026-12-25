@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Solid } from '../../../shared/Solid';
 import { api } from '../api';
 
 /**
@@ -28,13 +29,15 @@ export function useBehind(id: number | null | undefined, version?: unknown) {
   return two;
 }
 
-/** A deck seen from the front: its card, whole, and two more fanned out behind it. On the table, the stone shows its foot. */
-export function Stack({ art, behind = [] }: { art: string | null; behind?: (string | null)[] }) {
+/**
+ * A deck: a block of cards (Solid.tsx), as thick as the `n` it holds, with its own card in front, whole,
+ * and two more fanned out behind it. On the table, the stone shows its foot.
+ */
+export function Stack({ art, behind = [], n = 0, most = 100 }: { art: string | null; behind?: (string | null)[]; n?: number; /** As thick as this many at the most. */ most?: number }) {
   return (
     <span className="deck">
       {[1, 0].map((i) => <i key={i}>{behind[i] && <img src={behind[i]!} alt="" />}</i>)}
-      {art ? <img src={art} alt="" /> : <b className="card-back" />}
-      {art && <span className="mirror" aria-hidden><img src={art} alt="" /></span>}
+      <Solid mirror className="deck-block" style={{ '--thick': (0.025 + Math.min(most, n) * 0.0031).toFixed(3) } as CSSProperties} sides={{ front: art ? <img src={art} alt="" /> : <b className="card-back" />, back: <b className="card-back" />, left: <i />, right: <i /> }} />
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons, Tally } from '..
 import { FindCard } from '../components/FindCard';
 import { Binder } from '../components/Binder';
 import { CardModal } from '../components/CardModal';
+import { Turnable } from '../../../shared/Solid';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { OnTable } from '../components/TableTop';
 import { FaceOff } from '../components/FaceOff';
@@ -107,7 +108,7 @@ export default function ProjectPage() {
   const art = projectCardImage(p);
   const lead = (
     <section className="lead">
-      <OnTable colors={p.commander?.colorIdentity} lit={p.state ? (p.state.reviewed / Math.max(1, p.state.total)) * 100 : null}><button type="button" className="lead-card" aria-label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onClick={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} /></button></OnTable>
+      <OnTable colors={p.commander?.colorIdentity} lit={p.state ? (p.state.reviewed / Math.max(1, p.state.total)) * 100 : null}><Turnable className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} n={p.state?.keep} /></Turnable></OnTable>
       <h1>{p.name}</h1>
       <p className="muted">{underName(p)}</p>
       <Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={p.state?.remaining ? `${p.state.remaining.toLocaleString()} left` : undefined} />
@@ -159,13 +160,13 @@ export default function ProjectPage() {
       </div>
 
       {view === 'now' && <>
+        <SwipeButtons projectId={p.id} s={s} />
         <section className="round-now">
           <strong className="figure">{(s.remaining || s.maybe || s.keep).toLocaleString()}</strong>
           <p className="muted">{s.remaining ? `card${s.remaining === 1 ? '' : 's'} left in round ${s.round}` : s.maybe ? `maybe${s.maybe === 1 ? '' : 's'} to settle in round ${s.round}` : `kept, round ${s.round} is decided`}</p>
           {s.remaining > 0 && <div className="progress" aria-hidden><span style={{ width: `${s.total ? (s.reviewed / s.total) * 100 : 0}%` }} /></div>}
           <Tally projectId={p.id} s={s} />
           {p.load.warning && <p className="notice mid-line">{p.load.warning}</p>}
-          <SwipeButtons projectId={p.id} s={s} />
         </section>
         <div className="quick-tiles acts">
           <button type="button" className="quick-tile" onClick={() => { setStart(''); setFinding(true); }}><i className="ink" data-ico="search" aria-hidden />Find a card</button>

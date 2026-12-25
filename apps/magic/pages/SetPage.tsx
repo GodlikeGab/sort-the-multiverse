@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { daysTo, Trouble } from '../../../shared/bits';
+import { daysTo, Trouble, Wait } from '../../../shared/bits';
 import { addToCalendar } from '../../../shared/ics';
 import { usePull } from '../../../shared/pull';
 import { api, type Card, type Decision, type Project } from '../api';
@@ -8,7 +8,7 @@ import { categoryOf, categoryRank } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { ColorPicker } from '../components/Mana';
 import { MoveButtons } from '../components/Shared';
-import { OnTable } from '../components/TableTop';
+import { OnTable, SetSign } from '../components/TableTop';
 import { Crown } from '../../../shared/Crown';
 import { localToday, oneSet, setCards, TYPE_LABEL, type MtgSet, type SetCards } from '../news';
 
@@ -26,7 +26,7 @@ export function SetHero({ s, lone }: { s: MtgSet; /** The whole page is about it
   const n = daysTo(s.date);
   return (
     <header className="set-hero">
-      {s.icon && <OnTable lit={n > 0 ? n : 100} done={n <= 0}><img src={s.icon} alt="" /></OnTable>}
+      {s.icon && <OnTable lit={n > 0 ? n : 100} done={n <= 0}><SetSign src={s.icon} /></OnTable>}
       <h1>{atColon(s.name)}</h1>
       {n > 0 && <span className="set-wait"><b className="figure">{n}</b>day{n === 1 ? '' : 's'}</span>}
       <p className="muted">{n > 0 ? longDay(s.date) : n === 0 ? 'Out today' : `Out since ${longDay(s.date)}`}</p>
@@ -122,7 +122,7 @@ export default function SetPage() {
       <SetHero s={s} lone />
       {days > 0 && <button type="button" className="btn wide-btn" onClick={() => void addToCalendar([{ uid: `mtg-${s.code}`, title: `${s.name} (Magic)`, at: s.date }], s.name)}>Add to calendar</button>}
 
-      {!got ? <div className="spinner" /> : !got.cards.length ? <p className="muted mid-line none">No cards revealed yet</p> : <>
+      {!got ? <Wait as="cards" n={6} /> : !got.cards.length ? <p className="muted mid-line none">No cards revealed yet</p> : <>
         {(leader || many) && <div className="set-tools">
           {leader && <div className="seg" role="group" aria-label="Which cards">
             <button type="button" className={mine ? '' : 'on'} aria-pressed={!mine} onClick={() => setMine(false)}>All {got.cards.length}</button>

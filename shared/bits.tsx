@@ -1,5 +1,15 @@
 /** Small pieces every app shows the same way (sixteenth pass, December 2026). */
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+
+/**
+ * What is on its way from the internet, as quiet shapes where it will stand, breathing one after the other:
+ * a `list` (a round picture, two lines), `lines` (no picture), `news` (a picture at the end), `cards` and
+ * `faces` (three to a row), a `text`, one `big` card. A quick answer shows none of it.
+ */
+export function Wait({ as = 'list', n = 6 }: { as?: 'list' | 'lines' | 'news' | 'cards' | 'faces' | 'text' | 'big'; n?: number }) {
+  return <div className={`wait ${as}`} role="status" aria-label="Loading">{Array.from({ length: n }, (_, i) => <span key={i} style={{ '--i': i } as CSSProperties} aria-hidden><i /><b /><b /></span>)}</div>;
+}
 
 /** Whole days from today to a date ("2027-02-05" or a full timestamp). */
 export function daysTo(date: string): number {

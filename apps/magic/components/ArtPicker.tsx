@@ -1,3 +1,4 @@
+import { Wait } from '../../../shared/bits';
 import { useEffect, useState } from 'react';
 import { api, type Project } from '../api';
 import { labelLine, namedCard, type Printing } from '../scryfall';
@@ -66,7 +67,7 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
             </button>
           ))}
         </div>
-        {card && !prints && !error && <div className="spinner" />}
+        {card && !prints && !error && <Wait as="cards" n={6} />}
       </div>
     </Modal>
   );

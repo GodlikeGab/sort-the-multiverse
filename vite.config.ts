@@ -68,7 +68,7 @@ function appIdentity(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const shell = Object.keys(bundle).filter((f) => /\.(js|css|woff2)$/.test(f)).map((f) => `./${f}`);
+        const shell = Object.keys(bundle).filter((f) => /\.(js|css|woff2|webp)$/.test(f)).map((f) => `./${f}`);
         for (const [fileName, source] of files(shell)) this.emitFile({ type: 'asset', fileName, source });
       },
     },

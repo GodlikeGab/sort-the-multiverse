@@ -1,3 +1,4 @@
+import { Wait } from '../../../shared/bits';
 import { Link } from 'react-router-dom';
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, DECISION_META, type Card, type RoundInfo, type Decision, type ProjectState } from '../api';
@@ -81,7 +82,7 @@ export function CardList({ projectId, round, list, action, version = 0, search =
           );
         })}
       </div>
-      {busy && <div className="spinner" />}
+      {busy && <Wait as="cards" n={cards.length ? 3 : 9} />}
       {!busy && total != null && cards.length < total && (
         <button type="button" className="btn wide-btn" onClick={more}>Show more, {(total - cards.length).toLocaleString()} left</button>
       )}
@@ -148,11 +149,9 @@ export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectSt
   }
   const open = s.session && s.session.done < s.session.size ? s.session : null;
   return (
-    <div className="lead-acts no-ico">
+    <div className="lead-acts two no-ico">
       <Link className="btn primary" to={base}>{s.reviewed ? 'Continue in order' : 'Start in order'}</Link>
-      <Link className="btn" to={`${base}?mode=shuffle`}>
-        <i className="ink" data-ico="shuffle" aria-hidden />Daily shuffle{!!open?.done && <small>{open.done} of {open.size}</small>}
-      </Link>
+      <Link className="btn" to={`${base}?mode=shuffle`}>{open?.done ? <span>Daily shuffle<small>{open.done} of {open.size}</small></span> : 'Daily shuffle'}</Link>
     </div>
   );
 }
@@ -209,7 +208,15 @@ const ONE: Record<string, string> = { Sorceries: 'Sorcery', Other: 'Other' };
 /** One of a kind: Creature, Sorcery, Land. */
 export const one = (type: string) => ONE[type] ?? type.replace(/s$/, '');
 
-/** The kept cards by type: a sign for each, its ring lit by its share of the deck. */
+/** Cards by type: a sign for each, its ring lit by its share of them all. */
+export const TypeRings = ({ types, of }: { types: { type: string; count: number }[]; of: number }) => (
+  <div className={`type-rings ${types.length === 4 || types.length > 6 ? 'four' : ''}`}>
+    {types.map((t) => (
+      <div key={t.type} className="type-ring"><span className="tr-dial"><Marks p={t.count / Math.max(1, of)} /><Emblem type={t.type} /></span><b>{t.count}</b>{t.count === 1 ? one(t.type) : t.type}</div>
+    ))}
+  </div>
+);
+/** The kept cards by type. */
 export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
 
@@ -221,13 +228,7 @@ export function DeckStats({ projectId, version }: { projectId: number | string; 
 
   if (!d) return null;
   if (!d.count) return <p className="muted mid-line none">Nothing kept yet this round</p>;
-  return (
-    <div className={`type-rings ${d.byType.length === 4 || d.byType.length > 6 ? 'four' : ''}`}>
-      {d.byType.map((t) => (
-        <div key={t.type} className="type-ring"><span className="tr-dial"><Marks p={t.count / d.count} /><Emblem type={t.type} /></span><b>{t.count}</b>{t.count === 1 ? one(t.type) : t.type}</div>
-      ))}
-    </div>
-  );
+  return <TypeRings types={d.byType} of={d.count} />;
 }
 
 /** ManaBox-style decklist with download and copy buttons. `version` reloads it. */

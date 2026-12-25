@@ -12,7 +12,7 @@ export default function HelpPage() {
 
       <h2>Home</h2>
       <ul>
-        <li><strong>Your first project</strong>, with the last cards you kept behind its commander, and its swipe buttons. The hundred marks around the table light up with today’s decisions; the stones set in it are your deck’s colors.</li>
+        <li><strong>Your first project</strong> as a deck on the table, its commander on top, and its swipe buttons. Turn the deck with a finger. The hundred marks around the table light up with today’s decisions; the stones set in it are your deck’s colors.</li>
         <li><strong>Under it</strong>, your other projects, the next set, the latest change to the Commander ban list and this week’s goal days. A game left open, or a card you keep that has been banned, shows above.</li>
         <li><strong>Hold the logo</strong> (or tap it here) to search every card of every project and every rules word, or type something to do: <em>roll 2d6</em>, <em>flip a coin</em>, <em>who starts</em>, <em>swipe</em>, <em>playtest</em>.</li>
       </ul>
@@ -59,7 +59,7 @@ export default function HelpPage() {
 
       <h2>A card up close</h2>
       <ul>
-        <li><strong>Its sheet</strong> has the full text, Wizards’ rulings and <em>Words on this card</em>: each less common word in one plain sentence. Move your finger over the picture to tilt it.</li>
+        <li><strong>Its sheet</strong> has the full text, Wizards’ rulings and <em>Words on this card</em>: each less common word in one plain sentence. Turn the card with a finger, or tap it, to see its back; the light runs over a foil.</li>
         <li><strong>Notes.</strong> <em>Add a note</em> to write why a card matters. The note shows on the card when it comes back in the next round.</li>
         <li><strong>Your commander:</strong> tap the card at the top of a project to read it. <em>Change the picture</em> there takes any printing of it, or another card.</li>
         <li><strong>Find a card</strong> (in a project): by part of its name, or by the words on it. Tap one to read it or change its decision.</li>
@@ -78,7 +78,7 @@ export default function HelpPage() {
       <h2>Kept cards</h2>
       <ul>
         <li><strong>The view</strong> shows them side by side (tap one to read it or move it), how many of each type, and the rounds as threads: the cards you kept draw together, the ones you cut fall away.</li>
-        <li><strong>Binder</strong>: your kept cards nine to a page, whole.</li>
+        <li><strong>Binder</strong>: your kept cards nine to a page, whole. Swipe to turn a page about its rings, or tap a dot.</li>
         <li><strong>Face-off</strong>: two kept cards of the same type, paired at random. Tap the one that stays, or <em>Keep both</em>.</li>
         <li><strong>Poster</strong>: the whole deck in one picture, ready to share.</li>
         <li><strong>Basic lands</strong> are not tracked; you add them in ManaBox at the end.</li>
@@ -99,7 +99,7 @@ export default function HelpPage() {
         <li><strong>On the Play tab</strong>, choose 2 to 6 players and tap <em>Start a game</em>: everyone’s side is turned toward them. Tap a seat to name it; tap the stone in the middle for the starting life, how you sit and your deck.</li>
         <li><strong>Tap</strong> the right or left half of a panel for one life more or less; <strong>hold</strong> for tens. Several people can tap at once.</li>
         <li><strong>The swords</strong> under a number open damage by commander, poison, commander tax and the monarch. 21 from one commander or 10 poison puts a player out.</li>
-        <li><strong>The round button in the middle</strong> has undo, dice, <em>Who starts</em> and the end of the game. The screen stays on, and the game is kept if you leave.</li>
+        <li><strong>The round button in the middle</strong> has undo, dice (thrown on the table, they roll and settle on their number), <em>Who starts</em> and the end of the game. The screen stays on, and the game is kept if you leave.</li>
         <li><strong>Your games</strong> keep who won, with which deck, how long it took and everyone’s life drawn over time. <em>Add a game</em> is for one played without the app.</li>
       </ul>
 

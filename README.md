@@ -1,6 +1,6 @@
 # Sort the Multiverse
 
-A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Then it helps you play it. Your deck stands on an engraved stone table, whose hundred marks light up with the day’s decisions.
+A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Then it helps you play it. Your deck stands on an engraved stone table, as thick as the cards you kept, and you can turn it in your hand; the table’s hundred marks light up with the day’s decisions.
 
 **Open it:** https://godlikegab.github.io/sort-the-multiverse/
 
@@ -32,13 +32,13 @@ The app never shows what a card costs or how popular it is while you decide, and
 - **Daily goal:** 100 new decisions on your first project, a mark of the table for each, and the week as rings.
 - **Notes** on any card come back with it in the next round.
 - **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool.
-- **Kept cards:** counts by type, a binder of nine cards to a page, a face-off between two cards of the same type drawn at random, and the whole deck as a poster.
+- **Kept cards:** counts by type, a ring binder of nine cards to a page, a face-off between two cards of the same type drawn at random, and the whole deck as a poster.
 - **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
 
 ## Playing
 
 - **Playtest:** from 20 kept cards, put the deck on the table: draw, play, tap, make tokens. Basic lands fill the open slots.
-- **Life counter** for 2 to 6 players around one phone: life, commander damage, poison, tax, dice, and a record of your games.
+- **Life counter** for 2 to 6 players around one phone: life, commander damage, poison, tax, dice that roll over the table, and a record of your games.
 - **Card words:** 288 rules words in one plain sentence each, without internet, with the letters on a rim to run a finger along.
 
 ## Finishing

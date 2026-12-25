@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { DECISION_META, type Card, type Decision } from '../api';
 import { CardImage } from './CardModal';
+import { TableTop } from './TableTop';
 import { tick } from '../../../shared/boot';
 import { play } from '../../../shared/sound';
 
@@ -30,6 +31,9 @@ interface Props {
   onDecide: (card: Card, d: Decision) => void;
   onInfo: (card: Card) => void;
 }
+
+/** The table the deck lies on, behind it and behind the names of the piles: made once, a drag never draws it again. */
+const TABLE = <div className="deck-room floor" aria-hidden><span className="deck-stack"><span className="swipe-stone"><TableTop /></span></span></div>;
 
 const within = (v: number, max: number) => Math.max(-max, Math.min(max, v));
 /** A card in the hand: it leans the way it is carried, and turns about the point it is held by. */
@@ -148,7 +152,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     const y = (drag?.y ?? 0) + v.y * window.innerHeight * 1.1;
     style = { transform: `perspective(1200px) translate3d(${x}px, ${y}px, 0) rotateX(${v.y * -9}deg) rotateY(${v.x * 13}deg) rotate(${v.x * 20 * g.current.grip}deg)`, transition: `transform ${FLY_MS}ms ease-in` };
   } else if (drag) {
-    style = { transform: held(drag.x, drag.y, g.current.grip) };
+    style = { transform: held(drag.x, drag.y, g.current.grip), '--n': within(drag.x / 170, 1).toFixed(3) } as CSSProperties;
   } else {
     style = { transform: held(0, 0, 0), transition: 'transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25)' };
   }
@@ -164,6 +168,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
     <>
       <span className="deck-aura" data-hint={strength > 0.3 ? hint ?? undefined : undefined} aria-hidden>{glow && <i key={glow} style={{ backgroundImage: `url("${glow}")` }} />}</span>
       {allowed.map((d) => <span key={d} className={`deck-edge ${d}`} aria-hidden style={{ opacity: hint === d ? strength : 0 }} />)}
+      {TABLE}
       <div className="deck-room">
         <div className="deck-stack">
           <span className="pile" style={{ '--n': waiting < 1 ? 0 : Math.min(7, 1 + Math.floor(Math.log2(waiting))) } as CSSProperties} aria-hidden />
@@ -182,7 +187,9 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck(
             onPointerCancel={cancel}
             onContextMenu={(e) => e.preventDefault()}
           >
-            <CardImage card={top} back={flipped} size="large" />
+            {top.backImages
+              ? <span className={`sc-turn ${flipped ? 'over' : ''}`}><span aria-hidden={flipped}><CardImage card={top} size="large" /></span><span aria-hidden={!flipped}><CardImage card={top} back size="large" /></span></span>
+              : <CardImage card={top} size="large" />}
             {allowed.map((d) => (
               <span key={d} className={`seal ${d} ${hint === d && strength === 1 ? 'set' : ''}`} style={hint === d ? { ...face, opacity: Math.min(1, strength * 1.7) } : { opacity: 0 }}>
                 <i aria-hidden />{DECISION_META[d].label}

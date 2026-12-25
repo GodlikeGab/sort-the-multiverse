@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import { Turnable } from '../../../shared/Solid';
 
 const at = (deg: number, r: number) => [Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r] as const;
 const p = ([x, y]: readonly [number, number]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
@@ -67,6 +68,17 @@ export function TableTop({ lit, colors = [], done, flat }: Top & { flat?: boolea
 
 /** Something standing on the table: a deck, the sign of a set. */
 export const OnTable = ({ children, ...top }: Top & { children: ReactNode }) => <div className="on-table recede"><TableTop {...top} />{children}</div>;
+
+const LAYERS = 13;
+/** The sign of a set, cast in metal and standing on the table: many copies of it, one behind the other. Drag it round. */
+export function SetSign({ src }: { src: string }) {
+  const cast = <span className="solid-body">{Array.from({ length: LAYERS }, (_, i) => <img key={i} src={src} alt="" className={i === 0 || i === LAYERS - 1 ? 'face' : ''} style={{ '--i': i - (LAYERS - 1) / 2 } as CSSProperties} />)}</span>;
+  return (
+    <Turnable label="the sign of the set" className="set-sign" enter={-110}>
+      <span className="solid">{cast}<span className="mirror" aria-hidden><span className="solid-scene">{cast}</span></span></span>
+    </Turnable>
+  );
+}
 
 /** The table from above, with a figure in the middle of it: a goal met, a milestone on the way. */
 export const Medallion = ({ children, className = '', ...top }: Top & { children: ReactNode; className?: string }) => (
