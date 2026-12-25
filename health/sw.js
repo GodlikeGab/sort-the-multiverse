@@ -10,7 +10,7 @@ const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DCstpmgd.css","./assets/index-DqG6pAQ6.js","./assets/BackupPage-CHNBBJlO.js","./assets/index-C6xHUsg2.js","./assets/Meals-0teeBnDs.js","./assets/mealdata-ClS1oji1.js","./assets/mealmix-DFdMIjds.js","./assets/Progress-BSBTNpSh.js","./assets/BodyWeight-BsqM8HGa.js","./assets/PlanEditor-CWXOztsn.js","./assets/Stretch-Cl-joW96.js","./assets/Help-C8Js-oRf.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DBiaag-o.css","./assets/index-At5l1glx.js","./assets/BackupPage-Ihr2vIU6.js","./assets/index-C6xHUsg2.js","./assets/Meals-Mml0Zn8y.js","./assets/mealdata-CWd0MDCf.js","./assets/mealmix-BcJxCkHg.js","./assets/Progress-C193XsfH.js","./assets/BodyWeight-DNAVIrqt.js","./assets/PlanEditor-x-u5jYcb.js","./assets/Stretch-BJ10GUjI.js","./assets/Help-CyshVzCn.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
