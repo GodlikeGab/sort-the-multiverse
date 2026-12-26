@@ -10,7 +10,7 @@ const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = ["games","sports","health","organization"]; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/marcellus-86dSXJnk.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-2GiXeL-K.css","./assets/index-hvS0VdMB.js","./assets/Cards-rTFlhRbI.js","./assets/MagicNews-7Q-BHoU-.js","./assets/NewProject-CE6YC_43.js","./assets/PrintingsPage-Bf2-5-CP.js","./assets/ProjectPage-DUlXXtm9.js","./assets/HelpPage-B0oIs7k9.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/marcellus-86dSXJnk.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DH9RGfVb.css","./assets/index-CwyZV_KW.js","./assets/Cards-OhKEQZaB.js","./assets/MagicNews-Cqda-gys.js","./assets/NewProject-DY1Fc_D4.js","./assets/PrintingsPage-CYnqHYXe.js","./assets/ProjectPage-DdeE8dNM.js","./assets/keyboard-CLHIQ2G6.js","./assets/HelpPage-BRXSNKtD.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
