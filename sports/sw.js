@@ -10,7 +10,7 @@ const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/nfl-8QDDqN_O.webp","./assets/nba-CY5qIq7F.webp","./assets/nhl-l39zzXAt.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-abZK6d8P.css","./assets/index-2pho14IL.js","./assets/BackupPage-CODNji4J.js","./assets/Bets-BKmRSpJH.js","./assets/Stats-UbR9yIRv.js","./assets/Help-raZEQo5B.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/nfl-8QDDqN_O.webp","./assets/nhl-l39zzXAt.webp","./assets/nba-CY5qIq7F.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-abZK6d8P.css","./assets/index-CuWed7Mx.js","./assets/BackupPage-PkuaiKgm.js","./assets/Bets-CILsX6-c.js","./assets/Stats-DHcMR9Gb.js","./assets/Help-BHo-GXog.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
