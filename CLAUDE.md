@@ -22,7 +22,7 @@ From now on: refine what is there. Build something new only when the owner asks 
 - `shared/`: what the four apps have in common. **Read `shared/CLAUDE.md` before changing the look, a sheet, storage or anything there**: the building blocks, the rules of the look, the traps. Its files are the same in the four repositories, so a change there belongs in all four.
 - `icons/magic/`: icons and logo (`node scripts/icons.mjs` draws them from `shared/logos.tsx`). `vite.config.ts`: the build, the manifest, the service worker. `scripts/deploy.mjs`: publishing.
 - `docs/add-ons.md`: everything set aside, and how to bring one back.
-- `docs/play.md`: the next big idea (playing the decks against computer opponents, with brackets), what the owner said about it and what was found out. Noted, not started: nothing of it is built before they say go.
+- `GodlikeGab/multiverse-play` (a private repository): playing with the finished decks. Attach it and read its `CLAUDE.md` when the owner talks about that. **Nothing of it is copied into this repository**, which is public.
 - `docs/history.md`: the diary of every request and pass, for when the reason behind something matters.
 - `README.md`: what the app does, for people.
 
