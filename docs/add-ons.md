@@ -7,8 +7,8 @@ On December 25, 2026 the owner asked to go back to what the app is for and to ma
 ## How one comes back
 
 1. Only when the owner asks for it, one at a time.
-2. Take its files from `396c4f0`, then adapt them: the shared layer has moved on since (icons are named where they are used, `change` and `useTyped` for saving, `find.ts` instead of `Quick.tsx`, no `.full-page`), and *Kept cards* is `Cards.tsx` now, no longer a part of the project's page. Its styles are in `look.css` and, for shared parts, `ui.css` of that commit.
-3. It gets a place of its own behind a tap. The core pages (Home, Projects, Shuffle, Kept, News) do not get busier.
+2. Take its files from `396c4f0`, then adapt them: the shared layer has moved on since (icons are named where they are used, `change` and `useTyped` for saving, `find.ts` instead of `Quick.tsx`, no `.full-page`), and *Kept cards* is `Rounds.tsx` on the project's page and `Cards.tsx` behind it. Its styles are in `look.css` and, for shared parts, `ui.css` of that commit.
+3. It gets a place of its own behind a tap. The core pages (Home, Projects, a project, swiping, News) do not get busier. What can be pressed, held or lit follows *the stone* (`apps/magic/CLAUDE.md`).
 4. A test for what it counts or saves, a line in the guide, `README.md` and `apps/magic/CLAUDE.md`, and its line here goes.
 
 ## The list
@@ -30,9 +30,9 @@ On December 25, 2026 the owner asked to go back to what the app is for and to ma
 | **Last decisions** | The last 30 cards decided, to change one (undo is still without limit) | `components/Recent.tsx` | – |
 | **Type rings and signs** | A sculpted sign for each card type, a ring for its share | `components/Progress.tsx` (`TypeRings`), `components/Emblem.tsx`, `drawn/signs.ts`, `clay/` | – |
 | **The pace** | The last two weeks as bars and when the round ends at that pace | `components/Progress.tsx` (`Pace`) | `byDay` of a project |
-| **I own it** | A mark on a printing, and what is left to buy | `pages/PrintingsPage.tsx` | `own` on a printing |
+| **I own it** | A mark on a printing, and what is left to buy (prices themselves are back, behind the *i*) | `pages/PrintingsPage.tsx` | `own` on a printing |
 | **A set's own page** | Every card revealed, which ones fit your commander | `pages/SetPage.tsx` (a set opens on Scryfall now) | – |
 | **On Home** | The next set and the latest ban change (both are in News) | `pages/Start.tsx` | – |
 | **Quick menu** | Hold the logo to find a card, or type "roll 2d6" | `quick.ts`, `shared/Quick.tsx` | – |
 
-Never, whatever comes back: a price, a popularity or a rank where a card is decided, listed or counted.
+Never, whatever comes back: a price, a popularity or a rank on the card to decide, in a list or in a count. (Prices of each printing stand behind the *i* of a card, where the owner asked for them.)

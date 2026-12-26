@@ -211,7 +211,12 @@ export interface Printing {
   artCrop: string | null; // the illustration alone, for project art
   labels: string[]; // treatments: Borderless, Showcase, Foil only, …
   finishes: string[]; // nonfoil, foil, etched
+  back: string | null; // its other side, for a card with two
+  prices: Prices;
 }
+/** Market prices in US dollars; null where there is none. */
+export interface Prices { usd: number | null; usdFoil: number | null; usdEtched: number | null }
+const pricesIn = (c: any): Prices => ({ usd: num(c.prices?.usd), usdFoil: num(c.prices?.usd_foil), usdEtched: num(c.prices?.usd_etched) });
 
 const PROMO_LABELS: Record<string, string> = {
   serialized: 'Serialized', galaxyfoil: 'Galaxy foil', surgefoil: 'Surge foil', textured: 'Textured foil',
@@ -261,6 +266,7 @@ export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
       out.push({
         scryfallId: c.id, set: c.set, setName: c.set_name, number: c.collector_number, released: c.released_at,
         image: img.normal ?? img.small ?? null, artCrop: img.art_crop ?? null, labels: treatmentLabels(c), finishes: c.finishes ?? [],
+        back: c.image_uris ? null : c.card_faces?.[1]?.image_uris?.normal ?? null, prices: pricesIn(c),
       });
     }
     url = page.next;
@@ -269,8 +275,8 @@ export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
 }
 
 /** Current prices for specific printings, by Scryfall printing id (75 per request). */
-export async function fetchPricesById(ids: string[]): Promise<Map<string, { usd: number | null; usdFoil: number | null; usdEtched: number | null }>> {
-  const out = new Map<string, { usd: number | null; usdFoil: number | null; usdEtched: number | null }>();
+export async function fetchPricesById(ids: string[]): Promise<Map<string, Prices>> {
+  const out = new Map<string, Prices>();
   for (let i = 0; i < ids.length; i += 75) {
     const chunk = ids.slice(i, i + 75);
     const body: any = await schedule(async () => {
@@ -287,9 +293,7 @@ export async function fetchPricesById(ids: string[]): Promise<Map<string, { usd:
       if (!res.ok) throw new ScryfallError(res.status, `Scryfall returned HTTP ${res.status}`);
       return res.json();
     });
-    for (const c of body.data ?? []) {
-      out.set(c.id, { usd: num(c.prices?.usd), usdFoil: num(c.prices?.usd_foil), usdEtched: num(c.prices?.usd_etched) });
-    }
+    for (const c of body.data ?? []) out.set(c.id, pricesIn(c));
   }
   return out;
 }

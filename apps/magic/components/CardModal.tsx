@@ -1,10 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { askText } from '../../../shared/say';
-import { Solid, Turnable } from '../../../shared/Solid';
+import { Solid } from '../../../shared/Solid';
 import { api, type Card, type CardFace, type Decision } from '../api';
+import type { Printing } from '../scryfall';
 import { ManaCost, OracleText } from './Mana';
+import { pricesOf, Prints } from './Prints';
+import { Turn } from './Turn';
 
 export function CardImage({ card, back, size = 'normal', fly }: { card: Card; back?: boolean; size?: 'normal' | 'large'; fly?: boolean }) {
   const src = back ? card.backImages?.[size] ?? card.backImages?.normal : card.images[size] ?? card.images.normal;
@@ -48,28 +51,45 @@ function CardNote({ pid, card, onChanged }: { pid: number | string; card: Card; 
   return <button type="button" className="card-note" onClick={() => void write()} aria-label={`Your note: ${note}. Change it`}><i className="ink" data-ico="note" /><span>{note}</span></button>;
 }
 
-/** A card, large and in your hand: drag it round or tap it to see its other side; under it what it says, written out. Price and popularity are left out on purpose. */
-export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void }) {
+const large = (url: string | null | undefined) => url?.replace('/normal/', '/large/');
+
+/**
+ * A card, large and in your hand: drag it round or tap it to see its other side. Under it what it says,
+ * written out, and every printing of it with its price (`prints`); one of those taken in the hand is
+ * the card shown, until the sheet closes.
+ */
+export function CardModal({ card, onClose, actions, pid, foil, image, onNote, prints = true }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void; prints?: boolean }) {
   const [back, setBack] = useState(false);
-  const light = image ?? card.images.normal;
+  const [held, setHeld] = useState<Printing | null>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const front = held?.image ?? image ?? card.images.normal, light = front;
+  const other = held?.back ?? card.backImages?.normal;
+  const take = (p: Printing) => {
+    setHeld(p);
+    setBack(false);
+    sheet.current?.closest('.modal')?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   return (
     <Modal onClose={onClose}>
-      <div className="card-sheet">
+      <div className="card-sheet" ref={sheet}>
         <div className="sheet-hero card-hero">
           {light && <span className="sheet-light" style={{ backgroundImage: `url("${light}")` }} aria-hidden />}
-          <Turnable label={card.backImages ? 'the card’s other side' : 'the back of the card'} turned={back} onTurn={setBack}>
+          <Turn label={other ? 'the card’s other side' : 'the back of the card'} turned={back} onTurn={setBack}>
             <Solid className="held-card" sides={{
-              front: <span className="hc-front">{image ? <img className="card-img" src={image} alt={card.name} data-fly draggable={false} /> : <CardImage card={card} size="large" fly />}{foil && <i className="foil-run" />}</span>,
-              back: card.backImages ? <CardImage card={card} back size="large" /> : <b className="card-back" />, left: <i />, right: <i />,
+              // The picture the ledge already has stands behind the large one until that has come.
+              front: <span className="hc-front">{held || image ? <img key={front} className="card-img" src={large(front)!} style={{ backgroundImage: `url("${front}")` }} alt={card.name} data-fly={held ? undefined : ''} draggable={false} /> : <CardImage card={card} size="large" fly />}{(foil || (held && !held.finishes.includes('nonfoil'))) && <i className="foil"><b /></i>}</span>,
+              back: other ? <img className="card-img" src={large(other)!} alt="" draggable={false} /> : <b className="card-back" />, left: <i />, right: <i />,
             }} />
-          </Turnable>
-          {card.backImages && <button type="button" className="btn sm" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
+          </Turn>
+          {held && <p className="held-line" role="status"><strong>{held.setName}</strong><span>{[`${held.set.toUpperCase()} ${held.number}`, held.released.slice(0, 4), ...pricesOf(held)].join(', ')}</span></p>}
+          {other && <button type="button" className="btn sm" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
           <Crown pic={light && <img src={light} alt="" />} name={card.name} />
         </div>
         {actions}
         {(card.faces?.length ? card.faces : card.typeLine ? [card] : []).map((f: CardFace, i) => <Face key={i} f={f} />)}
         {pid != null && <CardNote key={card.id} pid={pid} card={card} onChanged={onNote} />}
-        {card.scryfallUri && <a className="btn ghost" href={card.scryfallUri} target="_blank" rel="noreferrer">Open on Scryfall</a>}
+        {prints && <Prints card={card} inHand={held?.scryfallId ?? /\/([0-9a-f-]{36})\./.exec(image ?? card.images.normal ?? '')?.[1] ?? null} onShow={take} />}
+        {card.scryfallUri && <a className="btn ghost" href={held ? `https://scryfall.com/card/${held.set}/${encodeURIComponent(held.number)}` : card.scryfallUri} target="_blank" rel="noreferrer">Open on Scryfall</a>}
       </div>
     </Modal>
   );

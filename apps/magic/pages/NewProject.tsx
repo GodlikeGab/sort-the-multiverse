@@ -18,7 +18,10 @@ const SORTS: { v: SortKey; label: string }[] = [
 ];
 const COMMANDER_FORMATS = ['commander', 'brawl', 'standardbrawl', 'duel', 'oathbreaker', 'paupercommander', 'predh'];
 
-function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c: Card | null) => void }) {
+/** How many cards a search finds, by the search: a count asked for once in a session is known. */
+const counts = new Map<string, number>();
+
+function CommanderPicker({ value, lit, onChange }: { value: Card | null; /** How much of all the format's cards the search holds, in a hundred. */ lit: number | null; onChange: (c: Card | null) => void }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Card[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +41,7 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
   if (value) {
     return (
       <section className="lead">
-        <OnTable colors={value.colorIdentity}><span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span></OnTable>
+        <OnTable colors={value.colorIdentity} lit={lit}><span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span></OnTable>
         <h1>{value.name}</h1>
         <p className="muted identity">Every card in its colors <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></p>
         <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Another commander</button>
@@ -47,7 +50,7 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
   }
   return (
     <section className={`lead first ${results ? 'found' : ''}`}>
-      {!results && <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>}
+      {!results && <OnTable lit={lit}><span className="lead-card"><Stack art={null} /></span></OnTable>}
       <h1>Who leads the deck?</h1>
       <div className="suggest">
         <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"
@@ -100,11 +103,22 @@ export default function NewProject() {
     setChecking(true);
     setPreviewError(null);
     api.preview(dQuery)
-      .then((p) => !cancelled && setPreview(p))
+      .then((p) => { counts.set(dQuery, p.total); if (!cancelled) setPreview(p); })
       .catch((e) => { if (!cancelled) { setPreview(null); setPreviewError(e.message); } })
       .finally(() => !cancelled && setChecking(false));
     return () => { cancelled = true; };
   }, [dQuery]);
+
+  // Every card of the format, before a commander and filters take their share of it.
+  const every = useMemo(() => buildQuery(emptyBuilder(), { format: format || null, legalOnly, commander: null }), [format, legalOnly]);
+  const [all, setAll] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const known = counts.get(every);
+    if (known || !preview || every === dQuery) { setAll(known ?? null); return; }
+    api.preview(every).then((p) => { counts.set(every, p.total); if (!cancelled) setAll(p.total); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [every, dQuery, preview]);
 
   const pickFormat = (f: string) => {
     setFormat(f);
@@ -136,7 +150,7 @@ export default function NewProject() {
   return (
     <main className="page has-footer new-page">
       <Light src={commander?.images.large ?? commander?.images.normal} />
-      {!format || COMMANDER_FORMATS.includes(format) ? <CommanderPicker value={commander} onChange={setCommander} /> : <h1>New project</h1>}
+      {!format || COMMANDER_FORMATS.includes(format) ? <CommanderPicker value={commander} lit={preview && all ? Math.max(1, Math.min(100, (total / all) * 100)) : null} onChange={setCommander} /> : <h1>New project</h1>}
 
       <section className="round-now" aria-live="polite">
         {previewError ? <p className="error mid-line">{previewError}</p> : <>

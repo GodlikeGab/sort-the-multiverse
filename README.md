@@ -11,7 +11,7 @@ It is a web app put on the home screen: no account, no server, and everything yo
 
 ## Nothing to sway you
 
-The app never shows what a card costs or how popular it is while you decide, and it cannot sort by either. Every card is judged on what it does. Prices appear in one place: at the very end, once you have chosen a printing for every card of the finished deck.
+The card you decide on shows neither what it costs nor how popular it is, and the app cannot sort by either. Every card is judged on what it does. Prices are there when you ask for them: behind the *i* of a card, where every printing stands with its market price, and at the very end, once you have chosen a printing for every card of the finished deck.
 
 ## Sorting
 
@@ -24,16 +24,17 @@ The app never shows what a card costs or how popular it is while you decide, and
 | Maybe | up | `↑` or `↓` |
 | Undo, without limit | the wide Undo bar | `Z` |
 | Flip a double-faced card | tap the card | `F` |
-| Read the card | hold, or the *i* button | `I` |
+| Read the card, its printings and prices | hold, or the *i* button | `I` |
 
 - **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
-- **Daily goal:** 100 new decisions on your first project, a mark of the table for each, and the week as rings.
-- **Kept, Maybe, Cut:** each list by card type, and any card of the project by a part of its name, even one cut a round ago. A tap changes your mind.
-- **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool.
+- **Daily goal:** 100 new decisions on your first project, a mark of the table for each, and a green seal for the day.
+- **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool. A project's page shows all its rounds in one stone, a ring of a hundred marks for each, and under it what the round kept, left as a maybe and cut. A tap changes your mind.
+- **Find** any card of the project by a part of its name, even one cut a round ago.
 - **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
 
 ## Finishing
 
+- **The hundredth card:** once what you keep fits, the deck is counted to 100: your commander, the cards you keep and the basic lands, shared out by the mana your cards cost and changed as you like.
 - **Choose the printings:** every paper printing of each kept card. Once every card has one, *Deck and price* shows what the deck costs today.
 - **Export to ManaBox** gives a `.txt` file or copied text, one card per line:
 
@@ -44,9 +45,12 @@ The app never shows what a card costs or how popular it is while you decide, and
 // CREATURES
 1 Elvish Mystic
 1 Llanowar Elves (FDC) 213
+
+// LANDS
+17 Forest
 ```
 
-Basic lands are not tracked; add them in ManaBox. Foil is not marked, since ManaBox documents no mark for it.
+Foil is not marked, since ManaBox documents no mark for it.
 
 ## News
 

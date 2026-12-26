@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, projectCardImage, projectThumb, underName, type Project } from '../api';
+import { api, marksOf, projectCardImage, projectThumb, underName, type Project } from '../api';
 import { needsLook, useBackupStatus } from '../../../shared/autosave';
 import { when } from '../../../shared/BackupPage';
 import { Empty } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
-import { Light, Stack, useBehind } from '../components/Deck';
-import { OnTable } from '../components/TableTop';
-import { NoProjects, SwipeButtons, Tally } from '../components/Shared';
+import { say } from '../../../shared/say';
+import { Light, useBehind } from '../components/Deck';
+import { Shelf } from '../components/Shelf';
+import { Disc, RowStone, Ways } from '../components/Disc';
+import { NoProjects, Tally } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 
 /** One line that says whether progress is safely backed up, and shouts when it is not. */
@@ -45,7 +47,7 @@ function Order({ projects, onChange, onClose }: { projects: Project[]; onChange:
     const next = [...projects];
     [next[i], next[j]] = [next[j], next[i]];
     onChange(next);
-    void api.setPriorities(next.map((p) => p.id));
+    api.setPriorities(next.map((p) => p.id)).catch((e: Error) => say(e.message));
   };
   return (
     <Modal narrow onClose={onClose}>
@@ -55,7 +57,7 @@ function Order({ projects, onChange, onClose }: { projects: Project[]; onChange:
         <div className="rows">
           {projects.map((p, i) => (
             <div key={p.id} className="deck-row">
-              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" /> : <span className="thumb-empty" />}
+              <RowStone p={p} />
               <span><strong>{p.name}</strong><span className="small muted">{i ? `Number ${i + 1}` : 'First'}</span></span>
               <span className="updown">
                 <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${p.name} up`}><i className="chev up" /></button>
@@ -69,63 +71,19 @@ function Order({ projects, onChange, onClose }: { projects: Project[]; onChange:
   );
 }
 
-/**
- * The projects as a row of decks to flick through: the one in the middle stands up, its neighbours
- * turn away, and its card lights the page. `--d` is each deck's distance from the middle, in decks.
- */
-function Shelf({ projects, at, setAt }: { projects: Project[]; at: number; setAt: (i: number) => void }) {
-  const nav = useNavigate();
-  const row = useRef<HTMLDivElement>(null);
-  const now = useRef(at);
-  const lay = useCallback(() => {
-    const el = row.current;
-    if (!el) return;
-    const mid = el.scrollLeft + el.clientWidth / 2;
-    let best = 0, near = Infinity;
-    [...el.children].forEach((c, i) => {
-      const k = c as HTMLElement;
-      const d = (k.offsetLeft + k.offsetWidth / 2 - mid) / k.offsetWidth;
-      k.style.setProperty('--d', Math.max(-1.6, Math.min(1.6, d)).toFixed(3));
-      k.style.setProperty('--a', Math.min(1.6, Math.abs(d)).toFixed(3));
-      if (Math.abs(d) < near) { near = Math.abs(d); best = i; }
-    });
-    if (best !== now.current) { now.current = best; setAt(best); }
-  }, [setAt]);
-  useLayoutEffect(lay, [lay, projects.length]);
-  useEffect(() => {
-    const el = row.current;
-    if (!el) return;
-    let raf = 0;
-    const move = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(lay); };
-    el.addEventListener('scroll', move, { passive: true });
-    window.addEventListener('resize', move);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', move); window.removeEventListener('resize', move); };
-  }, [lay]);
-  const go = (i: number) => {
-    const el = row.current, k = el?.children[i] as HTMLElement | undefined;
-    if (el && k) el.scrollTo({ left: k.offsetLeft + k.offsetWidth / 2 - el.clientWidth / 2, behavior: 'smooth' });
-  };
-  const lead = projects[at];
-  const behind = useBehind(lead?.status === 'ready' ? lead.id : null);
-  return (
-    <>
-      <OnTable colors={lead?.commander?.colorIdentity} lit={lead?.state ? (lead.state.reviewed / Math.max(1, lead.state.total)) * 100 : null}><div className={`shelf-row ${projects.length === 1 ? 'one' : ''}`} ref={row}>
-        {projects.map((p, i) => (
-          <button key={p.id} type="button" className={`shelf-item ${i === at ? 'on' : ''}`} aria-label={i === at ? `Open ${p.name}` : `Show ${p.name}`} onClick={() => (i === at ? nav(`/magic/projects/${p.id}`) : go(i))}>
-            <Stack art={projectCardImage(p)} behind={i === at ? behind : []} n={p.state?.keep} />
-          </button>
-        ))}
-      </div></OnTable>
-      {projects.length > 1 && <div className="flick-dots">{projects.map((p, i) => <button key={p.id} type="button" className={i === at ? 'on' : ''} aria-label={`Show ${p.name}`} onClick={() => go(i)}><i /></button>)}</div>}
-    </>
-  );
-}
+/** The project the table stood at last: coming back to Projects finds it there again. */
+let stood: number | null = null;
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
-  const [at, setAt] = useState(0);
+  const [id, setId] = useState(stood);
+  const words = useRef<HTMLElement>(null);
+  const nav = useNavigate();
+  const at = Math.max(0, projects?.findIndex((x) => x.id === id) ?? 0);
+  const lead = projects?.[at];
+  const behind = useBehind(lead?.status === 'ready' ? lead.id : null);
 
   useEffect(() => {
     let timer = 0;
@@ -143,27 +101,29 @@ export default function Home() {
   if (!projects) return <main className="page"><div className="spinner" /></main>;
   if (!projects.length) return <NoProjects />;
 
-  const p = projects[Math.min(at, projects.length - 1)];
+  const p = projects[at];
   const s = p.state;
   return (
     <main className="page projects-page">
       <Light src={projectCardImage(p)} />
-      <Shelf projects={projects} at={at} setAt={setAt} />
-      <section className="lead" key={p.id}>
-        <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></h1>
-        <p className="muted">{underName(p)}</p>
-        {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
-        {p.status === 'error' && <p className="small error">{p.load.error}</p>}
-        {s && <>
-          <SwipeButtons projectId={p.id} s={s} />
-          <p className="small muted standing">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
-          <Tally projectId={p.id} s={s} />
-        </>}
+      <Shelf at={at} setAt={(i) => { stood = projects[i].id; setId(stood); }} behind={behind} words={words} onOpen={() => nav(`/magic/projects/${p.id}`)}
+        decks={projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) }))} />
+      <section className="lead" ref={words}>
+        <Fragment key={p.id}>
+          <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></h1>
+          <p className="muted">{underName(p)}</p>
+          {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
+          {p.status === 'error' && <p className="small error">{p.load.error}</p>}
+          {s && <>
+            <Ways p={p} third={<Disc to={`/magic/projects/${p.id}`} ico="list" name="Rounds" say={`The rounds of ${p.name}`} />} />
+            <p className="small muted standing">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
+            <Tally projectId={p.id} s={s} />
+          </>}
+        </Fragment>
       </section>
-      <div className="quick-tiles acts">
-        <Link className="quick-tile" to="/magic/new"><i className="ink" data-ico="plus" aria-hidden />New project</Link>
-        <Link className="quick-tile" to={`/magic/projects/${p.id}`}><i className="ink" data-ico="cards" aria-hidden />Open</Link>
-        {projects.length > 1 && <button type="button" className="quick-tile" onClick={() => setOrdering(true)}><i className="ink" data-ico="swap" aria-hidden />Order</button>}
+      <div className="lead-acts two shelf-acts">
+        <Link className="btn" to="/magic/new"><i className="ink" data-ico="plus" aria-hidden />New project</Link>
+        {projects.length > 1 && <button type="button" className="btn" onClick={() => setOrdering(true)}><i className="ink" data-ico="swap" aria-hidden />Order</button>}
       </div>
       <BackupLine projects={projects} />
       {ordering && <Order projects={projects} onChange={(ps) => { setProjects(ps); }} onClose={() => setOrdering(false)} />}

@@ -63,14 +63,20 @@ const dropCache = (pid: number) => {
 
 /**
  * Changes wait for each other, so two made at the same moment (a swipe and the page behind it, two
- * quick picks, a check that has just found new cards) cannot undo one another.
+ * quick picks, a check that has just found new cards) cannot undo one another. And what is read waits
+ * for the changes asked for before it (`caughtUp`): a land changed, then the list copied. A job in the
+ * line must therefore not call the `api` itself: it would wait for itself.
  */
 let line: Promise<unknown> = Promise.resolve();
+let under = 0; // changes asked for and not saved yet
 function inLine<T>(job: () => Promise<T>): Promise<T> {
+  under++;
   const done = line.then(job);
-  line = done.catch(() => {});
+  line = done.catch(() => {}).then(() => { under--; });
   return done;
 }
+/** Until those are saved, but never for long: should the phone's storage hang, its pages still open. */
+const caughtUp = () => Promise.race([line, new Promise((ok) => setTimeout(ok, 1500))]);
 
 async function getRec(id: number | string): Promise<ProjectRec> {
   // An address with something else than a number in it is a project that isn't there, not a fault.
@@ -271,6 +277,19 @@ async function downloadProject(id: number) {
     void lock?.release?.().catch(() => {});
   }
 }
+/** A project with its numbers worked out afresh. */
+async function projectNow(id: number | string): Promise<Project> {
+  const p = await getRec(id);
+  const state = await freshState(p);
+  if (state && JSON.stringify(state) !== JSON.stringify(p.state)) {
+    // Read and saved in one step: a decision being saved at this moment keeps its count.
+    const tx = (await getDb()).transaction('projects', 'readwrite');
+    const cur = (await tx.store.get(p.id)) as ProjectRec | undefined;
+    if (cur) void tx.store.put({ ...cur, state });
+    await tx.done;
+  }
+  return toProject(p, state);
+}
 /**
  * Removes tokens and other non-cards that a new-card check added to a project
  * (only cards carrying `newAt` are considered), together with their undo-log
@@ -305,7 +324,7 @@ export async function purgeNonCards(pid: number): Promise<number> {
   await tx.done;
 
   dropCache(pid);
-  await api.project(pid); // its numbers, worked out again without them
+  await projectNow(pid); // its numbers, worked out again without them
   notifyChange();
   window.dispatchEvent(new Event('stm:projects'));
   return junk.length;
@@ -316,14 +335,66 @@ export async function purgeNonCardsEverywhere() {
   for (const key of (await (await getDb()).getAllKeys('projects')) as number[]) await purgeNonCards(key);
 }
 
+/** By card type, then by name. */
+const byType = (a: Rc, b: Rc) => categoryRank(a.cat) - categoryRank(b.cat) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+
 /** The finished deck: commander first, then kept cards by card type and name. */
 async function deckOf(p: ProjectRec) {
   const { items } = await loadRound(p.id, p.currentRound);
   const s = computeState(p, items);
   const kept = items
     .filter((i) => (s.deckFromPool ? true : i.d === 'keep'))
-    .sort((a, b) => categoryRank(a.cat) - categoryRank(b.cat) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    .sort(byType);
   return { s, kept, ids: [...(p.commanderId ? [p.commanderId] : []), ...kept.map((i) => i.cardId)] };
+}
+
+/** The basic land of each color, and the one of none. */
+export const BASICS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest', C: 'Wastes' };
+const LAND_NAMES = new Set(Object.values(BASICS));
+/** The places a deck still has, shared among its basic lands by how often its cards ask for each color. */
+export function shareLands(colors: string[], costs: (string | null)[], places: number): Record<string, number> {
+  const asked = new Map(colors.map((c) => [c, 0]));
+  for (const cost of costs) {
+    for (const [, sign] of (cost ?? '').matchAll(/\{([^}]+)\}/g)) {
+      const mine = sign.split('/').filter((c) => asked.has(c));
+      for (const c of mine) asked.set(c, asked.get(c)! + 1 / mine.length);
+    }
+  }
+  const sum = [...asked.values()].reduce((a, b) => a + b, 0);
+  const exact = colors.map((c) => ({ c, x: (places * (sum ? asked.get(c)! : 1)) / (sum || colors.length) }));
+  const out = new Map(exact.map(({ c, x }) => [c, Math.floor(x)]));
+  // What rounding down left over goes where it took the most away.
+  const over = places - [...out.values()].reduce((a, b) => a + b, 0);
+  for (const { c } of exact.sort((a, b) => (b.x % 1) - (a.x % 1)).slice(0, over)) out.set(c, out.get(c)! + 1);
+  return Object.fromEntries(colors.map((c) => [BASICS[c], out.get(c)!]));
+}
+/**
+ * The basic lands of a finished deck: the ones you set, else as many as it has places left. A deck
+ * that is not finished has none yet. No colors at all: its cards are not back on this phone yet
+ * (a restored backup), so nobody can say.
+ */
+async function landsOf(p: ProjectRec, s: ProjectState, kept: Rc[]): Promise<{ colors: string[]; lands: Record<string, number>; own: boolean; places: number }> {
+  const known = (await getCards([...(p.commanderId ? [p.commanderId] : []), ...kept.map((i) => i.cardId)])).filter((c) => !c.waiting);
+  const lead = known.find((c) => c.id === p.commanderId);
+  const yours = s.complete ? Object.entries(p.basics ?? {}).filter(([name]) => LAND_NAMES.has(name)) : [];
+  const used = new Set([...(lead ? [lead] : known).flatMap((c) => c.colorIdentity ?? []), ...Object.keys(BASICS).filter((c) => yours.some(([name]) => name === BASICS[c]))]);
+  const colors = Object.keys(BASICS).filter((c) => used.has(c));
+  if (!colors.length && known.length) colors.push('C');
+  const places = Math.max(0, DECK_SIZE - (p.commanderId ? 1 : 0) - kept.length);
+  const lands = yours.length ? Object.fromEntries(yours) : s.complete && colors.length ? shareLands(colors, known.map((c) => c.manaCost), places) : {};
+  return { colors, lands, own: yours.length > 0, places };
+}
+
+/** The lists of a round, each with the card decided last in front; what no note was kept of (an old backup) follows by type and name, what is left lies in its own order. */
+async function pilesOf(p: ProjectRec, round: number): Promise<Record<Decision | 'undecided', Rc[]>> {
+  const { items } = await loadRound(p.id, round);
+  const log = (await (await getDb()).getAllFromIndex('log', 'pr', IDBKeyRange.only([p.id, round]))) as LogRec[];
+  const turn = new Map(log.map((l, i) => [l.cardId, i + 1]));
+  const out: Record<Decision | 'undecided', Rc[]> = { keep: [], maybe: [], cut: [], undecided: [] };
+  for (const i of items) out[i.d ?? 'undecided'].push(i);
+  for (const d of ['keep', 'maybe', 'cut'] as Decision[]) out[d].sort((a, b) => (turn.get(b.cardId) ?? 0) - (turn.get(a.cardId) ?? 0) || byType(a, b));
+  out.undecided.sort((a, b) => a.pos - b.pos);
+  return out;
 }
 
 /** The last part of a check: the cards it found that are new to the pool join the current round, undecided. */
@@ -389,7 +460,9 @@ async function addFound(id: number | string, found: Card[], bansKey: string | nu
   return { p, fresh: fresh.length, names };
 }
 
-const printingCache = new Map<string, Promise<Printing[]>>();
+/** A card's printings, asked for once and then again after half a day: Scryfall's prices change daily. */
+const printingCache = new Map<string, { at: number; list: Promise<Printing[]> }>();
+const PRINTINGS_FOR = 12 * 3600_000;
 
 /** The owner's priority order first; projects never ordered follow, most recently used first. */
 function byPriority(a: ProjectRec, b: ProjectRec) {
@@ -428,18 +501,7 @@ export const api = {
     return Promise.all(recs.map(async (p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state ?? await freshState(p) : null, top)));
   },
 
-  async project(id: number | string): Promise<Project> {
-    const p = await getRec(id);
-    const state = await freshState(p);
-    if (state && JSON.stringify(state) !== JSON.stringify(p.state)) {
-      // Read and saved in one step: a decision being saved at this moment keeps its count.
-      const tx = (await getDb()).transaction('projects', 'readwrite');
-      const cur = (await tx.store.get(p.id)) as ProjectRec | undefined;
-      if (cur) void tx.store.put({ ...cur, state });
-      await tx.done;
-    }
-    return toProject(p, state);
-  },
+  project: projectNow,
 
   async createProject(n: NewProject): Promise<Project> {
     if (!n.name.trim()) fail('Give the project a name');
@@ -693,12 +755,20 @@ export const api = {
     for (const i of all) n.set(i.cat ?? 'Other', (n.get(i.cat ?? 'Other') ?? 0) + 1);
     const wanted = all
       .filter((i) => !cat || (i.cat ?? 'Other') === cat)
-      .sort((a, b) => categoryRank(a.cat) - categoryRank(b.cat) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+      .sort(byType);
     return {
       total: wanted.length,
       types: CATEGORIES.filter((c) => n.has(c)).map((c): [string, number] => [c, n.get(c)!]),
       cards: await getCards(wanted.slice(from, from + count).map((i) => i.cardId)),
     };
+  },
+
+  /** `count` cards of each list of a round from `from` on, the last decision in front, and how many each holds. */
+  async piles(id: number | string, round: number, from = 0, count = 24, only?: Decision | 'undecided') {
+    const all = await pilesOf(await getReady(id), round);
+    const names = only ? [only] : (['keep', 'maybe', 'cut', 'undecided'] as const);
+    const cards = new Map((await getCards(names.flatMap((l) => all[l].slice(from, from + count).map((i) => i.cardId)))).map((c) => [c.id, c]));
+    return Object.fromEntries(names.map((l) => [l, { total: all[l].length, cards: all[l].slice(from, from + count).flatMap((i) => cards.get(i.cardId) ?? []) }])) as Record<Decision | 'undecided', { total: number; cards: Card[] }>;
   },
 
   /** Your notes on this project's cards, by card. */
@@ -764,6 +834,7 @@ export const api = {
       { number: next, status: 'active', startedAt: t, closedAt: null },
     ];
     p.currentRound = next;
+    p.basics = {}; // another round, another number of places for lands
     p.lastActivityAt = t;
     p.state = computeState(p, pool);
     const tx = (await getDb()).transaction(['projects', 'rc'], 'readwrite');
@@ -775,14 +846,13 @@ export const api = {
 
   /**
    * ManaBox-style decklist: "1 Card Name" per line under "// SECTION" headers
-   * (commander first, then each card type). Basic lands are not part of it.
+   * (commander first, then each card type). A finished deck has its basic lands with its lands.
    * Cards with a chosen printing name it as "(SET) number", which ManaBox imports.
    */
   async exportDeck(id: number | string) {
     const p = await getReady(id);
-    const { items } = await loadRound(p.id, p.currentRound);
-    const s = computeState(p, items);
-    const kept = items.filter((i) => (s.deckFromPool ? true : i.d === 'keep'));
+    const { s, kept } = await deckOf(p);
+    const basics = Object.entries((await landsOf(p, s, kept)).lands).filter(([, n]) => n > 0);
     const sections: string[] = [];
     // Card names are used exactly as stored; a picked printing only adds its set and number.
     const line = (cardId: string, name: string) => {
@@ -798,11 +868,12 @@ export const api = {
         .filter((i) => (i.cat ?? 'Other') === cat)
         .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }))
         .map((i) => line(i.cardId, i.name));
+      if (cat === 'Lands') lines.push(...basics.map(([name, n]) => `${n} ${name}`));
       if (lines.length) sections.push([`// ${cat.toUpperCase()}`, ...lines].join('\n'));
     }
     return {
       text: sections.join('\n\n'),
-      count: kept.length + (p.commanderId ? 1 : 0),
+      count: kept.length + (p.commanderId ? 1 : 0) + basics.reduce((n, [, x]) => n + x, 0),
       fileName: `${p.name.replace(/[\\/:*?"<>|\s]+/g, ' ').trim() || 'deck'}.txt`,
     };
   },
@@ -826,6 +897,28 @@ export const api = {
     return ids.flatMap((x) => (cards.has(x) ? [{ card: cards.get(x)!, d: mem.byId.get(x)!.d! }] : []));
   },
 
+  /** The deck as it stands: what is kept by type, its basic lands (`own` when you set them), how many cards that makes, and how many printings are chosen. */
+  async deck(id: number | string) {
+    const p = await getReady(id);
+    const { s, kept, ids } = await deckOf(p);
+    const n = new Map<string, number>();
+    for (const i of kept) n.set(i.cat ?? 'Other', (n.get(i.cat ?? 'Other') ?? 0) + 1);
+    const { colors, lands, own, places } = await landsOf(p, s, kept);
+    return {
+      complete: s.complete, commander: p.commanderId ? 1 : 0, kept: kept.length, colors, lands, own, places, size: DECK_SIZE,
+      total: ids.length + Object.values(lands).reduce((a, b) => a + b, 0),
+      types: CATEGORIES.filter((c) => n.has(c)).map((c): [string, number] => [c, n.get(c)!]),
+      picked: ids.filter((x) => p.printings?.[x]).length, of: ids.length,
+    };
+  },
+
+  /** Sets the number of each basic land by its name; null leaves it to the app again. */
+  async setBasics(id: number | string, lands: Record<string, number> | null) {
+    const p = await getRec(id);
+    p.basics = Object.fromEntries(Object.entries(lands ?? {}).filter(([k]) => LAND_NAMES.has(k)).map(([k, n]) => [k, Math.max(0, Math.min(DECK_SIZE, Math.floor(n) || 0))]));
+    await (await getDb()).put('projects', p);
+  },
+
   /** The finished deck's cards (commander first) and the printings picked so far. */
   async deckCards(id: number | string) {
     const p = await getReady(id);
@@ -839,15 +932,14 @@ export const api = {
   /** Cards this phone holds, by id. */
   cardsById: getCards,
 
-  /** Every paper printing of a card, fetched once per app session. */
+  /** Every paper printing of a card with its market prices, the newest first. */
   printingsOf(oracleId: string): Promise<Printing[]> {
-    let hit = printingCache.get(oracleId);
-    if (!hit) {
-      hit = fetchPrintings(oracleId);
-      printingCache.set(oracleId, hit);
-      hit.catch(() => printingCache.delete(oracleId));
-    }
-    return hit;
+    const had = printingCache.get(oracleId);
+    if (had && Date.now() - had.at < PRINTINGS_FOR) return had.list;
+    const list = fetchPrintings(oracleId);
+    printingCache.set(oracleId, { at: Date.now(), list });
+    list.catch(() => printingCache.delete(oracleId));
+    return list;
   },
 
   /** Saves the priority order: the projects' ids, first to last. */
@@ -907,12 +999,12 @@ export const api = {
 };
 
 // Every method that changes saved data takes its turn and reports it, so the automatic backup can
-// follow. The rounds held in memory are read again after one that could not be saved, and after a
+// follow; every other one reads what is there once those before it are saved. The rounds held in memory are read again after one that could not be saved, and after a
 // phone let go of the database while the app slept.
-const CHANGES = new Set(['rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'reorder', 'nextRound']);
+const CHANGES = new Set(['rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'setBasics']);
 const forget = () => roundCache.clear();
 for (const [k, fn] of Object.entries(api) as [string, (...a: any[]) => Promise<unknown>][]) {
-  (api as any)[k] = !CHANGES.has(k) ? (...a: any[]) => steady(() => fn(...a), forget) : async (...a: any[]) => {
+  (api as any)[k] = !CHANGES.has(k) ? async (...a: any[]) => { if (under) await caughtUp(); return steady(() => fn(...a), forget); } : async (...a: any[]) => {
     const r = await inLine(() => steady(() => fn(...a), forget).catch((e) => { forget(); throw e; }));
     notifyChange();
     return r;

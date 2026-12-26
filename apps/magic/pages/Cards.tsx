@@ -1,13 +1,16 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Gone, None, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { useDebounced } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
-import { api, type Card, type Decision, type Project, type RoundInfo } from '../api';
+import { api, projectCardImage, type Decision, type Project, type RoundInfo } from '../api';
 import { categoryOf } from '../cards';
 import { CardModal, CardTile } from '../components/CardModal';
-import { ExportButtons, moveCard, MoveButtons, NoProjects } from '../components/Shared';
+import { Light } from '../components/Deck';
+import type { Placed } from '../components/Rounds';
+import { moveCard, MoveButtons } from '../components/Shared';
+import { passKeyboard } from '../keyboard';
 
 type List = Decision | 'undecided';
 /** The four places a card of a round can be. */
@@ -15,9 +18,6 @@ const LISTS: [List, string][] = [['keep', 'Kept'], ['maybe', 'Maybe'], ['cut', '
 const NAME = Object.fromEntries(LISTS) as Record<List, string>;
 /** Cards fetched at a time; the next ones come as you scroll. */
 const STEP = 120;
-
-/** A card with where it stands, as the sheet needs it. */
-interface Placed { card: Card; d: Decision | null; here: boolean }
 
 /** The end of what is on the page: when it comes near, the next cards are asked for. */
 function End({ onNear }: { onNear: () => void }) {
@@ -109,8 +109,13 @@ function Found({ pid, q, version, onOpen }: { pid: number | string; q: string; v
   );
 }
 
-/** The cards of a project by what you decided: four lists of a round, and any card by its name. */
-function Cards({ pid, number, tab }: { pid: number | string; number: number; /** On the Kept tab there is nothing to go back to. */ tab?: boolean }) {
+/** All the cards of a round by what you decided, one list at a time, and any card of the project by its name. */
+export default function RoundCards() {
+  const { id, n } = useParams();
+  return <Cards key={`${id}-${n}`} pid={id!} number={Number(n)} />;
+}
+
+function Cards({ pid, number }: { pid: string; number: number }) {
   const [params, setParams] = useSearchParams();
   const asked = params.get('list') as List | null;
   const list: List = asked && asked in NAME ? asked : 'keep';
@@ -121,6 +126,9 @@ function Cards({ pid, number, tab }: { pid: number | string; number: number; /**
   const [open, setOpen] = useState<Placed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const q = useDebounced(text.trim(), 250);
+  // Come here to find a card: the field is ready to be typed in.
+  const finds = useRef(params.has('find'));
+  const field = useCallback((el: HTMLInputElement | null) => { if (el && finds.current) { finds.current = false; passKeyboard(el); } }, []);
 
   useEffect(() => {
     let alive = true;
@@ -143,13 +151,14 @@ function Cards({ pid, number, tab }: { pid: number | string; number: number; /**
 
   return (
     <main className="page cards-page">
-      {!tab && <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>}
+      <Light src={projectCardImage(project)} />
+      <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
       <header className="round-head">
         <h1>{project.name}</h1>
         <p className="small muted">Round {round.number}, {round.pool.toLocaleString()} cards{active ? '' : ` down to ${round.keep.toLocaleString()}`}</p>
         <Crown name={project.name} note={`${NAME[list]} ${count(list).toLocaleString()}`} />
       </header>
-      <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={text} placeholder="Find a card" aria-label="Find a card of this project by name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setText(e.target.value)} /></label>
+      <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input ref={field} className="input" type="search" value={text} placeholder="Find a card" aria-label="Find a card of this project by name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setText(e.target.value)} /></label>
 
       {finding ? <Found pid={pid} q={q} version={version} onOpen={setOpen} /> : <>
         <div className="tabs lists">
@@ -157,30 +166,10 @@ function Cards({ pid, number, tab }: { pid: number | string; number: number; /**
             <button key={l} type="button" className={`tab ${l} ${list === l ? 'on' : ''}`} aria-pressed={list === l} onClick={() => setParams({ list: l }, { replace: true })}>{name}<span className="count">{count(l).toLocaleString()}</span></button>
           ))}
         </div>
-        {active && list === 'keep' && round.keep > 0 && <>
-          {project.state?.resolved && <div className="lead-acts"><Link className="btn primary" to={`/magic/projects/${pid}/printings`}>Choose the printings</Link></div>}
-          <ExportButtons projectId={pid} version={`${round.keep}-${version}`} quiet={project.state?.resolved} />
-        </>}
         <Wall key={`${number}-${list}`} pid={pid} number={number} list={list} version={version} onOpen={setOpen} />
       </>}
 
       {open && <CardModal card={open.card} pid={pid} onClose={() => setOpen(null)} actions={open.here && active ? <MoveButtons current={open.d} onMove={move} /> : undefined} />}
     </main>
   );
-}
-
-/** A round of a project, from its page or from the round's end. */
-export function RoundCards() {
-  const { id, n } = useParams();
-  return <Cards key={`${id}-${n}`} pid={id!} number={Number(n)} />;
-}
-
-/** The Kept tab: the same page for the first project, open on what it keeps. */
-export function Kept() {
-  const [p, setP] = useState<Project | null | 'none'>(null);
-  useEffect(() => { api.projects().then((ps) => setP(ps[0] ?? 'none')).catch(() => setP('none')); }, []);
-  if (!p) return <main className="page"><div className="spinner" /></main>;
-  if (p === 'none') return <NoProjects />;
-  if (!p.state) return <Navigate to={`/magic/projects/${p.id}`} replace />;
-  return <Cards pid={p.id} number={p.state.round} tab />;
 }

@@ -1,13 +1,16 @@
 import { Gone, None } from '../../../shared/bits';
 import { burst } from '../../../shared/burst';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ask } from '../../../shared/say';
 import { play } from '../../../shared/sound';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, DECISION_META, projectCardImage, type Card, type Decision, type Project, type ProjectState } from '../api';
+import { api, DECISION_META, projectCardImage, type Card, type Decision, type Project, type ProjectState, type RoundInfo } from '../api';
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
-import { Light, Stack } from '../components/Deck';
-import { Marks, Medallion, OnTable } from '../components/TableTop';
+import { Light } from '../components/Deck';
+import { Disc } from '../components/Disc';
+import { ringOf } from '../components/Rounds';
+import { Marks, Medallion, RoundStone, Ruler } from '../components/TableTop';
 import { Threads } from '../components/Threads';
 import { NoProjects } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
@@ -88,6 +91,40 @@ function savedFilter(pid: string): string | null {
   try { return localStorage.getItem(filterKey(pid)); } catch { return null; }
 }
 
+/** A round is decided: its ring in the stone closes, and what comes next stands under it. */
+function RoundEnd({ p, st, busy, onNext, onUndo, children }: { p: Project; st: ProjectState; busy: boolean; onNext: () => void; onUndo: () => void; children: ReactNode }) {
+  const [rounds, setRounds] = useState<RoundInfo[] | null>(null);
+  useEffect(() => { let alive = true; api.rounds(p.id).then((r) => alive && setRounds(r)).catch(() => {}); return () => { alive = false; }; }, [p.id, st]);
+  const to = `/magic/projects/${p.id}`;
+  const next = async () => {
+    if (st.complete && !await ask(`Start round ${st.round + 1}?`, { yes: 'Start', body: `You go through the ${st.keep.toLocaleString()} kept cards once more. Round ${st.round} stays as it is.` })) return;
+    onNext();
+  };
+  const on = <Disc big={!st.complete} ico="play" name={`Round ${st.round + 1}`} say={`Start round ${st.round + 1}`} onClick={() => void next()} disabled={!st.keep || busy} lit={st.complete ? 0 : 1} />;
+  return (
+    <main className="page round-end">
+      <Light src={projectCardImage(p)} />
+      <Link to={to} className="back-link">‹ Project</Link>
+      {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
+      <h1>Round {st.round} is done</h1>
+      {children}
+      {st.keep ? <p className="muted">{st.complete ? 'What you keep fits in a deck' : `${st.cut.toLocaleString()} of ${st.total.toLocaleString()} cards cut`}</p> : <None ico="cards">Nothing was kept. Bring cards back from the cut ones, or undo.</None>}
+      <div className="discs">
+        <Disc ico="undo" name="Undo" onClick={onUndo} />
+        {st.complete ? <Disc big to={to} ico="check" name="The deck" lit={1} tone="done" /> : on}
+        {st.complete ? on : <Disc to={to} ico="list" name="Cards" say="The cards of the round" />}
+      </div>
+      {st.keep > 0 && (
+        <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
+          <strong>{st.total.toLocaleString()}</strong><span>cards</span>
+          <Threads total={st.total} kept={st.keep} to={st.keep / Math.max(1, st.total)} h={128} />
+          <strong className="figure">{st.keep.toLocaleString()}</strong><span>kept, {st.cut.toLocaleString()} cut</span>
+        </div>
+      )}
+    </main>
+  );
+}
+
 /** The route: switching between "in order" and "shuffle" mounts a fresh screen. */
 export function SwipeRoute() {
   const { id } = useParams();
@@ -96,7 +133,7 @@ export function SwipeRoute() {
   return <Swipe key={`${id}-${shuffle}`} pid={id!} shuffle={shuffle} />;
 }
 
-/** The Shuffle tab: straight into the daily shuffle of the first project in the priority order. */
+/** #/magic/shuffle, a tab once: straight into the daily shuffle of the first project in the priority order. */
 export function Shuffle() {
   const [id, setId] = useState<number | null | 'none'>(null);
   useEffect(() => { api.projects().then((ps) => setId(ps[0]?.id ?? 'none')).catch(() => setId('none')); }, []);
@@ -116,6 +153,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const [starting, setStarting] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [landed, setLanded] = useState<{ d: Decision; n: number } | null>(null); // the pile the last card went to
+  const [back, setBack] = useState<{ id: string; from: Decision; n: number } | null>(null); // the card an undo brings back
   const times = useRef<number[]>([]); // when each swipe of this session happened
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -129,8 +167,8 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const pending = useRef(0);
   const done = useRef(new Set<string>()); // decided locally; never re-queue these
   const run = useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
-    pending.current++;
-    const p = chain.current.then(fn);
+    // With nothing before it, it starts at once: the page one leaves for then counts it too.
+    const p = pending.current++ ? chain.current.then(fn) : fn();
     chain.current = p.catch(() => {});
     return p
       .then((r) => { setError(null); return r; }, (e: Error) => { setError(e.message); throw e; })
@@ -199,6 +237,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   }, [phase, pid, cat, queue.length, run, settle, shuffle, st, project]);
 
   const undo = useCallback(() => {
+    deck.current?.settle(); // a card thrown a moment ago is the one to undo
     run(async () => {
       const r = await api.undo(pid);
       const next = phaseOf(r.state, shuffle);
@@ -207,9 +246,12 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     }).then(({ r, next, cards }) => {
       done.current.clear();
       // Bring the undone card back on top even if the type filter would hide it.
-      const back = r.undone?.to === null && next === 'swipe' ? r.undone.card : null;
+      const first = r.undone?.to === null && next === 'swipe' ? r.undone.card : null;
+      const list = first ? [first, ...cards.filter((c) => c.id !== first.id)] : cards;
+      const came = r.undone?.card && list[0]?.id === r.undone.card.id ? r.undone : null;
       setSt(r.state);
-      setQueue(back ? [back, ...cards.filter((c) => c.id !== back.id)] : cards);
+      setQueue(list);
+      if (came?.card && came.from) setBack((b) => ({ id: came.card!.id, from: came.from!, n: (b?.n ?? 0) + 1 }));
       setLoaded({ phase: next, cat });
     }).catch(() => {});
   }, [pid, cat, run, shuffle]);
@@ -259,7 +301,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
 
   const allowed: Decision[] = phase === 'maybe' ? ['keep', 'cut'] : ['keep', 'cut', 'maybe'];
   const batch = shuffle && phase !== 'maybe' && phase !== 'summary' ? st.session : null;
-  const pct = batch ? (batch.done / batch.size) * 100 : st.total ? (st.reviewed / st.total) * 100 : 0;
+  const part = batch ? batch.done / batch.size : st.total ? st.reviewed / st.total : 0;
   const canUndo = st.reviewed > 0;
   const types = CATEGORIES.filter((c) => st.byType[c]);
   const ready = loaded?.phase === phase && loaded.cat === cat;
@@ -282,37 +324,12 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       <Link to={`/magic/projects/${pid}`} className="round" aria-label="Back to the project"><i className="back-arrow" aria-hidden /></Link>
       <h1><span>{title}</span><small>{under}</small></h1>
       {project.dailyGoal ? <GoalRing today={st.today} /> : <span className="goal-ring" />}
-      <div className="progress" aria-hidden><span style={{ width: `${kind ? (kind.reviewed / Math.max(1, kind.total)) * 100 : pct}%` }} /></div>
+      <Ruler p={kind ? kind.reviewed / Math.max(1, kind.total) : part} />
     </header>
   );
 
   if (phase === 'summary') {
-    const lists = `/magic/projects/${pid}/rounds/${st.round}?list=`;
-    const next = <button type="button" className={`btn ${st.complete ? '' : 'primary'}`} disabled={st.keep === 0 || starting} onClick={nextRound}>Start round {st.round + 1}</button>;
-    return (
-      <main className="page round-end">
-        <Light src={projectCardImage(project)} />
-        <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
-        <OnTable colors={project.commander?.colorIdentity} lit={100}><span className="lead-card"><Stack art={projectCardImage(project)} n={st.keep} /></span></OnTable>
-        <h1>Round {st.round} is done</h1>
-        {error && <p className="error small mid-line">{error}</p>}
-        {st.keep === 0 && <None ico="cards">Nothing was kept. Bring cards back from the cut list, or undo.</None>}
-        {/* What is kept fits in a deck: choosing its printings comes first, another round second. */}
-        {st.complete
-          ? <div className="lead-acts two"><Link className="btn primary" to={`/magic/projects/${pid}/printings`}>Choose printings</Link>{next}</div>
-          : <div className="lead-acts">{next}</div>}
-        <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
-          <strong>{st.total.toLocaleString()}</strong><span>cards</span>
-          <Threads total={st.total} kept={st.keep} to={st.keep / Math.max(1, st.total)} h={128} />
-          <strong className="figure">{st.keep.toLocaleString()}</strong><span>kept, {st.cut.toLocaleString()} cut</span>
-        </div>
-        <div className="quick-tiles acts">
-          {st.cut > 0 && <Link className="quick-tile" to={`${lists}cut`}><i className="ink" data-ico="list" aria-hidden />Cut cards</Link>}
-          <button type="button" className="quick-tile" onClick={undo} disabled={!canUndo}><i className="ink" data-ico="undo" aria-hidden />Undo</button>
-          {st.keep > 0 && <Link className="quick-tile" to={`${lists}keep`}><i className="ink" data-ico="cards" aria-hidden />Kept cards</Link>}
-        </div>
-      </main>
-    );
+    return <RoundEnd p={project} st={st} busy={starting} onNext={nextRound} onUndo={undo}>{error && <p className="error small mid-line">{error}</p>}</RoundEnd>;
   }
 
   if (phase === 'batchDone') {
@@ -349,7 +366,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       )}
       <div className="stage">
         {queue.length ? (
-          <SwipeDeck ref={deck} cards={queue} waiting={(phase === 'maybe' ? st.maybe : batch ? batch.size - batch.done : kind ? kind.total - kind.reviewed : st.remaining) - 1} allowed={allowed} onDecide={decide} onInfo={setInfo} />
+          <SwipeDeck ref={deck} cards={queue} waiting={(phase === 'maybe' ? st.maybe : batch ? batch.size - batch.done : kind ? kind.total - kind.reviewed : st.remaining) - 1} allowed={allowed} back={back} onDecide={decide} onInfo={setInfo} />
         ) : typeDone ? (
           <div className="batch-done">
             <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>

@@ -5,13 +5,14 @@ import { api, type Card, type PrintingPick } from '../api';
 import { categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light } from '../components/Deck';
+import { usd } from '../components/Prints';
 import { ExportButtons, one } from '../components/Shared';
+import { Ruler } from '../components/TableTop';
 import { labelLine, type Printing } from '../scryfall';
 
 type Deck = Awaited<ReturnType<typeof api.deckCards>>;
 type Prices = Awaited<ReturnType<typeof api.deckPrices>>;
 
-const usd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const canFoil = (f: string[]) => f.includes('nonfoil') && (f.includes('foil') || f.includes('etched'));
 
 /** A printing becomes a pick; foil-only printings are always bought foil. */
@@ -124,7 +125,7 @@ export default function PrintingsPage() {
       <h1>Printings</h1>
       <div className="chosen">
         <p className={`goal ${allPicked ? 'met' : ''}`}><span><b>{done}</b>of {deck.cards.length} chosen</span><span>{allPicked ? 'All set' : <><b>{deck.cards.length - done}</b>to go</>}</span></p>
-        <div className="progress" aria-hidden><span style={{ width: `${deck.cards.length ? (done / deck.cards.length) * 100 : 0}%` }} /></div>
+        <Ruler p={deck.cards.length ? done / deck.cards.length : 0} />
       </div>
       <div className="seg views" role="group" aria-label="Show">
         <button type="button" className={tab === 'pick' ? 'on' : ''} aria-pressed={tab === 'pick'} onClick={() => setTab('pick')}>Card by card</button>
@@ -133,12 +134,12 @@ export default function PrintingsPage() {
 
       {tab === 'pick' && card && <>
         <div className="pick-nav">
-          <button type="button" className="step" onClick={() => step(-1)} disabled={index === 0} aria-label="Previous card"><i className="go back" aria-hidden /></button>
+          <button type="button" className="pebble back" onClick={() => step(-1)} disabled={index === 0} aria-label="Previous card"><i className="go back" aria-hidden /></button>
           <div>
             <h2>{card.name}</h2>
             <span className="muted small">{card.id === deck.commanderId ? 'Commander' : one(categoryOf(card.typeLine))}, {index + 1} of {deck.cards.length}</span>
           </div>
-          <button type="button" className="step" onClick={() => step(1)} disabled={index >= deck.cards.length - 1} aria-label="Next card"><i className="go" aria-hidden /></button>
+          <button type="button" className="pebble" onClick={() => step(1)} disabled={index >= deck.cards.length - 1} aria-label="Next card"><i className="go" aria-hidden /></button>
         </div>
         {finish(card)}
         {list === 'error' && <Trouble onRetry={() => load(card)}>The printings aren’t loading right now.</Trouble>}
@@ -187,7 +188,7 @@ export default function PrintingsPage() {
         </div>
       </>}
       {viewing && seen && (
-        <CardModal card={viewing} pid={pid} image={seen.image?.replace('/normal/', '/large/')} foil={seen.foil} onClose={() => setViewing(null)} actions={<>
+        <CardModal card={viewing} pid={pid} prints={false} image={seen.image?.replace('/normal/', '/large/')} foil={seen.foil} onClose={() => setViewing(null)} actions={<>
           <p className="mid-line small muted">{[seen.setName, seen.number, ...(seen.foil ? ['foil'] : []), ...(allPicked && prices?.lines[viewing.id] != null ? [usd(prices.lines[viewing.id]!)] : [])].join(', ')}</p>
           {finish(viewing)}
           <button type="button" className="btn primary wide-btn" onClick={() => { setIndex(deck.cards.indexOf(viewing)); setTab('pick'); setViewing(null); }}>Another printing</button>

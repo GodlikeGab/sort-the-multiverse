@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
 import { when } from '../../../shared/BackupPage';
 import { Crown } from '../../../shared/Crown';
 import { ask, askText, say } from '../../../shared/say';
-import { Turnable } from '../../../shared/Solid';
-import { api, projectCardImage, projectThumb, underName, type Project, type RoundInfo, type SortKey } from '../api';
+import { api, marksOf, projectCardImage, projectThumb, underName, type Decision, type Project, type RoundInfo, type SortKey } from '../api';
 import { ArtPicker } from '../components/ArtPicker';
 import { CardModal } from '../components/CardModal';
 import { Light, Stack, useBehind } from '../components/Deck';
-import { SwipeButtons, Tally } from '../components/Shared';
+import { Disc, Ways } from '../components/Disc';
+import { Rounds, useList, type Placed } from '../components/Rounds';
+import { moveCard, MoveButtons } from '../components/Shared';
 import { OnTable } from '../components/TableTop';
+import { Turn } from '../components/Turn';
 import { onProjectsChanged } from '../newcards';
+import { wakeKeyboard } from '../keyboard';
 
 const ORDERS: [SortKey, string][] = [['type', 'Type, then name'], ['name', 'Name'], ['cmc', 'Mana value'], ['color', 'Color'], ['random', 'Random']];
 
@@ -27,7 +30,13 @@ function Added({ last }: { last: NonNullable<Project['lastAdded']> }) {
   );
 }
 
-/** One project: where its round stands, the new cards found for it, its earlier rounds and its settings. */
+/** What is kept so far as a list, before the deck is finished. */
+function ListRow({ p, n }: { p: Project; n: number }) {
+  const list = useList(p.id, n);
+  return <button type="button" className="opt-row" disabled={!list.data?.text} onClick={list.share}><span>Export</span><em>{list.data ? `${list.data.count} cards so far` : ''}</em><i className="go" aria-hidden /></button>;
+}
+
+/** One project from its first round to its hundred cards: the way on, every round with its kept and cut cards, the finished deck with its lands, the new cards found for it, its settings. */
 export default function ProjectPage() {
   const { id } = useParams();
   const pid = id!;
@@ -37,9 +46,13 @@ export default function ProjectPage() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [sheet, setSheet] = useState<'leader' | 'art' | null>(null);
+  const [open, setOpen] = useState<Placed | null>(null);
+  const [version, setVersion] = useState(0); // a card moved to another list
+  const [params, setParams] = useSearchParams();
   const closeSheet = useCallback(() => setSheet(null), []);
 
   const load = useCallback(() => {
+    setVersion((v) => v + 1);
     api.project(pid).then((proj) => {
       setP(proj);
       if (proj.status === 'ready') api.rounds(pid).then(setRounds).catch(() => {});
@@ -84,10 +97,19 @@ export default function ProjectPage() {
   };
   const resort = (sort: SortKey) => api.reorder(p.id, sort).then((x) => { setP(x); say('Cards put in the new order'); }).catch((e) => say(e.message));
 
+  const move = (d: Decision) => {
+    if (open) void moveCard(pid, open.card, d, load).then(() => setOpen(null)).catch((e: Error) => say(e.message));
+  };
+  const again = async () => {
+    const s = p.state!;
+    if (!await ask(`Start round ${s.round + 1}?`, { yes: 'Start', body: `You go through the ${s.keep.toLocaleString()} kept cards once more. Round ${s.round} stays as it is.` })) return;
+    await api.nextRound(p.id).then(() => navigate(`/magic/projects/${p.id}/swipe`)).catch((e: Error) => say(e.message));
+  };
+
   const art = projectCardImage(p);
   const lead = (
     <section className="lead">
-      <OnTable colors={p.commander?.colorIdentity} lit={p.state ? (p.state.reviewed / Math.max(1, p.state.total)) * 100 : null}><Turnable className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} n={p.state?.keep} /></Turnable></OnTable>
+      <OnTable colors={p.commander?.colorIdentity} lit={marksOf(p)}><Turn className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} n={p.state?.keep} /></Turn></OnTable>
       <h1>{p.name}</h1>
       <p className="muted">{underName(p)}</p>
       <Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={p.state?.remaining ? `${p.state.remaining.toLocaleString()} left` : undefined} />
@@ -96,12 +118,13 @@ export default function ProjectPage() {
   const sheets = <>
     {sheet === 'art' && <ArtPicker project={p} onSaved={setP} onClose={closeSheet} />}
     {sheet === 'leader' && p.commander && <CardModal card={p.commander} image={p.art?.card} onClose={closeSheet} />}
+    {open && <CardModal card={open.card} pid={pid} onClose={() => setOpen(null)} actions={open.here ? <MoveButtons current={open.d} onMove={move} /> : undefined} />}
   </>;
 
   if (p.status !== 'ready') {
     const { fetched, total } = p.load;
     return (
-      <main className="page project-page">
+      <main className="page project-page unready">
         <Light src={art} />
         <Link to="/magic/projects" className="back-link">‹ Projects</Link>
         {lead}
@@ -109,7 +132,6 @@ export default function ProjectPage() {
           <section className="round-now">
             <strong className="figure">{fetched.toLocaleString()}</strong>
             <p className="muted">{total ? `of ${total.toLocaleString()} cards fetched from Scryfall` : 'Asking Scryfall for the cards'}</p>
-            <div className="progress"><span style={{ width: `${total ? (fetched / total) * 100 : 0}%` }} /></div>
           </section>
         ) : (
           <section className="round-now">
@@ -127,20 +149,22 @@ export default function ProjectPage() {
   }
 
   const s = p.state!;
-  const past = rounds.filter((r) => r.status === 'closed').reverse();
+  const finished = s.complete && !s.remaining;
+  const lists = `/magic/projects/${p.id}/rounds/${s.round}`;
   return (
     <main className="page project-page">
       <Light src={art} />
       <Link to="/magic/projects" className="back-link">‹ Projects</Link>
       {lead}
-      <SwipeButtons projectId={p.id} s={s} />
-      <section className="round-now">
-        <strong className="figure">{(s.remaining || s.maybe || s.keep).toLocaleString()}</strong>
-        <p className="muted">{s.remaining ? `card${s.remaining === 1 ? '' : 's'} left in round ${s.round}` : s.maybe ? `maybe${s.maybe === 1 ? '' : 's'} to settle in round ${s.round}` : `kept, round ${s.round} is decided`}</p>
-        {s.remaining > 0 && <div className="progress" aria-hidden><span style={{ width: `${s.total ? (s.reviewed / s.total) * 100 : 0}%` }} /></div>}
-        <Tally projectId={p.id} s={s} />
-        {p.load.warning && <p className="notice mid-line">{p.load.warning}</p>}
-      </section>
+      {!finished && <Ways p={p} third={<Disc to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" name="Find" say="Find a card" />} />}
+      <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen}
+        again={finished && s.keep > 1 ? (
+          <div className="lead-acts two">
+            <button type="button" className="btn" onClick={() => void again()}><i className="ink" data-ico="play" aria-hidden />Round {s.round + 1}</button>
+            <Link className="btn" to={`${lists}?find=1`} onClick={wakeKeyboard}><i className="ink" data-ico="search" aria-hidden />Find a card</Link>
+          </div>
+        ) : undefined} />
+      {p.load.warning && <p className="notice mid-line">{p.load.warning}</p>}
 
       <h2 className="sec-head">New cards</h2>
       <section className="new-cards">
@@ -150,15 +174,6 @@ export default function ProjectPage() {
         <button type="button" className="btn wide-btn" disabled={checking} onClick={checkNew}>{checking ? 'Checking…' : 'Check now'}</button>
       </section>
 
-      {past.length > 0 && <>
-        <h2 className="sec-head">Earlier rounds</h2>
-        <div className="rows">
-          {past.map((r) => (
-            <Link key={r.number} className="opt-row" to={`/magic/projects/${p.id}/rounds/${r.number}`}><span>Round {r.number}</span><em>{r.pool.toLocaleString()} down to {r.keep.toLocaleString()}</em><i className="go" aria-hidden /></Link>
-          ))}
-        </div>
-      </>}
-
       <h2 className="sec-head">Settings</h2>
       <section className="settings">
         <div className="rows">
@@ -166,6 +181,7 @@ export default function ProjectPage() {
           <button type="button" className="opt-row" onClick={() => setSheet('art')}><span>Picture</span><em>{p.art ? p.art.label.replace(' · ', ', ') : 'The commander'}</em><i className="go" aria-hidden /></button>
           <label className="opt-row"><span>Swipe order</span>
             <select value={p.sort} aria-label="Order of the cards still to decide" onChange={(e) => void resort(e.target.value as SortKey)}>{ORDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select><i className="go" aria-hidden /></label>
+          {!finished && s.keep > 0 && <ListRow p={p} n={s.keep} />}
         </div>
         <details className="fold">
           <summary>The search behind it</summary>

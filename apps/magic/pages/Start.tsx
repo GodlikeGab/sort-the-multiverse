@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Crown } from '../../../shared/Crown';
 import { usePull } from '../../../shared/pull';
-import { Turnable } from '../../../shared/Solid';
-import { api, formatName, projectCardImage, projectThumb, underName, type Project } from '../api';
+import { api, formatName, marksOf, projectCardImage, projectThumb, underName, type Project } from '../api';
 import { useBanned } from '../bans';
 import { Light, Stack, useBehind } from '../components/Deck';
-import { Goal, NoProjects, SwipeButtons, Week } from '../components/Shared';
+import { Disc, RowStone, Ways } from '../components/Disc';
+import { Goal, NoProjects, Week } from '../components/Shared';
 import { OnTable } from '../components/TableTop';
+import { Turn } from '../components/Turn';
 import { onProjectsChanged } from '../newcards';
 import { banList, type BanState } from '../news';
 import { BackupLine } from './Home';
@@ -56,12 +57,12 @@ export default function Start() {
       ))}
 
       <section className="lead">
-        <OnTable colors={top.commander?.colorIdentity} lit={s ? (s.today.n / Math.max(1, s.today.goal)) * 100 : null} done={s?.today.done}><Turnable className="lead-card" enter={-38} label={`Open ${top.name}`} onTap={() => nav(`/magic/projects/${top.id}`)}><Stack art={art} behind={behind} n={s?.keep} /></Turnable></OnTable>
+        <OnTable colors={top.commander?.colorIdentity} lit={s ? (s.today.n / Math.max(1, s.today.goal)) * 100 : marksOf(top)} done={s?.today.done}><Turn className="lead-card" enter={-38} label={`Open ${top.name}`} onTap={() => nav(`/magic/projects/${top.id}`)}><Stack art={art} behind={behind} n={s?.keep} /></Turn></OnTable>
         <h1>{top.name}</h1>
-        <p className="muted">{underName(top)}</p>
+        {!s && <p className="muted">{underName(top)}</p>}
         {top.status === 'loading' && <p className="small muted">Fetching its cards, {top.load.fetched.toLocaleString()} of {top.load.total ? top.load.total.toLocaleString() : '…'}</p>}
         {top.status === 'error' && <><p className="small error">{top.load.error}</p><div className="lead-acts"><Link className="btn primary" to={`/magic/projects/${top.id}`}>Try again</Link></div></>}
-        {s && <><Goal s={s} /><SwipeButtons projectId={top.id} s={s} /></>}
+        {s && <><Goal s={s} /><Ways p={top} third={<Disc to={`/magic/projects/${top.id}`} ico="list" name="Rounds" say={`The rounds of ${top.name}`} />} /></>}
         <Crown pic={projectThumb(top) && <img src={projectThumb(top)!} alt="" />} name={top.name} note={s ? `${s.today.n.toLocaleString()} today` : undefined} />
       </section>
 
@@ -72,7 +73,7 @@ export default function Start() {
         <div className="rows">
           {rest.slice(0, 4).map((p) => (
             <Link key={p.id} className="deck-row" to={`/magic/projects/${p.id}`}>
-              {projectThumb(p) ? <img src={projectThumb(p)!} alt="" loading="lazy" /> : <span className="thumb-empty" />}
+              <RowStone p={p} />
               <span><strong>{p.name}</strong><span className="small muted">{p.state ? `Round ${p.state.round}, ${p.state.keep.toLocaleString()} of ${p.state.total.toLocaleString()} kept` : formatName(p.format)}</span></span>
               <i className="go" aria-hidden />
             </Link>

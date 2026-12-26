@@ -162,6 +162,24 @@ test('new cards join what is left, marked new; no decision changes and none come
   assert.equal((await again).added, 0);
 });
 
+test('what an older check added and is no card is taken out again, and the check does not wait for itself', async () => {
+  const p = phone();
+  scryfall(p, elves(3));
+  const { id } = await (await magic(p)).start();
+  await p.quiet();
+  const db = await (await p.load('/shared/store.ts')).getDb();
+  const { toCard } = await p.load('/apps/magic/scryfall.ts');
+  await db.put('cards', { ...toCard(card('t', 'Elf')), typeLine: 'Token Creature — Elf' });
+  await db.put('rc', { pid: id, round: 1, cardId: 't', name: 'Elf', cat: 'Creatures', pos: 9, d: null, newAt: '2027-01-19T09:00:00.000Z' });
+  p.reopen();
+  const { api } = await magic(p);
+  assert.equal((await api.project(id)).state!.total, 4);
+  let done = false;
+  void api.scanNewCards(id).then(() => { done = true; });
+  await p.pass(1000);
+  assert.deepEqual([done, (await api.project(id)).state!.total, (await waiting(api, id)).includes('Elf')], [true, 3, false]);
+});
+
 test('a card off the ban list joins, marked so', async () => {
   const p = phone('2027-01-20T09:00');
   const s = scryfall(p, elves(2));

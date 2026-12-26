@@ -65,7 +65,7 @@ export function Week({ s }: { s: ProjectState }) {
       <div className="week-days" role="img" aria-label={`Daily goal met on ${met} day${met === 1 ? '' : 's'} this week`}>
         {s.week.map((w) => (
           <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`}>
-            <i>{!w.done && <Marks p={Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))} n={30} thick={13} />}</i>{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
+            <i><Marks p={w.done ? 1 : Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))} n={30} thick={13} /></i>{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
           </span>
         ))}
       </div>
@@ -82,24 +82,6 @@ export function Tally({ projectId, s }: { projectId: number; s: ProjectState }) 
       {(['keep', 'maybe', 'cut'] as Decision[]).map((d) => (
         <Link key={d} className="stat-tile" to={`${to}${d}`}><span className="big">{s[d].toLocaleString()}</span><span className={`cap ${d}`}>{d === 'keep' ? 'kept' : d}</span></Link>
       ))}
-    </div>
-  );
-}
-
-/**
- * The ways into swiping: in order, or a daily shuffle batch (resumed if one is
- * in progress). Once the round has no cards left to review, one button leads on.
- */
-export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectState }) {
-  const base = `/magic/projects/${projectId}/swipe`;
-  if (s.remaining === 0) {
-    return <div className="lead-acts"><Link className="btn primary" to={base}>{s.maybe > 0 ? `Settle the ${s.maybe.toLocaleString()} maybe${s.maybe === 1 ? '' : 's'}` : 'See how the round ended'}</Link></div>;
-  }
-  const open = s.session && s.session.done < s.session.size ? s.session : null;
-  return (
-    <div className="lead-acts two">
-      <Link className="btn primary" to={base}>{s.reviewed ? 'Continue in order' : 'Start in order'}</Link>
-      <Link className="btn" to={`${base}?mode=shuffle`}>{open?.done ? <span>Daily shuffle<small>{open.done} of {open.size}</small></span> : 'Daily shuffle'}</Link>
     </div>
   );
 }

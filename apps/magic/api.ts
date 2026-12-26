@@ -84,6 +84,9 @@ export function projectCardImage(p: Project): string | null {
   return p.commander?.images.large ?? p.commander?.images.normal ?? null;
 }
 
+/** How many of the table's hundred marks are lit for a project: its cards that are decided, or while they are being fetched, those that have come. */
+export const marksOf = (p: Project): number | null => (p.state ? (p.state.reviewed / Math.max(1, p.state.total)) * 100 : p.status === 'loading' && p.load.total ? (p.load.fetched / p.load.total) * 100 : null);
+
 /** Under a deck's name: who leads it, or its format when the deck is named after them. */
 export const underName = (p: Project) => (p.commander && p.commander.name !== p.name ? p.commander.name : formatName(p.format));
 

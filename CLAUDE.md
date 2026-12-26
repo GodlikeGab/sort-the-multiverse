@@ -10,9 +10,11 @@ This repository is **Sort the Multiverse** (the Magic app) only. Make every chan
 
 ## What this app is for (owner, December 25, 2026)
 
-"I'm starting to feel like there are too many features. Reevaluate and stick to the essential purposes of each apps, and then refine those as well as the presentation. I want the foundation to be rock solid before starting with add ons." So this app does one thing: **sort every card a commander could play into a deck of 100**, from the search to the export, with the daily shuffle, the kept cards, the printings, and the news of bans and sets. What the owner had asked for stayed; what Claude had added on its own was set aside (`docs/add-ons.md`: what, where its code is, what it needs to come back).
+"I'm starting to feel like there are too many features. Reevaluate and stick to the essential purposes of each apps, and then refine those as well as the presentation. I want the foundation to be rock solid before starting with add ons." So this app does one thing: **sort every card a commander could play into a deck of 100**, from the search to the export, with the daily shuffle, the rounds with their cards, the printings with their prices, and the news of bans and sets. What the owner had asked for stayed; what Claude had added on its own was set aside (`docs/add-ons.md`: what, where its code is, what it needs to come back).
 
 From now on: refine what is there. Build something new only when the owner asks for it, one thing at a time, finished and tested before the next; an idea is said in words, not built. Nothing that comes back may make a core page busier: it gets its own place behind a tap.
+
+**One app at a time (owner, December 26, 2026):** "Let's really build one app at a time", and this is the first. What they asked for then is in `apps/magic/CLAUDE.md`, *Decisions of the owner*.
 
 ## What is where
 

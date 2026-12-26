@@ -1,19 +1,20 @@
+import { useEffect, useState } from 'react';
 import { Navigate, Route, useParams } from 'react-router-dom';
 import { later } from '../../shared/later';
+import { api } from './api';
 import Home from './pages/Home';
 import Start from './pages/Start';
 import { Shuffle, SwipeRoute } from './pages/Swipe';
 
 // Home, Projects and swiping come with the app; the rest arrives on the first visit (and is fetched ahead, so it is there offline).
-const Kept = later(() => import('./pages/Cards').then((m) => m.Kept));
-const RoundCards = later(() => import('./pages/Cards').then((m) => m.RoundCards));
+const RoundCards = later(() => import('./pages/Cards').then((m) => m.default));
 const MagicNews = later(() => import('./pages/MagicNews').then((m) => m.default));
 const NewProject = later(() => import('./pages/NewProject').then((m) => m.default));
 const PrintingsPage = later(() => import('./pages/PrintingsPage').then((m) => m.default));
 const ProjectPage = later(() => import('./pages/ProjectPage').then((m) => m.default));
 const HelpPage = later(() => import('./pages/HelpPage').then((m) => m.default));
 
-export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/shuffle', 'Shuffle'], ['/magic/kept', 'Kept'], ['/magic/news', 'News']];
+export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/news', 'News']];
 export const MAGIC_HOME = '/magic';
 export const MAGIC_HELP = '/magic/help';
 
@@ -24,6 +25,13 @@ function LegacyRedirect() {
 }
 /** The playtest of a project stood here once: its project does. */
 const ToProject = () => <Navigate to={`/magic/projects/${useParams().id}`} replace />;
+
+/** What you keep had a tab of its own once: it stands on the project's page. */
+function ToFirst() {
+  const [to, setTo] = useState<string | null>(null);
+  useEffect(() => { api.projects().then((ps) => setTo(ps[0] ? `/magic/projects/${ps[0].id}` : '/magic')).catch(() => setTo('/magic')); }, []);
+  return to ? <Navigate to={to} replace /> : <main className="page"><div className="spinner" /></main>;
+}
 
 /** Pages set aside, and where their old addresses lead now. */
 const MOVED: [string, string][] = [
@@ -38,7 +46,7 @@ export function magicRoutes() {
       <Route path="/magic" element={<Start />} />
       <Route path="/magic/projects" element={<Home />} />
       <Route path="/magic/shuffle" element={<Shuffle />} />
-      <Route path="/magic/kept" element={<Kept />} />
+      <Route path="/magic/kept" element={<ToFirst />} />
       <Route path="/magic/news" element={<MagicNews />} />
       <Route path="/magic/new" element={<NewProject />} />
       <Route path="/magic/help" element={<HelpPage />} />
