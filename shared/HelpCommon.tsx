@@ -6,11 +6,10 @@ export function HelpCommon() {
     <>
       <h2>Getting around</h2>
       <ul>
-        <li><strong>The logo</strong>, in the middle of the bar at the bottom, goes back to this app’s home page.</li>
-        <li><strong>Quick menu.</strong> Hold the logo on any page, or tap it on Home, for shortcuts and a search of the whole app. Everyday words lead somewhere too, such as <em>backup</em> or <em>help</em>.</li>
-        <li><strong>Tabs</strong> sit on both sides of it. <strong>?</strong> at the top right opens this guide; on an inner page, the arrow at the top left goes back.</li>
-        <li><strong>The top line</strong> takes the name of what you are looking at once you scroll past it, with the figure that matters: a score, what is left to buy, the time on a clock. Tap it to go back up.</li>
-        <li><strong>Gestures.</strong> In the home-screen app, swipe from the left edge of the screen to go back. Pull a sheet down to close it. Pull a page of news, scores or prices down to refresh it. Tap the tab you’re on to jump back to the top.</li>
+        <li><strong>The logo</strong>, in the middle of the bar at the bottom, goes back to this app’s home page. The tabs sit on both sides of it; tap the one you’re on to jump back to the top.</li>
+        <li><strong>?</strong> at the top right opens this guide. On an inner page, the arrow at the top left goes back; in the home-screen app, a swipe from the left edge of the screen does too.</li>
+        <li><strong>The top line</strong> takes the name of what you are looking at once you scroll past it. Tap it to go back up.</li>
+        <li><strong>Pull down</strong> a sheet to close it, or a page of news or scores to refresh it.</li>
         <li><strong>Undo.</strong> Deleting something shows a line above the bar at the bottom with <em>Undo</em> for a few seconds.</li>
         <li><strong>Separate apps.</strong> Sort the Multiverse, Games, Sports and Health each have their own data and their own backups.</li>
         <li><strong>New version.</strong> Updates arrive the next time the app opens. If something seems old, <Link to="/data">Data</Link> shows which version you have, and <em>Get the newest version</em> there fetches it (your data is not touched).</li>

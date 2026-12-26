@@ -14,5 +14,6 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["apps", "shared"]
+  "include": ["apps", "shared"],
+  "exclude": ["shared/tests", "apps/*/tests"]
 }

@@ -1,23 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Trouble, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { askText } from '../../../shared/say';
 import { Solid, Turnable } from '../../../shared/Solid';
-import { api, type Card, type CardFace } from '../api';
-import type { Word } from '../glossary';
-import { rulings } from '../scryfall';
+import { api, type Card, type CardFace, type Decision } from '../api';
 import { ManaCost, OracleText } from './Mana';
-export { Modal };
 
 export function CardImage({ card, back, size = 'normal', fly }: { card: Card; back?: boolean; size?: 'normal' | 'large'; fly?: boolean }) {
   const src = back ? card.backImages?.[size] ?? card.backImages?.normal : card.images[size] ?? card.images.normal;
   if (!src) {
+    const bare = !card.typeLine && !card.oracleText; // only its name is here
     return (
-      <div className="card-img fallback-card">
+      <div className={`card-img fallback-card ${bare ? 'bare' : ''}`}>
         <strong>{card.name}</strong>
-        <span>{card.typeLine}</span>
-        <p>{card.oracleText}</p>
+        {bare ? card.waiting && <span>The card comes when you’re online</span> : <><span>{card.typeLine}</span><p>{card.oracleText}</p></>}
       </div>
     );
   }
@@ -37,83 +33,22 @@ function Face({ f }: { f: CardFace }) {
   );
 }
 
-/** The card's official rulings, read when the fold is opened. */
-function Rulings({ card }: { card: Card }) {
-  const [rows, setRows] = useState<{ date: string; text: string }[] | 'wait' | 'failed' | null>(null);
-  if (!card.scryfallUri) return null;
-  const read = () => { setRows('wait'); rulings(card).then(setRows).catch(() => setRows('failed')); };
-  return (
-    <details className="fold rulings" onToggle={(e) => { if (e.currentTarget.open && (rows === null || rows === 'failed')) read(); }}>
-      <summary>Rulings</summary>
-      <div className="fold-body">
-        {rows === 'wait' || rows === null ? <Wait as="text" n={3} />
-          : rows === 'failed' ? <Trouble onRetry={read}>The rulings aren’t loading right now.</Trouble>
-          : !rows.length ? <p className="muted mid-line none">This card has no rulings</p>
-          : rows.map((r, i) => <p key={i}><OracleText text={r.text} /><small>{new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</small></p>)}
-      </div>
-    </details>
-  );
-}
-
-/** The less common words on a card that it doesn't explain itself, in a sentence each. */
-function CardWords({ card }: { card: Card }) {
-  const [words, setWords] = useState<Word[]>([]);
-  useEffect(() => {
-    let alive = true;
-    void import('../glossary').then((m) => alive && setWords(m.wordsOn(card))).catch(() => {});
-    return () => { alive = false; };
-  }, [card]);
-  if (!words.length) return null;
-  return (
-    <details className="fold card-words">
-      <summary>{words.length === 1 ? `What ${words[0].name.toLowerCase()} means` : 'Words on this card'}</summary>
-      <div className="fold-body">
-        {words.map((w) => <p key={w.name} className="word">{words.length > 1 && <strong>{w.name}</strong>}<span><OracleText text={w.text} /></span></p>)}
-      </div>
-    </details>
-  );
-}
-
-/** Your own note on a card of a project: a line to find again the next time the card comes up. */
-export function CardNote({ pid, card, onChanged }: { pid: number | string; card: Card; onChanged?: (note: string) => void }) {
+/** A note you wrote on a card, where there is one: a tap changes it or takes it away. */
+function CardNote({ pid, card, onChanged }: { pid: number | string; card: Card; onChanged?: (note: string) => void }) {
   const [note, setNote] = useState(card.note ?? '');
   useEffect(() => { let alive = true; void api.notes(pid).then((n) => alive && setNote(n[card.id] ?? '')).catch(() => {}); return () => { alive = false; }; }, [pid, card.id]);
+  if (!note) return null;
   const write = async () => {
-    const t = await askText(note ? 'Change the note' : 'Note on this card', { label: 'Note', value: note, yes: 'Save', body: note ? 'Leave it empty to remove it.' : undefined });
+    const t = await askText('Change the note', { label: 'Note', value: note, yes: 'Save', body: 'Leave it empty to remove it.' });
     if (t === null) return;
     const all = await api.setNote(pid, card.id, t);
     setNote(all[card.id] ?? '');
     onChanged?.(all[card.id] ?? '');
   };
-  return note
-    ? <button type="button" className="card-note" onClick={() => void write()} aria-label={`Your note: ${note}. Change it`}><i className="ink" data-ico="note" /><span>{note}</span></button>
-    : <button type="button" className="btn" onClick={() => void write()}><i className="ink" data-ico="note" aria-hidden />Add a note</button>;
+  return <button type="button" className="card-note" onClick={() => void write()} aria-label={`Your note: ${note}. Change it`}><i className="ink" data-ico="note" /><span>{note}</span></button>;
 }
 
-/** Oracle text for a card. Price and popularity are left out on purpose. */
-export function CardDetails({ card }: { card: Card }) {
-  const faces: CardFace[] = card.faces?.length ? card.faces : [card];
-  return (
-    <>
-      {faces.map((f, i) => <Face key={i} f={f} />)}
-      <CardWords card={card} />
-      <Rulings key={card.id} card={card} />
-    </>
-  );
-}
-
-/** Your note on the card, and the card's page on Scryfall. */
-export function CardFoot({ card, pid, onNote }: { card: Card; pid?: number | string; onNote?: (note: string) => void }) {
-  if (pid == null && !card.scryfallUri) return null;
-  return (
-    <div className="card-foot no-ico">
-      {pid != null && <CardNote key={card.id} pid={pid} card={card} onChanged={onNote} />}
-      {card.scryfallUri && <a className="btn" href={card.scryfallUri} target="_blank" rel="noreferrer"><i className="ink" data-ico="link" aria-hidden />Scryfall</a>}
-    </div>
-  );
-}
-
-/** A card, large and in your hand: drag it round or tap it to see its other side. With `pid`, your note on it in that project. */
+/** A card, large and in your hand: drag it round or tap it to see its other side; under it what it says, written out. Price and popularity are left out on purpose. */
 export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void }) {
   const [back, setBack] = useState(false);
   const light = image ?? card.images.normal;
@@ -128,22 +63,24 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote }: 
               back: card.backImages ? <CardImage card={card} back size="large" /> : <b className="card-back" />, left: <i />, right: <i />,
             }} />
           </Turnable>
-          {card.backImages && <button type="button" className="btn sm no-ico" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
+          {card.backImages && <button type="button" className="btn sm" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
           <Crown pic={light && <img src={light} alt="" />} name={card.name} />
         </div>
         {actions}
-        <CardDetails card={card} />
-        <CardFoot card={card} pid={pid} onNote={onNote} />
+        {(card.faces?.length ? card.faces : card.typeLine ? [card] : []).map((f: CardFace, i) => <Face key={i} f={f} />)}
+        {pid != null && <CardNote key={card.id} pid={pid} card={card} onChanged={onNote} />}
+        {card.scryfallUri && <a className="btn ghost" href={card.scryfallUri} target="_blank" rel="noreferrer">Open on Scryfall</a>}
       </div>
     </Modal>
   );
 }
 
-export function CardTile({ card, onClick, badge }: { card: Card; onClick: () => void; badge?: ReactNode }) {
+/** A card in a wall of them. `badge` says where it stands, `kind` in which colour. */
+export function CardTile({ card, onClick, badge, kind }: { card: Card; onClick: () => void; badge?: string; kind?: Decision }) {
   return (
-    <button type="button" className="tile" onClick={onClick} aria-label={card.name}>
+    <button type="button" className="tile" onClick={onClick} aria-label={badge ? `${card.name}, ${badge.toLowerCase()}` : card.name}>
       {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{card.name}</span>}
-      {badge && <span className="badge">{badge}</span>}
+      {badge && <span className={`badge ${kind ?? ''}`}>{badge}</span>}
     </button>
   );
 }

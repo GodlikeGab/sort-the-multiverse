@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, formatName, projectCardImage, projectThumb, type Project } from '../api';
+import { api, projectCardImage, projectThumb, underName, type Project } from '../api';
 import { needsLook, useBackupStatus } from '../../../shared/autosave';
 import { when } from '../../../shared/BackupPage';
+import { Empty } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { OnTable } from '../components/TableTop';
-import { SwipeButtons, Tally } from '../components/Shared';
+import { NoProjects, SwipeButtons, Tally } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
-
-/** Under a deck's name: who leads it, or its format when the deck is named after them. */
-export const underName = (p: Project) => (p.commander && p.commander.name !== p.name ? p.commander.name : formatName(p.format));
 
 /** One line that says whether progress is safely backed up, and shouts when it is not. */
 export function BackupLine({ projects }: { projects: Project[] }) {
@@ -141,14 +139,12 @@ export default function Home() {
     return () => { clearTimeout(timer); off(); };
   }, []);
 
-  if (error) return <main className="page"><div className="empty"><h2>Your projects could not be read</h2><p>{error}</p></div></main>;
+  if (error) return <main className="page"><Empty ico="cards" title="Your projects could not be read" text={error} /></main>;
   if (!projects) return <main className="page"><div className="spinner" /></main>;
-  if (!projects.length) return <main className="page"><div className="empty"><h2>No projects yet</h2><Link className="btn primary" to="/magic/new">New project</Link></div></main>;
+  if (!projects.length) return <NoProjects />;
 
   const p = projects[Math.min(at, projects.length - 1)];
   const s = p.state;
-  const st = projects.flatMap((x) => (x.state ? [x.state] : []));
-  const monday = st[0]?.week[0]?.date ?? '';
   return (
     <main className="page projects-page">
       <Light src={projectCardImage(p)} />
@@ -169,14 +165,6 @@ export default function Home() {
         <Link className="quick-tile" to={`/magic/projects/${p.id}`}><i className="ink" data-ico="cards" aria-hidden />Open</Link>
         {projects.length > 1 && <button type="button" className="quick-tile" onClick={() => setOrdering(true)}><i className="ink" data-ico="swap" aria-hidden />Order</button>}
       </div>
-      {projects.length > 1 && <>
-        <h2 className="sec-head">All projects</h2>
-        <div className="stat-tiles">
-          <div className="stat-tile"><span className="big">{st.reduce((n, x) => n + x.days.reduce((m, d) => m + (d.date >= monday ? d.n : 0), 0), 0).toLocaleString()}</span><span className="cap">decided this week</span></div>
-          <div className="stat-tile"><span className="big">{st.reduce((n, x) => n + x.keep, 0).toLocaleString()}</span><span className="cap">kept</span></div>
-          <div className="stat-tile"><span className="big">{st.reduce((n, x) => n + x.remaining, 0).toLocaleString()}</span><span className="cap">left to decide</span></div>
-        </div>
-      </>}
       <BackupLine projects={projects} />
       {ordering && <Order projects={projects} onChange={(ps) => { setProjects(ps); }} onClose={() => setOrdering(false)} />}
     </main>

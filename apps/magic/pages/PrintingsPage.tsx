@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Gone, Trouble, Wait } from '../../../shared/bits';
-import { say } from '../../../shared/say';
-import { shareText } from '../../../shared/share';
 import { api, type Card, type PrintingPick } from '../api';
 import { categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light } from '../components/Deck';
-import { ExportBox, one } from '../components/Shared';
+import { ExportButtons, one } from '../components/Shared';
 import { labelLine, type Printing } from '../scryfall';
 
 type Deck = Awaited<ReturnType<typeof api.deckCards>>;
@@ -77,7 +75,7 @@ export default function PrintingsPage() {
     return () => { cancelled = true; };
   }, [allPicked, tab, pid, picks, priceGo]);
 
-  if (error) return <Gone to="/magic/projects" back="Projects">{error}</Gone>;
+  if (error) return <Gone to="/magic/projects" back="Projects" ico="cards">{error}</Gone>;
   if (!deck) return <main className="page"><div className="spinner" /></main>;
 
   const save = (card: Card, pick: PrintingPick | null) => {
@@ -91,8 +89,7 @@ export default function PrintingsPage() {
   };
 
   const choose = (card: Card, pr: Printing) => {
-    const prev = picks[card.id];
-    save(card, { ...toPick(pr, prev?.foil ?? false), ...(prev?.own && prev.scryfallId === pr.scryfallId ? { own: true } : {}) });
+    save(card, toPick(pr, picks[card.id]?.foil ?? false));
     // Move on to the next card still without a printing.
     const ticket = ++advance.current;
     window.setTimeout(() => {
@@ -105,31 +102,17 @@ export default function PrintingsPage() {
     }, 350);
   };
 
-  const change = (card: Card, patch: Partial<PrintingPick>) => {
+  /** Foil or not, where the printing comes both ways. */
+  const finish = (card: Card) => {
     const pick = picks[card.id];
-    if (pick) save(card, { ...pick, ...patch });
-  };
-  /** Foil or not, and whether it is already yours. */
-  const checks = (card: Card) => {
-    const pick = picks[card.id];
-    if (!pick) return null;
-    return (
-      <div className="pick-checks">
-        {canFoil(pick.finishes) && <button type="button" className={`chip ${pick.foil ? 'on' : ''}`} aria-pressed={pick.foil} onClick={() => change(card, { foil: !pick.foil })}>Foil</button>}
-        <button type="button" className={`chip ${pick.own ? 'on' : ''}`} aria-pressed={!!pick.own} onClick={() => change(card, { own: pick.own ? undefined : true })}>I own it</button>
-      </div>
-    );
+    if (!pick || !canFoil(pick.finishes)) return null;
+    return <div className="pick-checks"><button type="button" className={`chip ${pick.foil ? 'on' : ''}`} aria-pressed={pick.foil} onClick={() => save(card, { ...pick, foil: !pick.foil })}>Foil</button></div>;
   };
 
   const done = deck.cards.filter((c) => picks[c.id]).length;
   const card = deck.cards[index];
   const list = card ? printings[card.id] : undefined;
   const pick = card ? picks[card.id] : undefined;
-  const missing = deck.cards.filter((c) => picks[c.id] && !picks[c.id].own);
-  const shareMissing = async () => {
-    const text = missing.map((c) => { const k = picks[c.id]; return `1 ${c.name} (${k.set.toUpperCase()}) ${k.number}${k.foil ? ' foil' : ''}`; }).join('\n');
-    if (await shareText(text) === 'copied') say('List copied');
-  };
   const seen = viewing && picks[viewing.id];
 
   const step = (by: number) => setIndex(Math.min(deck.cards.length - 1, Math.max(0, index + by)));
@@ -157,7 +140,7 @@ export default function PrintingsPage() {
           </div>
           <button type="button" className="step" onClick={() => step(1)} disabled={index >= deck.cards.length - 1} aria-label="Next card"><i className="go" aria-hidden /></button>
         </div>
-        {checks(card)}
+        {finish(card)}
         {list === 'error' && <Trouble onRetry={() => load(card)}>The printings aren’t loading right now.</Trouble>}
         {!list && <Wait as="cards" n={6} />}
         {list && list !== 'error' && (
@@ -181,36 +164,32 @@ export default function PrintingsPage() {
         <section className="round-now">
           {allPicked ? (
             prices ? <>
-              <strong className="figure">{usd(prices.toBuy)}</strong>
-              <p className="muted">{prices.toBuy < prices.total ? `left to buy, ${usd(prices.total)} for the whole deck` : 'for the whole deck'}</p>
+              <strong className="figure">{usd(prices.total)}</strong>
+              <p className="muted">for the whole deck</p>
               <p className="small faint">Scryfall’s prices today, in US dollars{prices.unpriced > 0 ? `. ${prices.unpriced} card${prices.unpriced === 1 ? ' has' : 's have'} no price` : ''}</p>
             </> : priceError ? <Trouble onRetry={() => setPriceGo((n) => n + 1)}>The prices aren’t loading right now.</Trouble> : <div className="spinner" />
           ) : <p className="muted mid-line">The deck’s price appears once every card has a printing</p>}
         </section>
+        <ExportButtons projectId={pid} version={JSON.stringify(picks)} quiet={!allPicked} />
         <div className="deck-wall">
           {deck.cards.map((c, i) => {
             const pk = picks[c.id];
             const price = allPicked && prices ? prices.lines[c.id] : undefined;
             return (
               <button key={c.id} type="button" className={`print ${pk ? '' : 'none-yet'}`} onClick={() => { if (pk) setViewing(c); else { setIndex(i); setTab('pick'); } }}
-                aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}${pk.own ? ', owned' : ''}` : 'no printing yet'}`}>
+                aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}` : 'no printing yet'}`}>
                 {pk?.image ?? c.images.normal ? <img src={(pk?.image ?? c.images.normal)!} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}
-                {pk?.own && <span className="own-mark" aria-hidden><i className="ink" data-ico="check" /></span>}
                 {price !== undefined && <strong>{price == null ? 'No price' : usd(price)}</strong>}
                 <span>{pk ? `${pk.set.toUpperCase()} ${pk.number}${pk.foil ? ', foil' : ''}` : 'Choose one'}</span>
               </button>
             );
           })}
         </div>
-        {missing.length > 0 && <button type="button" className="btn wide-btn" onClick={() => void shareMissing()}>Share {missing.length === deck.cards.length ? 'the list' : `the ${missing.length} left to buy`}</button>}
-        <h2 className="sec-head">The decklist</h2>
-        <p className="muted small mid-line">With the set and number of each printing</p>
-        <ExportBox projectId={pid} version={JSON.stringify(picks)} />
       </>}
       {viewing && seen && (
         <CardModal card={viewing} pid={pid} image={seen.image?.replace('/normal/', '/large/')} foil={seen.foil} onClose={() => setViewing(null)} actions={<>
           <p className="mid-line small muted">{[seen.setName, seen.number, ...(seen.foil ? ['foil'] : []), ...(allPicked && prices?.lines[viewing.id] != null ? [usd(prices.lines[viewing.id]!)] : [])].join(', ')}</p>
-          {checks(viewing)}
+          {finish(viewing)}
           <button type="button" className="btn primary wide-btn" onClick={() => { setIndex(deck.cards.indexOf(viewing)); setTab('pick'); setViewing(null); }}>Another printing</button>
         </>} />
       )}

@@ -50,7 +50,7 @@ function CommanderPicker({ value, onChange }: { value: Card | null; onChange: (c
       {!results && <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>}
       <h1>Who leads the deck?</h1>
       <div className="suggest">
-        <label className="quick-find"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"
+        <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"
           onChange={(e) => setQ(e.target.value)} /></label>
         {dq.length >= 2 && (
           <ul>

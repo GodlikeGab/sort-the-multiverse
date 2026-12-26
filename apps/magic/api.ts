@@ -84,5 +84,8 @@ export function projectCardImage(p: Project): string | null {
   return p.commander?.images.large ?? p.commander?.images.normal ?? null;
 }
 
+/** Under a deck's name: who leads it, or its format when the deck is named after them. */
+export const underName = (p: Project) => (p.commander && p.commander.name !== p.name ? p.commander.name : formatName(p.format));
+
 /** A small landscape picture of the project's art, for thumbnails. */
 export const projectThumb = (p: Project) => p.art?.image ?? p.commander?.images.artCrop ?? null;

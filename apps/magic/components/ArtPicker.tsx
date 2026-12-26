@@ -2,7 +2,7 @@ import { Wait } from '../../../shared/bits';
 import { useEffect, useState } from 'react';
 import { api, type Project } from '../api';
 import { labelLine, namedCard, type Printing } from '../scryfall';
-import { Modal } from './CardModal';
+import { Modal } from '../../../shared/Modal';
 
 /**
  * Choose the art shown for a project: any printing of the commander (or of any
@@ -45,7 +45,7 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
     <Modal onClose={onClose}>
       <div className="art-picker">
         <h2>The project’s picture</h2>
-        <form className="quick-find" onSubmit={(e) => { e.preventDefault(); void find(); }}>
+        <form className="find-box" onSubmit={(e) => { e.preventDefault(); void find(); }}>
           <i className="ink" data-ico="search" aria-hidden />
           <input className="input" type="search" value={q} placeholder="Another card’s name" aria-label="Another card’s name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />
         </form>

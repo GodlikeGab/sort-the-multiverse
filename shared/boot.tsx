@@ -8,6 +8,7 @@ import { initGlide } from './glide';
 import { initStale, loadRest } from './later';
 import { launch } from './launch';
 import { initPull } from './pull';
+import { say } from './say';
 import { justPlayed, play, unlockAudio } from './sound';
 import { initViewport } from './viewport';
 import './ui.css';
@@ -30,6 +31,7 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
   initGlide();
   initFly();
   initPull();
+  initStorage();
   initAutosave();
   for (const f of inits) f();
   createRoot(document.getElementById('root')!).render(
@@ -41,6 +43,11 @@ export function boot(app: ReactElement, inits: (() => void)[] = []) {
     </StrictMode>,
   );
   loadRest();
+}
+
+/** Saving happens behind a tap that already looks done, so when the phone refuses it, the app says so. */
+function initStorage() {
+  window.addEventListener('stm:storage', (e) => say((e as CustomEvent<string>).detail, undefined, { ms: 8000 }));
 }
 
 /**
@@ -159,7 +166,7 @@ function ripple(el: HTMLElement, x: number, y: number) {
   window.setTimeout(() => layer.remove(), 600);
 }
 
-/** Everything that answers a finger. A part marked data-quiet does it by itself (the life counter). */
+/** Everything that answers a finger. A part marked data-quiet does it by itself (a button to hold). */
 const CONTROL = 'button, a[href], summary, label.check, [role="button"]';
 let hapticSwitch: HTMLLabelElement | null = null;
 export function tick() {
@@ -248,7 +255,7 @@ function initSnow(now = new Date()) {
 // A number that changes in place (a tile, a weight, a goal count) rolls: the old one leaves, up when
 // the new one is higher and down when it is lower, and the new one follows it in. Only text changes
 // count, not a new screen, so arriving on a page stays calm. A running clock is `Digits`, left alone.
-const POPS = '.stat-tile .big, .big-tile .big, .weight-btn strong, .goal-line strong, .track-card .big, [data-roll]';
+const POPS = '.stat-tile .big, .weight-btn strong, .track-card .big, [data-roll]';
 function initPops() {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const obs = new MutationObserver((records) => {
@@ -283,7 +290,7 @@ function initPops() {
 /**
  * Swipe from the left edge to go back, like a native iPhone app. Only in the installed app (Safari's
  * own edge swipe does this in the browser), only when there is a screen to go back to, and never
- * over a sheet or Magic's full-screen pages. A small cyan arrow follows the finger and fills once far enough.
+ * over a sheet or Magic's swipe page. A small cyan arrow follows the finger and fills once far enough.
  */
 function initEdgeBack() {
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -303,7 +310,7 @@ function initEdgeBack() {
     const t = e.touches[0];
     if (t.clientX > EDGE) return;
     if (!((history.state as { idx?: number } | null)?.idx)) return;
-    if (document.querySelector('.backdrop, .swipe-page, .full-page')) return;
+    if (document.querySelector('.backdrop, .swipe-page')) return;
     x0 = t.clientX; y0 = t.clientY; dx = 0; state = 1;
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {

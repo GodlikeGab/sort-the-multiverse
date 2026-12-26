@@ -29,7 +29,7 @@ export function initPull() {
   document.addEventListener('touchstart', (e) => {
     state = 0;
     if (busy || !current || e.touches.length !== 1 || window.scrollY > 0) return;
-    if (document.querySelector('.backdrop, .story, .swipe-page, .full-page')) return;
+    if (document.querySelector('.backdrop, .swipe-page')) return;
     if ((e.target as Element).closest?.('.dock, input, textarea, select, .no-drag')) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; state = 1;
   }, { passive: true });

@@ -13,6 +13,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { GIST_FILE, GIST_LABEL, lsKey } from './app';
+import { localDay } from './day';
 import {
   buildSnapshot, countProjects, getLocalSnapshot, hasData, listLocalSnapshots, pack, putLocalSnapshots,
   restoreSnapshot, setChangeListener, unpack, type Snapshot,
@@ -107,6 +108,7 @@ async function gh(token: string, path: string, init: RequestInit = {}): Promise<
   let res: Response;
   try {
     res = await fetch(API + path, {
+      signal: AbortSignal.timeout(60_000), // one that never answers would hold up every later backup
       ...init,
       headers: {
         Accept: 'application/vnd.github+json',
@@ -142,16 +144,16 @@ async function uploadTo(cfg: CloudConfig, packed: string, savedAt: string) {
   });
 }
 
-async function downloadFrom(cfg: CloudConfig) { return downloadFromFile(cfg, GIST_FILE); }
+const readSnapshot = (packed: string): Promise<Snapshot> => unpack(packed).then((t) => JSON.parse(t) as Snapshot).catch(() => { throw new Error('That backup can’t be read. Nothing was changed.'); });
 
-async function downloadFromFile(cfg: CloudConfig, fileName: string): Promise<{ packed: string; meta: ReturnType<typeof parseDescription> }> {
+async function downloadFrom(cfg: CloudConfig): Promise<{ packed: string; meta: ReturnType<typeof parseDescription> }> {
   const gist = await gh(cfg.token, `/gists/${cfg.gistId}`);
-  const file = gist.files?.[fileName];
+  const file = gist.files?.[GIST_FILE];
   if (!file) throw new Error('The backup file is missing from your GitHub gist.');
   let packed: string = file.content;
   if (file.truncated) {
-    const raw = await fetch(file.raw_url);
-    if (!raw.ok) throw new Error('Could not download the backup from GitHub.');
+    const raw = await fetch(file.raw_url, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
+    if (!raw?.ok) throw new Offline('Could not download the backup from GitHub. Try again in a moment.');
     packed = await raw.text();
   }
   return { packed, meta: parseDescription(gist.description) };
@@ -208,16 +210,17 @@ export function backupNow(): Promise<void> {
       const packed = await pack(JSON.stringify(snap));
       const reviewed = snap.rc.reduce((n, r) => n + (r[4] ? 1 : 0), 0);
       const meta = { savedAt: snap.savedAt, projects: snap.projects.length, reviewed, data: packed };
-      // 1. On the device: the latest snapshot plus one per day.
-      if (hasData(snap)) {
-        const recs = [{ id: 'latest', ...meta }, { id: `day:${snap.savedAt.slice(0, 10)}`, ...meta }];
+      // 1. On the device: the latest snapshot plus one per day. A phone too full for it still uploads.
+      const kept = !hasData(snap) ? null : await (async () => {
+        const recs = [{ id: 'latest', ...meta }, { id: `day:${localDay()}`, ...meta }];
         // A project disappeared since the last snapshot: keep that one aside, in case it was a mistake.
         const prev = await getLocalSnapshot('latest');
         if (prev && prev.projects > meta.projects) recs.push({ ...prev, id: `safety:${prev.savedAt}` });
         await putLocalSnapshots(recs);
         ls.set(lsKey('lastLocal'), snap.savedAt);
         setStatus({ lastLocal: snap.savedAt });
-      }
+        return null;
+      })().catch(() => new Error('This phone could not keep a copy of its own: it may be full.'));
       // 2. Off the device, if connected. An empty app never overwrites a backup, and neither does a
       //    phone that has not looked lately, or one that has just lost most of what it held.
       const cfg = cloudConfig();
@@ -242,6 +245,7 @@ export function backupNow(): Promise<void> {
         changes = 0;
         setStatus({ pending: false, since: 0 });
       }
+      if (kept) throw kept;
     } catch (err) {
       failed(err);
       if (status.soft && navigator.onLine) timer = window.setTimeout(() => void backupNow(), RETRY_MS);
@@ -261,8 +265,8 @@ export async function onlyHere() {
   return true;
 }
 
-/** What went wrong in the last backup, if anything did. */
-export const backupError = () => status.error;
+/** How the backup stands at this moment. */
+export const statusNow = () => status;
 
 /** Starts automatic backups. Call once when the app opens. */
 export function initAutosave() {
@@ -297,6 +301,9 @@ export type ConnectResult =
   | { kind: 'connected' } // a backup was uploaded and read back
   | { kind: 'found'; savedAt: string | null }; // an existing backup is waiting; nothing was overwritten
 
+/** What a gist holds until the first backup: GitHub takes no empty file. */
+const NEW_GIST = 'empty';
+
 /** Links a GitHub account. The token is stored only on this device. */
 export async function connectCloud(token: string): Promise<ConnectResult> {
   token = token.trim();
@@ -309,7 +316,9 @@ export async function connectCloud(token: string): Promise<ConnectResult> {
     const cfg = { token, gistId: existing.id as string };
     ls.set(lsKey('cloud'), JSON.stringify(cfg));
     const meta = parseDescription(existing.description);
-    if (meta && (localProjects === 0 || meta.device !== deviceId())) {
+    // Without a readable label (changed by hand on GitHub) it still holds a backup, unless it was only just made.
+    const holds = !!meta || (existing.files[GIST_FILE].size ?? 0) > NEW_GIST.length;
+    if (holds && (localProjects === 0 || meta?.device !== deviceId())) {
       // Never overwrite a backup made elsewhere: let the user choose.
       setStatus({ cloud: true, ...FINE, conflict: { savedAt: meta?.savedAt ?? '' } });
       return { kind: 'found', savedAt: meta?.savedAt ?? null };
@@ -318,7 +327,7 @@ export async function connectCloud(token: string): Promise<ConnectResult> {
   } else {
     const created = await gh(token, '/gists', {
       method: 'POST',
-      body: JSON.stringify({ description: GIST_LABEL, public: false, files: { [GIST_FILE]: { content: 'empty' } } }),
+      body: JSON.stringify({ description: GIST_LABEL, public: false, files: { [GIST_FILE]: { content: NEW_GIST } } }),
     });
     ls.set(lsKey('cloud'), JSON.stringify({ token, gistId: created.id }));
     expectLess(); // nothing there to lose
@@ -332,8 +341,7 @@ export async function connectCloud(token: string): Promise<ConnectResult> {
     if (status.conflict) return { kind: 'found', savedAt: status.conflict.savedAt };
     // Read it back, so "connected" means a restore would really work.
     const { packed } = await downloadFrom(cloudConfig()!);
-    const snap = JSON.parse(await unpack(packed)) as Snapshot;
-    if (snap.app !== 'sort-the-multiverse') throw new Error('The uploaded backup could not be read back.');
+    if ((await readSnapshot(packed)).app !== 'sort-the-multiverse') throw new Error('The uploaded backup could not be read back.');
   }
   return { kind: 'connected' };
 }
@@ -364,7 +372,7 @@ export async function restoreFromCloud(onProgress?: (done: number, total: number
   const cfg = cloudConfig();
   if (!cfg) throw new Error('GitHub is not connected.');
   const { packed, meta } = await downloadFrom(cfg);
-  const snap = JSON.parse(await unpack(packed)) as Snapshot;
+  const snap = await readSnapshot(packed);
   await preserveCurrent();
   const result = await restoreSnapshot(snap, onProgress);
   ls.set(lsKey('lastCloud'), meta?.savedAt ?? snap.savedAt);
@@ -389,7 +397,8 @@ export { listLocalSnapshots };
 export async function restoreLocal(id: string, onProgress?: (done: number, total: number) => void) {
   const rec = await getLocalSnapshot(id);
   if (!rec) throw new Error('That snapshot no longer exists.');
+  const snap = await readSnapshot(rec.data);
   await preserveCurrent();
-  return restoreSnapshot(JSON.parse(await unpack(rec.data)) as Snapshot, onProgress);
+  return restoreSnapshot(snap, onProgress);
 }
 

@@ -1,6 +1,6 @@
 # Sort the Multiverse
 
-A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Then it helps you play it. Your deck stands on an engraved stone table, as thick as the cards you kept, and you can turn it in your hand; the table’s hundred marks light up with the day’s decisions.
+A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Your deck stands on an engraved stone table, as thick as the cards you kept, and you can turn it in your hand; the table’s hundred marks light up with the day’s decisions.
 
 **Open it:** https://godlikegab.github.io/sort-the-multiverse/
 
@@ -27,23 +27,14 @@ The app never shows what a card costs or how popular it is while you decide, and
 | Read the card | hold, or the *i* button | `I` |
 
 - **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
-- A quick flick decides as well as a long swipe.
-- **By theme:** *Find a card* reads the words on cards too: type “landfall”, then swipe just those.
 - **Daily goal:** 100 new decisions on your first project, a mark of the table for each, and the week as rings.
-- **Notes** on any card come back with it in the next round.
+- **Kept, Maybe, Cut:** each list by card type, and any card of the project by a part of its name, even one cut a round ago. A tap changes your mind.
 - **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool.
-- **Kept cards:** counts by type, a ring binder of nine cards to a page, a face-off between two cards of the same type drawn at random, and the whole deck as a poster.
 - **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
-
-## Playing
-
-- **Playtest:** from 20 kept cards, put the deck on the table: draw, play, tap, make tokens. Basic lands fill the open slots.
-- **Life counter** for 2 to 6 players around one phone: life, commander damage, poison, tax, dice that roll over the table, and a record of your games.
-- **Card words:** 288 rules words in one plain sentence each, without internet, with the letters on a rim to run a finger along.
 
 ## Finishing
 
-- **Pick printings:** every paper printing of each kept card. Mark the ones you own; once every card has one, *Deck and price* shows what is left to buy.
+- **Choose the printings:** every paper printing of each kept card. Once every card has one, *Deck and price* shows what the deck costs today.
 - **Export to ManaBox** gives a `.txt` file or copied text, one card per line:
 
 ```
@@ -59,9 +50,13 @@ Basic lands are not tracked; add them in ManaBox. Foil is not marked, since Mana
 
 ## News
 
-The next set with every card revealed so far and which ones fit your commander, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), and headlines about Commander bans.
+The next set with the days left, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), headlines about Commander bans, and the sets after that.
 
-Hold the logo on any page (or tap it on Home) to find any card of any project, or type *roll 2d6* or *who starts*. The **?** at the top opens the full guide.
+The **?** at the top opens the full guide.
+
+## Kept simple on purpose
+
+The app does one thing, sorting cards into a deck, and does it well. What it used to do besides (a life counter, dice, a playtest table, a glossary, a binder, a face-off, posters and more) is set aside, not lost: `docs/add-ons.md` lists each one and how to bring it back.
 
 ## Your data
 
@@ -78,8 +73,9 @@ React, TypeScript and Vite; no backend.
 ```
 npm install
 npm run dev       # http://localhost:5173
+npm test          # sorting, undo, rounds, new cards, saving, backups and the export
 npm run build     # typechecks, then builds into dist/
-npm run deploy    # builds and publishes the site (gh-pages)
+npm run deploy    # tests, builds and publishes the site (gh-pages)
 ```
 
 `apps/magic/` is the app, `shared/` the layer it has in common with three other apps of the same family. Those live in their own private repositories and are published into their own folders of this site; publishing this one leaves them alone. Start with `CLAUDE.md`, then the one in the folder you are changing.

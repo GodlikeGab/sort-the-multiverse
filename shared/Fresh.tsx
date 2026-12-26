@@ -5,11 +5,11 @@ import { Modal } from './Modal';
 import { say } from './say';
 
 /**
- * What is new (December 2026): each app's fresh.ts lists what its latest large update added, with a
- * way straight to it. After that update the app says so once or twice in a line above the dock;
- * the list stays at the top of the guide.
+ * What is new (December 2026): each app's fresh.ts lists what its latest large update changed, with a
+ * way straight to it where there is one. After that update the app says so once or twice in a line
+ * above the dock; the list stays at the top of the guide.
  */
-export interface Fresh { id: string; items: { ico: string; title: string; text: string; to: string }[] }
+export interface Fresh { id: string; /** The line above the dock. */ line: string; items: { ico: string; title: string; text: string; to?: string }[] }
 const KEY = lsKey('fresh');
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as { id: string; n: number } | null; } catch { return null; } };
 const write = (v: { id: string; n: number }) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -33,9 +33,9 @@ export function FreshHost({ fresh }: { fresh: Fresh }) {
     const n = seen?.id === fresh.id ? seen.n : 0;
     if (n >= 2) return () => { show = null; };
     const t = window.setTimeout(() => {
-      if (document.querySelector('.backdrop, .story, .swipe-page, .full-page, .footer-bar')) return;
+      if (document.querySelector('.backdrop, .swipe-page, .footer-bar')) return;
       write({ id: fresh.id, n: n + 1 });
-      say('This app learned new things', () => show?.(), { label: 'See them', ms: 11_000 });
+      say(fresh.line, () => show?.(), { label: 'What’s new', ms: 11_000 });
     }, 2600);
     return () => { window.clearTimeout(t); show = null; };
   }, [fresh]);
@@ -44,12 +44,13 @@ export function FreshHost({ fresh }: { fresh: Fresh }) {
     <Modal onClose={() => setOpen(false)} narrow>
       <div className="fresh">
         <h2>What’s new</h2>
-        {fresh.items.map((x, i) => (
-          <button key={x.title} type="button" className="fresh-row" style={{ animationDelay: `${i * 40}ms` }} onClick={() => { setOpen(false); navigate(x.to); }}>
-            <span className="quick-ico"><span className="ink" data-ico={x.ico} aria-hidden /></span>
-            <span><strong>{x.title}</strong><span className="small muted">{x.text}</span></span>
-          </button>
-        ))}
+        {fresh.items.map((x, i) => {
+          const inside = <><span className="quick-ico"><span className="ink" data-ico={x.ico} aria-hidden /></span><span><strong>{x.title}</strong><span className="small muted">{x.text}</span></span></>;
+          const style = { animationDelay: `${i * 40}ms` };
+          return x.to
+            ? <button key={x.title} type="button" className="fresh-row" style={style} onClick={() => { setOpen(false); navigate(x.to!); }}>{inside}</button>
+            : <div key={x.title} className="fresh-row" style={style}>{inside}</div>;
+        })}
       </div>
     </Modal>
   );

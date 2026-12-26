@@ -18,6 +18,8 @@ export interface CardFace {
 }
 
 export interface Card extends CardFace {
+  /** Only its name is here so far (a restore without a connection); the rest comes from Scryfall. */
+  waiting?: true;
   id: string;
   cmc: number;
   colors: string[];

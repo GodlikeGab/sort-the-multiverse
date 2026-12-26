@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /**
- * Keeps the screen on while `on` is true (a workout, a recipe being cooked, a game of Commander). The phone lets go of
+ * Keeps the screen on while `on` is true (a workout, an outing, a recipe being cooked). The phone lets go of
  * the lock whenever the app leaves the front, so it is asked for again on return. Phones without
  * Wake Lock simply dim as usual.
  */

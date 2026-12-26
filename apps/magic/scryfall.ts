@@ -155,11 +155,10 @@ export function toCard(c: any): Card {
 }
 
 /**
- * Fetches cards by oracle id, 75 per request (Scryfall's /cards/collection limit).
- * Ids Scryfall no longer knows are simply missing from the result.
+ * Fetches cards by oracle id, 75 per request (Scryfall's /cards/collection limit), and hands each
+ * batch over as it comes. Ids Scryfall no longer knows are simply missing from it.
  */
-export async function fetchByOracleIds(ids: string[], onProgress: (done: number, total: number) => void): Promise<Card[]> {
-  const out: Card[] = [];
+export async function fetchByOracleIds(ids: string[], keep: (cards: Card[], asked: string[]) => Promise<void>): Promise<void> {
   for (let i = 0; i < ids.length; i += 75) {
     const chunk = ids.slice(i, i + 75);
     const body: any = await schedule(async () => {
@@ -176,10 +175,8 @@ export async function fetchByOracleIds(ids: string[], onProgress: (done: number,
       if (!res.ok) throw new ScryfallError(res.status, `Scryfall returned HTTP ${res.status}`);
       return res.json();
     });
-    out.push(...(body.data ?? []).map(toCard));
-    onProgress(Math.min(i + 75, ids.length), ids.length);
+    await keep((body.data ?? []).map(toCard), chunk);
   }
-  return out;
 }
 
 const EXTRA_LAYOUTS = new Set(['token', 'double_faced_token', 'emblem', 'art_series', 'planar', 'scheme', 'vanguard']);
@@ -200,22 +197,6 @@ export function isRealCard(c: any): boolean {
 
 /** The same test for a card already stored by this app, which only has its type line. */
 export const isRealStoredCard = (typeLine: string | null | undefined) => !NON_CARD_TYPE.test(typeLine ?? '');
-
-// ---------- rulings ----------
-
-const ruled = new Map<string, Promise<{ date: string; text: string }[]>>();
-/** Wizards' published rulings of a card (kept until the app closes). The card's page address names a printing. */
-export function rulings(card: Pick<Card, 'id' | 'scryfallUri'>): Promise<{ date: string; text: string }[]> {
-  const at = card.scryfallUri?.match(/\/card\/([^/]+)\/([^/?]+)/);
-  if (!at) return Promise.resolve([]);
-  let r = ruled.get(card.id);
-  if (!r) {
-    r = getJson(`${BASE}/cards/${at[1]}/${at[2]}/rulings`).then((d) => (d.data ?? []).map((x: any) => ({ date: x.published_at, text: x.comment })));
-    r.catch(() => ruled.delete(card.id));
-    ruled.set(card.id, r);
-  }
-  return r;
-}
 
 // ---------- printings (the final printing-picker round) ----------
 

@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CountPill, daysTo, Trouble, Wait } from '../../../shared/bits';
+import { CountPill, daysTo, None, Trouble, Wait } from '../../../shared/bits';
 import { usePull } from '../../../shared/pull';
 import { api } from '../api';
 import { useBanned } from '../bans';
 import { moveCard } from '../components/Shared';
-import { Marks } from '../components/TableTop';
-import { SetHero } from './SetPage';
-import { banList, banNews, localToday, sets, TYPE_LABEL, type BanState, type Headline, type MtgSet } from '../news';
+import { Marks, OnTable, SetSign } from '../components/TableTop';
+import { banList, banNews, localToday, sets, type BanState, type Headline, type MtgSet } from '../news';
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(d.slice(0, 4) === localToday().slice(0, 4) ? {} : { year: 'numeric' }) });
 
@@ -26,16 +24,33 @@ function useLoad<T>(load: (force?: boolean) => Promise<T>) {
   return { data, error, again, retry: () => setGo((n) => n + 1) };
 }
 
-/** A set as its sign cut into a stone; the ring goes out as its day comes, two days a mark. */
+/** A set's name that needs two lines breaks after its colon ("Nauctis:" / "The Sunken Realm"). */
+const atColon = (name: string) => { const i = name.indexOf(': '); return i < 0 ? name : <>{name.slice(0, i + 1)} <span>{name.slice(i + 2)}</span></>; };
+
+/** The next set: its sign on the table, a mark lit for each day until it is out, and what is revealed so far. */
+function NextSet({ s }: { s: MtgSet }) {
+  const n = daysTo(s.date);
+  return (
+    <header className="set-hero">
+      {s.icon && <OnTable lit={n}><SetSign src={s.icon} /></OnTable>}
+      <h1>{atColon(s.name)}</h1>
+      <span className="set-wait"><b className="figure">{n}</b>day{n === 1 ? '' : 's'}</span>
+      <p className="muted">{new Date(`${s.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', ...(s.date.slice(0, 4) === localToday().slice(0, 4) ? {} : { year: 'numeric' }) })}</p>
+      <a className="btn wide-btn" href={s.url} target="_blank" rel="noreferrer">{s.cards ? `See the ${s.cards} card${s.cards === 1 ? '' : 's'} revealed` : 'Its page on Scryfall'}</a>
+    </header>
+  );
+}
+
+/** A set as its sign cut into a stone; the ring goes out as its day comes, two days a mark. A tap opens it on Scryfall. */
 function SetStone({ s }: { s: MtgSet }) {
   const n = daysTo(s.date);
   return (
-    <Link className="set-stone" to={`/magic/sets/${s.code}`}>
+    <a className="set-stone" href={s.url} target="_blank" rel="noreferrer">
       <span className="tr-dial"><Marks p={n > 0 ? Math.min(1, n / 100) : 0} />{s.icon && <img src={s.icon} alt="" loading="lazy" />}</span>
       <strong>{s.name}</strong>
       <span className="small muted">{fmtDay(s.date)}{n > 0 && s.cards ? `, ${s.cards} card${s.cards === 1 ? '' : 's'}` : ''}</span>
       {n > 0 && <CountPill date={s.date} />}
-    </Link>
+    </a>
   );
 }
 
@@ -52,18 +67,13 @@ export default function MagicNews() {
   usePull(() => Promise.all([bans.again(), news.again(), all.again()]));
   const today = localToday();
   const upcoming = (all.data ?? []).filter((s) => s.date > today);
-  const first = upcoming.find((s) => TYPE_LABEL[s.type] === 'Expansion') ?? upcoming[0];
+  const first = upcoming.find((s) => s.type === 'expansion') ?? upcoming[0];
   const later = upcoming.filter((s) => s !== first);
   const recent = (all.data ?? []).filter((s) => s.date <= today).reverse();
 
   return (
     <main className="page news-page">
-      {first ? (
-        <Link className="set-lead" to={`/magic/sets/${first.code}`} aria-label={`${first.name}, the next set`}>
-          <SetHero s={first} />
-          <span className="btn primary no-ico">{first.cards ? `See the ${first.cards} card${first.cards === 1 ? '' : 's'} revealed` : 'First look'}</span>
-        </Link>
-      ) : <h1>Magic news</h1>}
+      {first && <NextSet s={first} />}
 
       <h2 className="sec-head">Bans</h2>
       <section className="bans">
@@ -97,7 +107,7 @@ export default function MagicNews() {
       <h2 className="sec-head">Headlines</h2>
       {!news.data && !news.error && <Wait as="lines" n={4} />}
       {news.error && !news.data && <Trouble onRetry={news.retry}>The headlines aren’t loading right now.</Trouble>}
-      {news.data && news.data.length === 0 && <p className="small muted mid-line none">No ban news in the last four months</p>}
+      {news.data && news.data.length === 0 && <None ico="news">No ban news in the last four months</None>}
       <div className="news-list">
         {(allNews ? news.data ?? [] : (news.data ?? []).slice(0, HEADLINES)).map((n) => (
           <a key={n.url} className="news-item" href={n.url} target="_blank" rel="noreferrer">
@@ -110,7 +120,7 @@ export default function MagicNews() {
       {(!all.data || upcoming.length === 0 || later.length > 0) && <h2 className="sec-head">{first ? 'Sets after that' : 'Coming sets'}</h2>}
       {!all.data && !all.error && <Wait as="faces" n={3} />}
       {all.error && !all.data && <Trouble onRetry={all.retry}>The set list isn’t loading right now.</Trouble>}
-      {all.data && upcoming.length === 0 && <p className="small muted mid-line none">No coming set is listed yet</p>}
+      {all.data && upcoming.length === 0 && <None ico="calendar">No coming set is listed yet</None>}
       {later.length > 0 && <div className="set-stones">{later.map((s) => <SetStone key={s.code} s={s} />)}</div>}
       {recent.length > 0 && <>
         <h2 className="sec-head">Just released</h2>

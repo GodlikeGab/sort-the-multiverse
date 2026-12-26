@@ -1,11 +1,11 @@
-import { Switch } from './bits';
+import { None, Switch } from './bits';
 import { useEffect, useRef, useState } from 'react';
 import { APP_ID } from './app';
 import { ask } from './say';
 import { play, setSoundsOn, soundsOn } from './sound';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
-  backupError, backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, needsLook, preserveCurrent,
+  statusNow, backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, needsLook, preserveCurrent,
   restoreFromCloud, restoreLocal, useBackupStatus,
 } from './autosave';
 
@@ -55,7 +55,7 @@ export default function BackupPage() {
     if (await ask(title, { yes, danger: true, body: yes === 'Replace' ? 'What is here now is kept as a snapshot first, so this can be undone.' : undefined })) await act(fn);
   };
   const onProgress = (done: number, total: number) => setProgress(`Re-downloading cards… ${done.toLocaleString()} of ${total.toLocaleString()}`);
-  const restored = (r: { projects: number }) => (MAGIC ? `Restored ${r.projects} project${r.projects === 1 ? '' : 's'}.` : 'Restored.');
+  const restored = (r: { projects: number; note: string | null }) => [MAGIC ? `Restored ${r.projects} project${r.projects === 1 ? '' : 's'}.` : 'Restored.', r.note].filter(Boolean).join(' ');
 
   const connect = () => act(async () => {
     const r = await connectCloud(token);
@@ -142,7 +142,7 @@ export default function BackupPage() {
               {st.error && <p className={`small mid-line ${st.soft ? 'muted' : 'error'}`}>{st.error}</p>}
               {st.refused && tokenBox}
               <div className="row pair">
-                <button className="btn" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = backupError(); if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
+                <button className="btn" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = statusNow().error; if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
                 <button className="btn" disabled={busy}
                   onClick={() => void sure('Replace everything on this phone with the GitHub backup?', async () => restored(await restoreFromCloud(onProgress)))}>
                   Restore
@@ -165,7 +165,7 @@ export default function BackupPage() {
           Kept automatically: the latest state and one per day for the last five days you used the app. Use one to go back
           after a mistake{MAGIC ? ', such as deleting a project' : ''}.
         </p>
-        {!snaps.length && <p className="muted small">None yet. The first one is taken shortly after you start using the app.</p>}
+        {!snaps.length && <None>None yet. The first one is taken shortly after you start using the app.</None>}
         <div>
           {snaps.map((s) => (
             <div key={s.id} className="snap-row">
@@ -198,7 +198,7 @@ export default function BackupPage() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (f) void sure('Replace everything on this phone with the backup file?', async () => { await preserveCurrent(); return restored(await importBackup(f)); });
+              if (f) void sure('Replace everything on this phone with the backup file?', async () => { await preserveCurrent(); return restored(await importBackup(f, onProgress)); });
             }} />
         </div>
         {info && (

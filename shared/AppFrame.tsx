@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { APP_ID, THIS_APP } from './app';
 import { needsLook, onlyHere, useBackupStatus } from './autosave';
@@ -7,23 +7,23 @@ import { FreshHost, knowFresh, type Fresh } from './Fresh';
 import { later } from './later';
 import { Icon, TabIcon } from './icons';
 import { SectionLogo, type LogoId } from './logos';
-import { QuickMenu, type Quick } from './Quick';
 import { say, SayHost } from './say';
-import { play } from './sound';
 
 const BackupPage = later(() => import('./BackupPage').then((m) => m.default));
 
 /**
  * The day it is. An installed app stays open in the background for days: coming back to it on
- * another day builds the page afresh, so Home, streaks and "today" are never yesterday's.
+ * another day builds the page afresh, so Home, streaks and "today" are never yesterday's. Past
+ * midnight with the app in hand, too, unless something is open or being typed.
  */
 function useDay() {
   const [day, setDay] = useState(() => new Date().toDateString());
   useEffect(() => {
     const look = () => { if (document.visibilityState === 'visible') setDay(new Date().toDateString()); };
+    const midnight = window.setInterval(() => { if (!document.querySelector('.backdrop, .footer-bar, input:focus, textarea:focus')) look(); }, 60_000);
     document.addEventListener('visibilitychange', look);
     window.addEventListener('focus', look);
-    return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); };
+    return () => { window.clearInterval(midnight); document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); };
   }, []);
   return day;
 }
@@ -48,22 +48,18 @@ function useBackupWatch(atHome: boolean) {
 
 /**
  * The frame of a separate app (rebuilt December 2026, "make the apps the best versions of what
- * they can be"): a slim header, the app's name between two equal round buttons (`corner`, Data by
- * default, and the guide), and a dock at the bottom of the screen, under the thumb: the same
+ * they can be"): a slim header, the app's name between two equal round buttons (Data and the
+ * guide), and a dock at the bottom of the screen, under the thumb: the same
  * number of tabs on each side of a raised Home button (the app's logo). A page's back link sits in
  * the header's left slot (ui.css). Pages with their own bottom bar hide the dock.
  */
-export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], quick, fresh, children }: {
-  logo: LogoId; tabs: [string, string][]; home: string; help: string; corner?: [string, string]; quick?: Quick; fresh?: Fresh; children: ReactNode;
+export function AppFrame({ logo, tabs, home, help, fresh, children }: {
+  logo: LogoId; tabs: [string, string][]; home: string; help: string; fresh?: Fresh; children: ReactNode;
 }) {
   const half = Math.ceil(tabs.length / 2);
   // Where we are along the dock: each tab has its own light (html[data-tab]) and slides in from its side.
   // A page deeper than the tabs comes from the right, and going back out from the left.
-  const { pathname, state } = useLocation();
-  // A jump from the quick menu builds its page afresh: what a page holds is often what it was opened with.
-  const asked = (state as { jump?: number } | null)?.jump ?? 0;
-  const [jump, setJump] = useState(asked);
-  if (asked && asked !== jump) setJump(asked);
+  const { pathname } = useLocation();
   const how = useNavigationType();
   const at = tabs.findIndex(([to]) => pathname === to || pathname.startsWith(`${to}/`));
   const place = pathname === home ? half - 0.5 : tabs.some(([to]) => to === pathname) ? at : null;
@@ -80,36 +76,20 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
     return () => window.clearTimeout(t);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const day = useDay();
-  const look = useBackupWatch(pathname === home) && corner[0] === '/data';
+  const look = useBackupWatch(pathname === home);
   knowFresh(!!fresh);
-  // The logo is Home; held down anywhere, or tapped on Home itself, it opens the quick menu.
-  const [menu, setMenu] = useState(false);
-  useEffect(() => setMenu(false), [pathname]); // a swipe back changes the page under it
-  const hold = useRef(0);
-  const opened = useRef(false);
-  const press = () => {
-    opened.current = false;
-    window.clearTimeout(hold.current);
-    if (quick) hold.current = window.setTimeout(() => { opened.current = true; play('toggle'); setMenu(true); }, 380);
-  };
-  const lift = () => window.clearTimeout(hold.current);
-  const tapHome = (e: MouseEvent) => {
-    lift();
-    if (opened.current) { opened.current = false; e.preventDefault(); return; }
-    if (quick && pathname === home) { e.preventDefault(); setMenu(true); }
-  };
   const tab = ([to, label]: [string, string]) => <NavLink key={to} to={to} end={to === home}><TabIcon label={label} /><span className="tab-label">{label}</span></NavLink>;
   return (
     <div className="app">
       <header className="top-bar">
         <div className="top-bar-in">
-          <NavLink to={corner[0]} className="round corner" data-look={look || undefined} aria-label={look ? `${corner[1]}: the backup needs a look` : corner[1]}><TabIcon label={corner[1]} /></NavLink>
+          <NavLink to="/data" className="round corner" data-look={look || undefined} aria-label={look ? 'Data: the backup needs a look' : 'Data'}><Icon name="data" size={19} className="tab-ico" /></NavLink>
           <div className="top-mid" id="crown"><span className="wordmark">{THIS_APP.name}</span></div>
           <NavLink to={help} className="round" aria-label="Guide"><Icon name="help" size={19} className="tab-ico" /></NavLink>
         </div>
       </header>
       <Suspense fallback={<main className="page" aria-busy="true"><div className="spinner" /></main>}>
-      <Routes key={`${day} ${jump}`}>
+      <Routes key={day}>
         <Route path="/" element={<Navigate to={home} replace />} />
         <Route path="/data" element={<BackupPage />} />
         {children}
@@ -119,11 +99,10 @@ export function AppFrame({ logo, tabs, home, help, corner = ['/data', 'Data'], q
       <nav className="dock" aria-label={THIS_APP.name}>
         <div className="dock-row" style={{ gridTemplateColumns: `repeat(${half}, minmax(0, 1fr)) 64px repeat(${tabs.length - half}, minmax(0, 1fr))` }}>
           {tabs.slice(0, half).map(tab)}
-          <NavLink to={home} end className="dock-home" draggable={false} aria-label={quick && pathname === home ? 'Find anything' : 'Home'} onPointerDown={press} onPointerUp={lift} onPointerLeave={lift} onPointerCancel={lift} onContextMenu={(e) => quick && e.preventDefault()} onClick={tapHome}><SectionLogo id={logo} size={36} />{quick && <span className="dock-find" aria-hidden><span className="ink" data-ico="search" /></span>}</NavLink>
+          <NavLink to={home} end className="dock-home" draggable={false} aria-label="Home"><SectionLogo id={logo} size={36} /></NavLink>
           {tabs.slice(half).map(tab)}
         </div>
       </nav>
-      {menu && quick && <QuickMenu quick={quick} places={[...tabs, ...(tabs.some(([to]) => to === '/data') ? [] : [['/data', 'Data'] as [string, string]]), [help, 'Guide']]} onClose={() => setMenu(false)} />}
       {fresh && <FreshHost fresh={fresh} />}
       <SayHost />
     </div>

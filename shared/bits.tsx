@@ -1,5 +1,5 @@
 /** Small pieces every app shows the same way (sixteenth pass, December 2026). */
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -56,15 +56,30 @@ export function Trouble({ children, onRetry }: { children: string; onRetry?: () 
   );
 }
 
+/**
+ * Nothing here yet, where a page or a tab would otherwise be blank: what is missing as an icon on
+ * glass, one line, a second one when it helps, and at most one thing to do (`children`).
+ */
+export function Empty({ ico, title, text, children }: { ico: string; title: string; text?: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <i className="empty-ico" aria-hidden><i className="ink" data-ico={ico} /></i>
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** Nothing in this one part of a page: a quiet line in the middle. */
+export const None = ({ ico = 'inbox', children }: { ico?: string; children: ReactNode }) => <p className="nothing"><i className="ink" data-ico={ico} aria-hidden /><span>{children}</span></p>;
+
 /** A page whose subject is gone (an old link, something deleted since): says so, and one way out. */
-export function Gone({ children, to, back }: { children: string; to: string; back: string }) {
+export function Gone({ children, to, back, ico = 'search' }: { children: string; to: string; back: string; ico?: string }) {
   return (
     <main className="page">
       <Link to={to} className="back-link">‹ {back}</Link>
-      <div className="empty">
-        <h2>{children}</h2>
-        <Link className="btn primary" to={to}>{back}</Link>
-      </div>
+      <Empty ico={ico} title={children}><Link className="btn primary" to={to}>{back}</Link></Empty>
     </main>
   );
 }

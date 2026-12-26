@@ -1,17 +1,13 @@
-import { Wait } from '../../../shared/bits';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { api, DECISION_META, type Card, type RoundInfo, type Decision, type ProjectState } from '../api';
-import { categoryOf } from '../cards';
-import { copyText, useDebounced } from '../../../shared/hooks';
+import { copyText } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
 import { shareFile } from '../../../shared/share';
+import { api, DECISION_META, type Card, type Decision, type ProjectState } from '../api';
 import { localToday } from '../news';
 import { GOAL_FROM } from '../store';
-import { CardModal, CardTile } from './CardModal';
-import { Emblem } from './Emblem';
-import { Marks } from './TableTop';
-import { Threads } from './Threads';
+import { Stack } from './Deck';
+import { Marks, OnTable } from './TableTop';
 
 /** Moves a card of the current round to another list, and says so with an Undo. `changed` runs both times. */
 export async function moveCard(projectId: number | string, card: Card, d: Decision, changed: () => void) {
@@ -20,76 +16,28 @@ export async function moveCard(projectId: number | string, card: Card, d: Decisi
   say(`${card.name}: ${DECISION_META[d].label.toLowerCase()}`, () => api.takeBack(projectId, card.id).then(changed));
 }
 
+/** No project yet: the table laid, and the way to begin. */
+export const NoProjects = () => (
+  <main className="page home-page">
+    <section className="lead first">
+      <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
+      <h1>Start sorting a deck</h1>
+      <p className="muted">Choose a commander, then go through every card it can play, one swipe at a time.</p>
+      <div className="lead-acts"><Link className="btn primary" to="/magic/new">New project</Link></div>
+    </section>
+  </main>
+);
+
 const VERDICTS: Decision[] = ['cut', 'maybe', 'keep'];
 
 /** Where a card stands, and the way to change it: the three decisions, the present one lit. */
-export function MoveButtons({ current, onMove }: { current: string; onMove: (d: Decision) => void }) {
+export function MoveButtons({ current, onMove }: { current: Decision | null; onMove: (d: Decision) => void }) {
   return (
     <div className="verdicts" role="group" aria-label="Your decision">
       {VERDICTS.map((d) => (
         <button key={d} type="button" className={`${d} ${d === current ? 'on' : ''}`} aria-pressed={d === current} onClick={() => d !== current && onMove(d)}>{DECISION_META[d].label}</button>
       ))}
     </div>
-  );
-}
-
-/**
- * One list of a round (keep / cut / maybe), grouped by card type and
- * sorted A–Z inside each type. `action` adds controls to the card dialog.
- */
-export function CardList({ projectId, round, list, action, version = 0, search = '' }: {
-  projectId: number | string;
-  round: number;
-  list: string;
-  action?: (card: Card, close: () => void) => ReactNode;
-  version?: number; // bump to reload
-  search?: string; // name filter
-}) {
-  const q = useDebounced(search, 250);
-  const [cards, setCards] = useState<Card[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [open, setOpen] = useState<Card | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    setBusy(true);
-    api.roundCards(projectId, round, list, 0, q)
-      .then((r) => { if (!cancelled) { setCards(r.cards); setTotal(r.total); } })
-      .finally(() => !cancelled && setBusy(false));
-    return () => { cancelled = true; };
-  }, [projectId, round, list, version, q]);
-
-  const more = () => {
-    setBusy(true);
-    api.roundCards(projectId, round, list, cards.length, q)
-      .then((r) => setCards((c) => [...c, ...r.cards]))
-      .finally(() => setBusy(false));
-  };
-
-  return (
-    <>
-      {total === 0 && <p className="muted mid-line none">{q ? 'No card with that name here' : 'No cards here'}</p>}
-      <div className="card-wall">
-        {cards.map((c, i) => {
-          const cat = categoryOf(c.typeLine);
-          const first = i === 0 || categoryOf(cards[i - 1].typeLine) !== cat;
-          return (
-            <Fragment key={c.id}>
-              {first && <h2 className="group-head">{cat}</h2>}
-              <CardTile card={c} onClick={() => setOpen(c)} />
-            </Fragment>
-          );
-        })}
-      </div>
-      {busy && <Wait as="cards" n={cards.length ? 3 : 9} />}
-      {!busy && total != null && cards.length < total && (
-        <button type="button" className="btn wide-btn" onClick={more}>Show more, {(total - cards.length).toLocaleString()} left</button>
-      )}
-      {open && (
-        <CardModal card={open} pid={projectId} onClose={() => setOpen(null)} actions={action?.(open, () => setOpen(null))} />
-      )}
-    </>
   );
 }
 
@@ -145,61 +93,13 @@ export function Tally({ projectId, s }: { projectId: number; s: ProjectState }) 
 export function SwipeButtons({ projectId, s }: { projectId: number; s: ProjectState }) {
   const base = `/magic/projects/${projectId}/swipe`;
   if (s.remaining === 0) {
-    return <div className="lead-acts no-ico"><Link className="btn primary" to={base}>{s.maybe > 0 ? `Settle the ${s.maybe.toLocaleString()} maybe${s.maybe === 1 ? '' : 's'}` : 'See how the round ended'}</Link></div>;
+    return <div className="lead-acts"><Link className="btn primary" to={base}>{s.maybe > 0 ? `Settle the ${s.maybe.toLocaleString()} maybe${s.maybe === 1 ? '' : 's'}` : 'See how the round ended'}</Link></div>;
   }
   const open = s.session && s.session.done < s.session.size ? s.session : null;
   return (
-    <div className="lead-acts two no-ico">
+    <div className="lead-acts two">
       <Link className="btn primary" to={base}>{s.reviewed ? 'Continue in order' : 'Start in order'}</Link>
       <Link className="btn" to={`${base}?mode=shuffle`}>{open?.done ? <span>Daily shuffle<small>{open.done} of {open.size}</small></span> : 'Daily shuffle'}</Link>
-    </div>
-  );
-}
-
-/** The cards kept so far, standing in a row you can slide through. A tap opens the card, which can still be moved. */
-export function KeptStrip({ projectId, round, version, onChanged }: { projectId: number | string; round: number; version: unknown; onChanged: () => void }) {
-  const [cards, setCards] = useState<Card[]>([]);
-  const [open, setOpen] = useState<Card | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    api.roundCards(projectId, round, 'keep').then((r) => !cancelled && setCards(r.cards.slice(0, 60))).catch(() => {});
-    return () => { cancelled = true; };
-  }, [projectId, round, version]);
-  if (!cards.length) return null;
-  return (
-    <>
-      <div className="kept-strip">
-        {cards.map((c) => (
-          <button type="button" key={c.id} aria-label={c.name} onClick={() => setOpen(c)}>
-            {c.images.normal ? <img src={c.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}
-          </button>
-        ))}
-      </div>
-      {open && <CardModal card={open} pid={projectId} onClose={() => setOpen(null)}
-        actions={<MoveButtons current="keep" onMove={(d) => void moveCard(projectId, open, d, onChanged).then(() => setOpen(null))} />} />}
-    </>
-  );
-}
-
-/** The rounds one under the other, each as wide as its pool, its threads drawing together to the cards kept. */
-export function Funnel({ projectId, rounds }: { projectId: number | string; rounds: RoundInfo[] }) {
-  if (!rounds.length) return null;
-  const last = rounds[rounds.length - 1];
-  const max = Math.max(1, ...rounds.map((r) => r.pool));
-  return (
-    <div className="funnel">
-      {rounds.map((r, i) => {
-        const next = i + 1 < rounds.length ? rounds[i + 1].pool : last.keep;
-        return (
-          <Link key={r.number} to={`/magic/projects/${projectId}/rounds/${r.number}`} className="funnel-step">
-            <span className="small">Round {r.number}</span>
-            <strong>{r.pool.toLocaleString()}</strong>
-            <Threads total={r.pool} kept={r.keep} left={r.undecided + r.maybe} from={r.pool / max} to={next / max} />
-            <span className="small">{[`${r.cut.toLocaleString()} cut`, r.maybe ? `${r.maybe} maybe` : '', r.undecided ? `${r.undecided.toLocaleString()} left` : ''].filter(Boolean).join(', ')}</span>
-          </Link>
-        );
-      })}
-      <div className="funnel-end"><strong>{last.keep.toLocaleString()}</strong><span>kept</span></div>
     </div>
   );
 }
@@ -208,31 +108,8 @@ const ONE: Record<string, string> = { Sorceries: 'Sorcery', Other: 'Other' };
 /** One of a kind: Creature, Sorcery, Land. */
 export const one = (type: string) => ONE[type] ?? type.replace(/s$/, '');
 
-/** Cards by type: a sign for each, its ring lit by its share of them all. */
-export const TypeRings = ({ types, of }: { types: { type: string; count: number }[]; of: number }) => (
-  <div className={`type-rings ${types.length === 4 || types.length > 6 ? 'four' : ''}`}>
-    {types.map((t) => (
-      <div key={t.type} className="type-ring"><span className="tr-dial"><Marks p={t.count / Math.max(1, of)} /><Emblem type={t.type} /></span><b>{t.count}</b>{t.count === 1 ? one(t.type) : t.type}</div>
-    ))}
-  </div>
-);
-/** The kept cards by type. */
-export function DeckStats({ projectId, version }: { projectId: number | string; version: unknown }) {
-  const [d, setD] = useState<Awaited<ReturnType<typeof api.deckStats>> | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api.deckStats(projectId).then((x) => !cancelled && setD(x)).catch(() => {});
-    return () => { cancelled = true; };
-  }, [projectId, version]);
-
-  if (!d) return null;
-  if (!d.count) return <p className="muted mid-line none">Nothing kept yet this round</p>;
-  return <TypeRings types={d.byType} of={d.count} />;
-}
-
-/** ManaBox-style decklist with download and copy buttons. `version` reloads it. */
-export function ExportBox({ projectId, version, quiet }: { projectId: number | string; version: unknown; /** Another button leads the page. */ quiet?: boolean }) {
+/** The decklist as ManaBox reads it, as a file or copied. `version` reloads it. */
+export function ExportButtons({ projectId, version, quiet }: { projectId: number | string; version: unknown; /** Another button leads the page. */ quiet?: boolean }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof api.exportDeck>> | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -247,24 +124,16 @@ export function ExportBox({ projectId, version, quiet }: { projectId: number | s
     if (await copyText(data.text)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    }
+    } else say('The list could not be copied');
   }, [data]);
 
-  if (!data) return null;
   return (
-    <div className="export-box">
-      <div className="lead-acts">
-        <button type="button" className={`btn ${quiet ? '' : 'primary'}`} disabled={!data.text}
-          onClick={() => void shareFile(new File([data.text], data.fileName, { type: 'text/plain' }))}>
-          Export to ManaBox
-        </button>
-        <button type="button" className="btn" onClick={() => void copy()} disabled={!data.text}>{copied ? 'Copied' : 'Copy the list'}</button>
-      </div>
-      <details className="tuck">
-        <summary>{data.count} card{data.count === 1 ? '' : 's'}</summary>
-        <textarea className="input export" readOnly value={data.text} rows={Math.min(16, Math.max(4, data.text.split('\n').length))}
-          aria-label="The decklist" placeholder="Nothing kept yet" onFocus={(e) => e.currentTarget.select()} />
-      </details>
+    <div className="lead-acts two">
+      <button type="button" className={`btn ${quiet ? '' : 'primary'}`} disabled={!data?.text}
+        onClick={() => data && void shareFile(new File([data.text], data.fileName, { type: 'text/plain' }))}>
+        Export to ManaBox
+      </button>
+      <button type="button" className="btn" onClick={() => void copy()} disabled={!data?.text}>{copied ? 'Copied' : 'Copy the list'}</button>
     </div>
   );
 }

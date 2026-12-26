@@ -14,7 +14,7 @@
  */
 import { api } from './api';
 import { banKey, banList } from './news';
-import { purgeNonCardsEverywhere } from './store';
+import { fillCards, purgeNonCardsEverywhere } from './store';
 
 const EVERY_MS = 12 * 3600_000;
 let running = false;
@@ -49,10 +49,11 @@ export function initNewCards() {
   const repair = done
     ? Promise.resolve()
     : purgeNonCardsEverywhere().then(() => { try { localStorage.setItem(FLAG, '1'); } catch { /* ignore */ } }).catch(() => {});
-  void repair.then(() => window.setTimeout(() => void checkAllProjects(), 4000));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void checkAllProjects();
-  });
+  // Cards a restore could not fetch come first, then the new ones.
+  const look = () => void fillCards().catch(() => {}).then(checkAllProjects);
+  void repair.then(() => window.setTimeout(look, 4000));
+  window.addEventListener('online', look);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });
 }
 
 /** Screens call this to reload when a check has changed a project. Returns the unsubscribe function. */

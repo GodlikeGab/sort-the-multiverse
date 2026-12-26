@@ -19,8 +19,16 @@ const remote = out('git remote get-url origin');
 const name = out('git config user.name');
 const email = out('git config user.email');
 const version = out('git rev-parse --short HEAD');
-const dryRun = process.argv.includes('--dry-run'); // builds the branch's new content without pushing
 
+const words = process.argv.slice(2);
+// Builds and shows what would change, without pushing. npm takes the flag of "npm run deploy --dry-run"
+// for itself, so that way of writing it is read from npm.
+const dryRun = words.includes('--dry-run') || process.env.npm_config_dry_run === 'true';
+const stop = (why) => { console.error(`${why} Nothing was published.`); process.exit(1); };
+if (words.some((w) => w !== '--dry-run')) stop(`Not understood: ${words.join(' ')} (only --dry-run is known).`);
+if (!dryRun && out('git status --porcelain')) stop('Commit first: what is published must be in the repository.');
+
+run('npm test'); // one that fails stops here: nothing is published
 run('npm run build');
 
 for (let attempt = 1; ; attempt++) {

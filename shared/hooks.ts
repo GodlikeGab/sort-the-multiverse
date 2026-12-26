@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
@@ -7,6 +7,29 @@ export function useDebounced<T>(value: T, ms = 300): T {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
+}
+
+/**
+ * Words being typed: kept a moment after the last key, and at once when the field or the app goes
+ * away, so nothing typed is ever lost. Gives the text, what to call as it changes, and a way to keep
+ * it now (before deleting the thing it belongs to, say).
+ */
+export function useTyped(value: string, save: (text: string) => void) {
+  const [text, setText] = useState(value);
+  const box = useRef({ kept: value, text: value, save, t: 0 });
+  box.current.save = save;
+  const keep = useCallback(() => {
+    const b = box.current;
+    window.clearTimeout(b.t);
+    if (b.text !== b.kept) { b.kept = b.text; b.save(b.text); }
+  }, []);
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState === 'hidden') keep(); };
+    document.addEventListener('visibilitychange', hide);
+    return () => { document.removeEventListener('visibilitychange', hide); keep(); };
+  }, [keep]);
+  const type = (v: string) => { box.current.text = v; setText(v); window.clearTimeout(box.current.t); box.current.t = window.setTimeout(keep, 600); };
+  return [text, type, keep] as const;
 }
 
 /** Copies text; falls back to execCommand because phones on http:// have no clipboard API. */
@@ -32,12 +55,3 @@ export async function copyText(text: string, fallbackEl?: HTMLTextAreaElement | 
   if (!fallbackEl) el.remove();
   return ok;
 }
-
-/** For a row of `n` equal bars: a tap picks the nearest one, and a finger sliding along reads each in turn. */
-export const scrub = (n: number, pick: (i: number) => void) => {
-  const read = (e: PointerEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    if (r.width) pick(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * n))));
-  };
-  return { style: { touchAction: 'pan-y' as const }, onPointerDown: read, onPointerMove: read };
-};

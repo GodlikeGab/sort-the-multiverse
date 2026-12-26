@@ -1,28 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, projectCardImage, projectThumb, type Project, type RoundInfo, type SortKey } from '../api';
-import { ArtPicker } from '../components/ArtPicker';
-import { DeckStats, ExportBox, Funnel, KeptStrip, SwipeButtons, Tally } from '../components/Shared';
-import { FindCard } from '../components/FindCard';
-import { Binder } from '../components/Binder';
-import { CardModal } from '../components/CardModal';
-import { Turnable } from '../../../shared/Solid';
-import { Light, Stack, useBehind } from '../components/Deck';
-import { OnTable } from '../components/TableTop';
-import { FaceOff } from '../components/FaceOff';
-import { Recent } from '../components/Recent';
-import { RoundStoryCard } from '../components/RoundStory';
-import { DeckPoster } from '../components/DeckPoster';
-import { Pace, TypeRings } from '../components/Progress';
-import { onProjectsChanged } from '../newcards';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
-import { Crown } from '../../../shared/Crown';
 import { when } from '../../../shared/BackupPage';
+import { Crown } from '../../../shared/Crown';
 import { ask, askText, say } from '../../../shared/say';
-import { underName } from './Home';
+import { Turnable } from '../../../shared/Solid';
+import { api, projectCardImage, projectThumb, underName, type Project, type RoundInfo, type SortKey } from '../api';
+import { ArtPicker } from '../components/ArtPicker';
+import { CardModal } from '../components/CardModal';
+import { Light, Stack, useBehind } from '../components/Deck';
+import { SwipeButtons, Tally } from '../components/Shared';
+import { OnTable } from '../components/TableTop';
+import { onProjectsChanged } from '../newcards';
 
-type View = 'now' | 'kept' | 'more';
-const VIEWS: [View, string][] = [['now', 'This round'], ['kept', 'Kept cards'], ['more', 'Settings']];
 const ORDERS: [SortKey, string][] = [['type', 'Type, then name'], ['name', 'Name'], ['cmc', 'Mana value'], ['color', 'Color'], ['random', 'Random']];
 
 /** What a check for new cards added last: the cards back from the ban list first. */
@@ -37,6 +27,7 @@ function Added({ last }: { last: NonNullable<Project['lastAdded']> }) {
   );
 }
 
+/** One project: where its round stands, the new cards found for it, its earlier rounds and its settings. */
 export default function ProjectPage() {
   const { id } = useParams();
   const pid = id!;
@@ -45,19 +36,7 @@ export default function ProjectPage() {
   const [rounds, setRounds] = useState<RoundInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [view, setView] = useState<View>('now');
-  const [finding, setFinding] = useState(false);
-  const [sheet, setSheet] = useState<'binder' | 'duel' | 'recent' | 'poster' | 'leader' | 'art' | null>(null);
-  // The quick menu asks for a card here: ?find=<name>
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('find');
-  const [start, setStart] = useState('');
-  useEffect(() => {
-    if (!asked) return;
-    setView('now'); setStart(asked); setFinding(true);
-    setParams({}, { replace: true });
-  }, [asked, setParams]);
-
+  const [sheet, setSheet] = useState<'leader' | 'art' | null>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
 
   const load = useCallback(() => {
@@ -79,11 +58,11 @@ export default function ProjectPage() {
 
   const behind = useBehind(p?.status === 'ready' ? p.id : null, p?.state?.keep);
 
-  if (error) return <Gone to="/magic/projects" back="Projects">{error}</Gone>;
+  if (error) return <Gone to="/magic/projects" back="Projects" ico="cards">{error}</Gone>;
   if (!p) return <main className="page"><div className="spinner" /></main>;
 
   const remove = async () => {
-    if (!await ask(`Delete “${p.name}”?`, { yes: 'Delete', body: 'Its cards, decisions, notes and printings go with it. This cannot be undone.', danger: true })) return;
+    if (!await ask(`Delete “${p.name}”?`, { yes: 'Delete', body: 'Its cards, decisions and printings go with it. This cannot be undone.', danger: true })) return;
     await api.deleteProject(p.id);
     navigate('/magic/projects', { replace: true });
   };
@@ -103,7 +82,7 @@ export default function ProjectPage() {
     await to(name);
     say(`Now called ${name}`, () => to(was));
   };
-  const resort = (sort: SortKey) => api.reorder(p.id, sort).then((x) => { setP(x); say('Cards put in the new order'); }).catch((e) => setError(e.message));
+  const resort = (sort: SortKey) => api.reorder(p.id, sort).then((x) => { setP(x); say('Cards put in the new order'); }).catch((e) => say(e.message));
 
   const art = projectCardImage(p);
   const lead = (
@@ -116,8 +95,7 @@ export default function ProjectPage() {
   );
   const sheets = <>
     {sheet === 'art' && <ArtPicker project={p} onSaved={setP} onClose={closeSheet} />}
-    {sheet === 'leader' && p.commander && <CardModal card={p.commander} image={p.art?.card} onClose={closeSheet}
-      actions={<button type="button" className="btn wide-btn" onClick={() => setSheet('art')}>Change the picture</button>} />}
+    {sheet === 'leader' && p.commander && <CardModal card={p.commander} image={p.art?.card} onClose={closeSheet} />}
   </>;
 
   if (p.status !== 'ready') {
@@ -149,68 +127,40 @@ export default function ProjectPage() {
   }
 
   const s = p.state!;
+  const past = rounds.filter((r) => r.status === 'closed').reverse();
   return (
     <main className="page project-page">
       <Light src={art} />
       <Link to="/magic/projects" className="back-link">‹ Projects</Link>
       {lead}
+      <SwipeButtons projectId={p.id} s={s} />
+      <section className="round-now">
+        <strong className="figure">{(s.remaining || s.maybe || s.keep).toLocaleString()}</strong>
+        <p className="muted">{s.remaining ? `card${s.remaining === 1 ? '' : 's'} left in round ${s.round}` : s.maybe ? `maybe${s.maybe === 1 ? '' : 's'} to settle in round ${s.round}` : `kept, round ${s.round} is decided`}</p>
+        {s.remaining > 0 && <div className="progress" aria-hidden><span style={{ width: `${s.total ? (s.reviewed / s.total) * 100 : 0}%` }} /></div>}
+        <Tally projectId={p.id} s={s} />
+        {p.load.warning && <p className="notice mid-line">{p.load.warning}</p>}
+      </section>
 
-      <div className="seg views" role="group" aria-label="Show">
-        {VIEWS.map(([v, t]) => <button key={v} type="button" className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{t}</button>)}
-      </div>
+      <h2 className="sec-head">New cards</h2>
+      <section className="new-cards">
+        {s.newCount > 0 && <span className="count-pill soon">{s.newCount} to decide</span>}
+        <p className="small muted">Checked {when(p.scannedAt)}</p>
+        {p.lastAdded && <Added last={p.lastAdded} />}
+        <button type="button" className="btn wide-btn" disabled={checking} onClick={checkNew}>{checking ? 'Checking…' : 'Check now'}</button>
+      </section>
 
-      {view === 'now' && <>
-        <SwipeButtons projectId={p.id} s={s} />
-        <section className="round-now">
-          <strong className="figure">{(s.remaining || s.maybe || s.keep).toLocaleString()}</strong>
-          <p className="muted">{s.remaining ? `card${s.remaining === 1 ? '' : 's'} left in round ${s.round}` : s.maybe ? `maybe${s.maybe === 1 ? '' : 's'} to settle in round ${s.round}` : `kept, round ${s.round} is decided`}</p>
-          {s.remaining > 0 && <div className="progress" aria-hidden><span style={{ width: `${s.total ? (s.reviewed / s.total) * 100 : 0}%` }} /></div>}
-          <Tally projectId={p.id} s={s} />
-          {p.load.warning && <p className="notice mid-line">{p.load.warning}</p>}
-        </section>
-        <div className="quick-tiles acts">
-          <button type="button" className="quick-tile" onClick={() => { setStart(''); setFinding(true); }}><i className="ink" data-ico="search" aria-hidden />Find a card</button>
-          {s.reviewed > 0 && <button type="button" className="quick-tile" onClick={() => setSheet('recent')}><i className="ink" data-ico="history" aria-hidden />Last decisions</button>}
-          <Link className="quick-tile" to={`/magic/projects/${p.id}/rounds/${s.round}`}><i className="ink" data-ico="list" aria-hidden />The lists</Link>
-          {s.resolved && s.keep > 0 && <Link className="quick-tile" to={`/magic/projects/${p.id}/printings`}><i className="ink" data-ico="image" aria-hidden />Printings</Link>}
+      {past.length > 0 && <>
+        <h2 className="sec-head">Earlier rounds</h2>
+        <div className="rows">
+          {past.map((r) => (
+            <Link key={r.number} className="opt-row" to={`/magic/projects/${p.id}/rounds/${r.number}`}><span>Round {r.number}</span><em>{r.pool.toLocaleString()} down to {r.keep.toLocaleString()}</em><i className="go" aria-hidden /></Link>
+          ))}
         </div>
-
-        {s.remaining > 0 && Object.keys(s.byType).length > 1 && <><h2 className="sec-head">By card type</h2><TypeRings projectId={p.id} s={s} /></>}
-        {s.remaining > 0 && <><h2 className="sec-head">Your pace</h2><Pace s={s} /></>}
-
-        <h2 className="sec-head">New cards</h2>
-        <section className="new-cards">
-          {s.newCount > 0 && <span className="count-pill soon">{s.newCount} to decide</span>}
-          <p className="small muted">Checked {when(p.scannedAt)}</p>
-          {p.lastAdded && <Added last={p.lastAdded} />}
-          <button type="button" className="btn wide-btn" disabled={checking} onClick={checkNew}>{checking ? 'Checking…' : 'Check now'}</button>
-        </section>
       </>}
 
-      {view === 'kept' && <>
-        <section className="round-now">
-          <strong className="figure">{s.keep.toLocaleString()}</strong>
-          <p className="muted">card{s.keep === 1 ? '' : 's'} kept</p>
-        </section>
-        {s.keep > 0 && <>
-          <KeptStrip projectId={p.id} round={s.round} version={`${s.keep}-${s.round}`} onChanged={load} />
-          <div className="quick-tiles acts">
-            <button type="button" className="quick-tile" onClick={() => setSheet('binder')}><i className="ink" data-ico="binder" aria-hidden />Binder</button>
-            {s.keep > 1 && <button type="button" className="quick-tile" onClick={() => setSheet('duel')}><i className="ink" data-ico="versus" aria-hidden />Face-off</button>}
-            {s.keep >= 20 && s.keep <= 99 && <Link className="quick-tile" to={`/magic/projects/${p.id}/table`}><i className="ink" data-ico="table" aria-hidden />Playtest</Link>}
-            {s.keep <= 120 && <button type="button" className="quick-tile" onClick={() => setSheet('poster')}><i className="ink" data-ico="image" aria-hidden />Poster</button>}
-          </div>
-          <h2 className="sec-head">By card type</h2>
-          <DeckStats projectId={p.id} version={`${s.keep}-${s.round}`} />
-        </>}
-        <h2 className="sec-head">Round by round</h2>
-        <Funnel projectId={p.id} rounds={rounds} />
-        {s.resolved && <RoundStoryCard project={p} />}
-        <h2 className="sec-head">The decklist</h2>
-        <ExportBox projectId={p.id} version={`${s.keep}-${s.round}-${s.complete}`} />
-      </>}
-
-      {view === 'more' && <section className="settings">
+      <h2 className="sec-head">Settings</h2>
+      <section className="settings">
         <div className="rows">
           <button type="button" className="opt-row" onClick={() => void rename()}><span>Name</span><em>{p.name}</em><i className="go" aria-hidden /></button>
           <button type="button" className="opt-row" onClick={() => setSheet('art')}><span>Picture</span><em>{p.art ? p.art.label.replace(' · ', ', ') : 'The commander'}</em><i className="go" aria-hidden /></button>
@@ -223,13 +173,7 @@ export default function ProjectPage() {
             <button type="button" className="btn wide-btn" onClick={() => navigate('/magic/new', { state: { from: p } })}>New project from this search</button></div>
         </details>
         <button type="button" className="btn danger ghost" onClick={() => void remove()}>Delete project</button>
-      </section>}
-
-      {sheet === 'recent' && <Recent projectId={p.id} onChanged={load} onClose={closeSheet} />}
-      {finding && <FindCard key={start} start={start} projectId={p.id} onChanged={load} onClose={() => setFinding(false)} />}
-      {sheet === 'binder' && <Binder projectId={p.id} onChanged={load} onClose={closeSheet} />}
-      {sheet === 'duel' && <FaceOff projectId={p.id} onChanged={load} onClose={closeSheet} />}
-      {sheet === 'poster' && <DeckPoster project={p} onClose={closeSheet} />}
+      </section>
       {sheets}
     </main>
   );
