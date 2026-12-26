@@ -5,12 +5,13 @@ Told by the owner on December 26, 2026. **Nothing of it is built before they say
 ## What they want
 
 - **Play a deck made in the app against computer opponents**, a whole game of Commander with its rules, turns and opponents, with "the polish and like the look and feel of like a digital card game". For the feel they named Hearthstone; for the rules, Commander as it is played in person.
-- **What for:** to test a deck before buying its cards or taking it to a table, to practise the rules, and to meet commanders and cards they have never seen.
+- **A real game, not a free table.** Not cards put down anywhere with nothing that follows: a land tapped gives its mana, a spell costs it, the rules hold, and others play against you.
+- **What for:** to test a deck before buying its cards or taking it to a table, to practise the rules, and to meet commanders and cards they have never seen. A deck that proves itself here is one to buy (its printings and prices are in the app already).
 - **Brackets.** A finished deck is looked at card by card and put in its bracket, with the reasons.
 - **Each opponent has its own bracket**, chosen seat by seat and free of your own: yours can be a 2 and theirs a 3, a 4 and a 1, "and see like how a game like that would plan out". The bracket is the difficulty.
 - **Each opponent brings a random commander**, a new one every time until all have been seen, and a deck made for it on the spot.
 - **Those decks are cohesive, at every bracket**: "I don't want to have like a commander with 99 artifacts that do nothing", but what a person would have built around that commander. The bracket decides what is allowed in it and how strong and consistent it is (combos too, where they are allowed), never whether it makes sense.
-- **Movement for every part of the game, not for every card**: drawing, a card arriving, tapping, attacking, blocking. Casting your commander gets an effect of its own, one for all commanders. "I don't think we can add like animations and visual effects for absolutely every card."
+- **Movement for nearly every part of the game, not for every card**: drawing, a card arriving, tapping, attacking, blocking. The mana a land gives is seen, and floats in sight until it is spent. Casting your commander gets an effect of its own, one for all commanders. "I don't think we can add like animations and visual effects for absolutely every card."
 - **Everything that happens can be opened and understood**, like the details behind a roll in Baldur's Gate 3: a record of the game, "kind of like a stack", where each result shows all that led to it: what was cast, what triggered, what changed a number, and the rule behind it in plain words. It is there to learn from, and to see whether the deck does what it was built to do.
 - **For the owner alone**: not for a store, not for other people.
 - The life counter, the dice and the coin (`docs/add-ons.md`) come back "eventually", for games in person. Not part of this.
