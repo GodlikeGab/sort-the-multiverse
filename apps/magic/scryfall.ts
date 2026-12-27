@@ -154,7 +154,7 @@ export function toCard(c: any): Card {
   };
 }
 
-type Asked = { oracle_id: string } | { id: string } | { name: string } | { set: string; collector_number: string };
+export type Asked = { oracle_id: string } | { id: string } | { name: string } | { set: string; collector_number: string };
 /** Up to 75 cards at once, by whatever names them; those Scryfall does not know are missing from the answer. */
 function collection(identifiers: Asked[]): Promise<any[]> {
   return schedule(async () => {
@@ -230,7 +230,7 @@ export interface Printing {
 }
 /** Market prices in US dollars; null where there is none. */
 export interface Prices { usd: number | null; usdFoil: number | null; usdEtched: number | null }
-const pricesIn = (c: any): Prices => ({ usd: num(c.prices?.usd), usdFoil: num(c.prices?.usd_foil), usdEtched: num(c.prices?.usd_etched) });
+export const pricesIn = (c: any): Prices => ({ usd: num(c.prices?.usd), usdFoil: num(c.prices?.usd_foil), usdEtched: num(c.prices?.usd_etched) });
 
 const PROMO_LABELS: Record<string, string> = {
   serialized: 'Serialized', galaxyfoil: 'Galaxy foil', surgefoil: 'Surge foil', textured: 'Textured foil',
@@ -273,10 +273,10 @@ export function toPrinting(c: any): Printing {
     back: c.image_uris ? null : c.card_faces?.[1]?.image_uris?.normal ?? null, prices: pricesIn(c),
   };
 }
-/** A printing becomes a pick; one that only comes in foil is foil. */
+/** A printing becomes a pick; one that only comes in foil is foil, and one that never does is not. */
 export const toPick = (pr: Printing, foil: boolean): PrintingPick => ({
   scryfallId: pr.scryfallId, set: pr.set, setName: pr.setName, number: pr.number, image: pr.image,
-  labels: pr.labels, finishes: pr.finishes, foil: pr.finishes.includes('nonfoil') ? foil : true,
+  labels: pr.labels, finishes: pr.finishes, foil: !pr.finishes.includes('nonfoil') || (foil && pr.finishes.some((f) => f !== 'nonfoil')),
 });
 
 /** Every paper printing of a card (all arts, variants and treatments), newest first. */

@@ -7,13 +7,13 @@ import { Marks } from './TableTop';
  * A round button: the stone table, small. Its ring of marks is lit as far as `lit` says (0 to 1), and
  * always counts something: today's cards on the way in, the ones dealt on the shuffle.
  */
-export function Disc({ to, href, onClick, ico, sign, name, say, lit = 0, big, tone = '', disabled }: {
-  to?: string; /** A page beside this app. */ href?: string; onClick?: () => void; ico?: string; /** A letter in place of a drawing. */ sign?: ReactNode; name: string; /** What it is, in full, for those who hear it. */ say?: string; lit?: number; big?: boolean; tone?: string; disabled?: boolean;
+export function Disc({ to, state, href, onClick, ico, sign, name, say, lit = 0, big, tone = '', disabled }: {
+  to?: string; state?: unknown; /** A page beside this app. */ href?: string; onClick?: () => void; ico?: string; /** A letter in place of a drawing. */ sign?: ReactNode; name: string; /** What it is, in full, for those who hear it. */ say?: string; lit?: number; big?: boolean; tone?: string; disabled?: boolean;
 }) {
   const inside = <><span className="disc-room"><span className="disc-stone"><Marks p={lit} n={big ? 50 : 40} thick={big ? 8 : 10} />{sign ? <em aria-hidden>{sign}</em> : <i className="ink" data-ico={ico} aria-hidden />}</span></span><b>{name}</b></>;
   const how = { className: `disc ${big ? 'big' : ''} ${tone}`, 'aria-label': say };
   if (href) return <a href={href} {...how}>{inside}</a>;
-  return to && !disabled ? <Link to={to} onClick={onClick} {...how}>{inside}</Link> : <button type="button" onClick={onClick} disabled={disabled} {...how}>{inside}</button>;
+  return to && !disabled ? <Link to={to} state={state} onClick={onClick} {...how}>{inside}</Link> : <button type="button" onClick={onClick} disabled={disabled} {...how}>{inside}</button>;
 }
 
 /**

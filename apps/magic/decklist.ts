@@ -3,7 +3,7 @@
  * hand. Nothing is looked up here; a line becomes how many, which name and, where it says so, which
  * printing. What stands beside the deck (sideboard, maybes, tokens) is set apart.
  */
-export interface Line { n: number; name: string; set?: string; number?: string; foil?: boolean; /** It may be a heading of the list's own: no card by that name is no loss. */ unsure?: boolean }
+export interface Line { n: number; name: string; set?: string; number?: string; /** The printing's Scryfall id, where a list gives it. */ sid?: string; foil?: boolean; /** It may be a heading of the list's own: no card by that name is no loss. */ unsure?: boolean }
 export interface DeckList { /** The name the list gives itself. */ name?: string; leaders: Line[]; main: Line[]; beside: Line[] }
 
 const COUNT = String.raw`[\s:]*(\(\s*\d+\s*\)|\d+)?[\s:]*`;
@@ -77,3 +77,45 @@ export function readList(text: string): DeckList {
   return out;
 }
 const tidy = ({ n, name, set, number, foil, unsure }: Line): Line => ({ n, name, ...(set ? { set } : {}), ...(number ? { number } : {}), ...(foil ? { foil } : {}), ...(unsure ? { unsure } : {}) });
+
+/** One row of a table with commas (or semicolons, or tabs); a field in quotes may hold them, and line breaks. */
+function rowsOf(text: string): string[][] {
+  const t = text.replace(/^\uFEFF/, '').replace(/^"?sep=.*\r?\n/i, ''), first = t.slice(0, t.indexOf('\n') + 1 || undefined);
+  const sep = [',', ';', '\t'].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
+  const rows: string[][] = [[]];
+  let field = '', quoted = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quoted) { if (c !== '"') field += c; else if (t[i + 1] === '"') { field += c; i++; } else quoted = false; }
+    else if (c === '"' && !field.trim()) { quoted = true; field = ''; }
+    else if (c === sep) { rows.at(-1)!.push(field); field = ''; }
+    else if (c === '\n') { rows.at(-1)!.push(field); rows.push([]); field = ''; }
+    else if (c !== '\r') field += c;
+  }
+  rows.at(-1)!.push(field);
+  return rows.filter((r) => r.some((x) => x.trim()));
+}
+const COLUMNS: [keyof Line | 'finish', RegExp][] = [
+  ['n', /^(quantity|count|qty|amount|reg qty|total qty)$/], ['name', /^(card ?name|name|card)$/], ['sid', /^scryfall ?id$/],
+  ['set', /^(set ?code|edition ?code|set|edition)$/], ['number', /^(collector ?number|card ?number|number|collector ?#)$/], ['finish', /^(foil|finish|printing|is ?foil)$/],
+];
+/**
+ * A list of single cards: the table ManaBox, Moxfield, Archidekt, Deckbox or Dragon Shield exports (told
+ * by its headings), else a plain list with a card on every line. A row without a name or an id is kept as a
+ * line that finds nothing, so that it is named with what was not found.
+ */
+export function readCards(text: string): Line[] {
+  const rows = rowsOf(text), heads = (rows[0] ?? []).map((h) => h.trim().toLowerCase().replace(/[_-]/g, ' '));
+  const at = new Map<string, number>();
+  for (const [key, re] of COLUMNS) { const i = heads.findIndex((h) => re.test(h)); if (i >= 0) at.set(key, i); }
+  if (heads.length < 2 || !(at.has('name') || at.has('sid'))) { const l = readList(text); return [...l.leaders, ...l.main, ...l.beside]; }
+  return rows.slice(1).flatMap((r): Line[] => {
+    const v = (k: string) => (at.has(k) ? r[at.get(k)!]?.trim() ?? '' : ''), n = v('n') === '' ? 1 : Math.floor(Number(v('n')));
+    if (!(n > 0)) return []; // none of it: a wish, or something that is no card
+    const set = v('set').toLowerCase(), sid = v('sid').toLowerCase();
+    return [{
+      n, name: v('name').replace(/[’‘]/g, '\''), ...(/^[a-z0-9_]{2,6}$/.test(set) ? { set } : {}), ...(v('number') ? { number: v('number') } : {}),
+      ...(/^[0-9a-f-]{36}$/.test(sid) ? { sid } : {}), ...(/^(foil|etched|true|yes|1|x)\b/i.test(v('finish')) || /\bfoil\b/i.test(v('finish').replace(/non-?foil/i, '')) ? { foil: true } : {}),
+    }];
+  });
+}

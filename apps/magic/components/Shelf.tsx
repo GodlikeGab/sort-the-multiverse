@@ -23,8 +23,8 @@ type Part = [Element, (p: number) => Look];
  * and `opacity`), so nothing the page does meanwhile can hold it up. `words` is what stands under the
  * decks: it is there only for the deck in the middle.
  */
-export function Shelf({ decks, at, setAt, behind, onOpen, words }: {
-  decks: OnShelf[]; at: number; setAt: (i: number) => void; behind: (string | null)[]; onOpen: (i: number) => void; words: RefObject<HTMLElement | null>;
+export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpen, words }: {
+  label?: string; decks: OnShelf[]; at: number; setAt: (i: number) => void; behind: (string | null)[]; onOpen: (i: number) => void; words: RefObject<HTMLElement | null>;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const n = decks.length;
@@ -176,7 +176,7 @@ export function Shelf({ decks, at, setAt, behind, onOpen, words }: {
 
   return (
     <>
-      <div className="on-table recede shelf" ref={root} role="group" aria-label="Your projects" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      <div className="on-table recede shelf" ref={root} role="group" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(e) => { if (s.current.dragged) { s.current.dragged = false; e.preventDefault(); e.stopPropagation(); } }}
         onKeyDown={(e) => { const by = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (by && at + by >= 0 && at + by < n) { e.preventDefault(); settle(at + by); root.current?.querySelectorAll<HTMLElement>('.shelf-item')[at + by]?.focus({ preventScroll: true }); } }}>
         <TurnTable near={at} decks={decks.map((d) => ({ key: d.id, colors: d.colors, lit: d.lit }))} />

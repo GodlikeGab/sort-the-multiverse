@@ -340,6 +340,8 @@ html[data-crown] #crown .crown { opacity: 1; transform: none; }
 .dock-row a.active:not(.dock-home) .tab-ico { color: color-mix(in srgb, var(--glow) 82%, #fff); }
 .dock-row a.active:not(.dock-home)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgb(var(--frost) / 0.12); box-shadow: inset 0 0 0 0.5px rgb(var(--frost) / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.1); }
 .dock-row a.active .riches { color: #ffd479; }
+.dock-row a.active .jewel { color: #6fe3ff; }
+.dock-row a.active .hot { color: #ffb15c; }
 .dock-row a[data-pressed] { transform: scale(0.92); }
 .dock-row .dock-home { justify-self: center; width: 54px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle at 50% 12%, #2b3b41, #070b0c 68%); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.32), 0 0 0 1px rgb(0 0 0 / 0.7), 0 6px 16px -4px #000; }
 .dock-row .dock-home.active { background: radial-gradient(circle at 50% 108%, rgb(var(--cy) / 0.55), transparent 62%), radial-gradient(circle at 50% 12%, #2b3b41, #070b0c 68%); }

@@ -7,13 +7,14 @@ export default function HelpPage() {
     <Guide>
       <div className="page-head"><h1>Magic guide</h1></div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left. The decks you already own have a place too.
+        Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left. What you already own has a place too.
       </p>
 
       <h2>The five places</h2>
       <ul>
-        <li><strong>Forge</strong>: your projects and your decks.</li>
-        <li><strong>Collection</strong> and <strong>Search</strong>, the magnifier in the middle, are still empty.</li>
+        <li><strong>Forge</strong>: your projects, where decks are made.</li>
+        <li><strong>Collection</strong>: what you own, with what it is worth. Cards, decks, precons and other formats.</li>
+        <li><strong>Search</strong>, the magnifier in the middle, is still empty.</li>
         <li><strong>Play</strong> opens with a code, asked for once.</li>
         <li><strong>News</strong>: bans and coming sets.</li>
         <li><strong>Home</strong> is where the app opens. Tap the app’s name at the top to come back to it.</li>
@@ -95,12 +96,15 @@ export default function HelpPage() {
         <li><strong>Not happy yet?</strong> Start another round from the deck’s page. Before the deck is finished, <em>Export</em> under Settings gives what you keep so far.</li>
       </ul>
 
-      <h2>Your own decks</h2>
+      <h2>The collection</h2>
       <ul>
-        <li><strong>Decks</strong>, at the top of the Forge, are the decks you already have: nothing in them is sorted or counted down.</li>
-        <li><strong>New deck</strong> asks where it comes from. <em>A precon</em>: every official Commander deck, found by its name, its set or its commander. <em>A list</em>: paste one from ManaBox, Moxfield, Archidekt, Arena or anywhere else. <em>Card by card</em>: begin with a commander, or with nothing.</li>
-        <li><strong>The list keeps its printings</strong> when it names them (set, number, foil). A line no card was found for is shown to you before the deck is made.</li>
-        <li><strong>On a deck’s page</strong> its cards stand on ledges by type. <em>Add cards</em> searches all of Magic; tap a card to change how many there are, take it out, make it the commander, or choose its printing.</li>
+        <li><strong>Four parts</strong>, each with its total at the top. <em>Cards</em>: the single ones. <em>Decks</em>: your own, and every project you finished. <em>Precons</em>: the Commander decks Wizards sold. <em>Other</em>: decks for other ways to play, such as the Secret Lair deck of Dandân.</li>
+        <li><strong>Add cards</strong> finds a card by its name, in the printing you have. Tap it, then count with − and +; foil and not foil are counted apart.</li>
+        <li><strong>Bring a list</strong> reads the file another app exports (ManaBox, Moxfield, Archidekt, Dragon Shield…) or a pasted list. What it did not find is named, and nothing is added before you say so.</li>
+        <li><strong>The two arrows</strong> beside the search set the order (newest, name, price, mana value, set) and show one color or type only.</li>
+        <li><strong>New deck</strong> takes a precon by its name, its set or its commander, a pasted list, or begins card by card. The list keeps its printings when it names them.</li>
+        <li><strong>On a deck’s page</strong> its cards stand on ledges by type. <em>Add cards</em> searches all of Magic; tap a card to change how many there are, take it out, make it the commander, or choose its printing. <em>Stands with</em> moves the deck to another part.</li>
+        <li><strong>What it is worth</strong> is the sum of today’s prices, each card in your printing; without one chosen, in the printing Scryfall shows. Cards without a price are not counted.</li>
         <li><strong>Copy and Export</strong> give the same list as for a finished project.</li>
       </ul>
 
@@ -121,7 +125,7 @@ export default function HelpPage() {
 
       <h2>Manage projects</h2>
       <ul>
-        <li><strong>The Forge.</strong> <em>Projects</em> are being sorted, <em>Decks</em> are the ones you already have. They stand round the table: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
+        <li><strong>The Forge.</strong> Your projects stand round the table: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
         <li><strong>Settings</strong>, at the end of a project’s page: its name, its picture, the order of the cards left, the search behind it, <em>New project from this search</em> and <em>Delete project</em>.</li>
       </ul>
 

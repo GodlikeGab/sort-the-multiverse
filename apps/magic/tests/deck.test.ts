@@ -181,11 +181,13 @@ test('nothing on a page can sway a decision: prices stand on the printings of a 
   const pages = ['pages', 'components'].flatMap((d) => fs.readdirSync(root + d).map((f) => `${d}/${f}`));
   assert.ok(pages.length > 10);
   const uses = (re: RegExp) => pages.filter((f) => re.test(fs.readFileSync(root + f, 'utf8').replace(/>[^<>{}]*</g, '><'))).sort(); // what is used, not what is said
-  // The sheet of a card (its printings), the printings of the finished deck; the builder's filter only says which cards to look for.
-  assert.deepEqual(uses(/\bprices\b|deckPrices|pricesOf|\bmoney\(|\busd\b|\.eur\b/), ['components/CardModal.tsx', 'components/Prints.tsx', 'components/SearchBuilder.tsx', 'pages/PrintingsPage.tsx']);
+  // The sheet of a card (its printings), the printings of the finished deck, the collection; the builder's filter only says which cards to look for.
+  assert.deepEqual(uses(/\bprices\b|deckPrices|pricesOf|\bmoney\(|\busd\b|\.eur\b/), ['components/CardModal.tsx', 'components/OwnedSheet.tsx', 'components/Prints.tsx', 'components/SearchBuilder.tsx', 'pages/Collection.tsx', 'pages/DeckPage.tsx', 'pages/OwnedCards.tsx', 'pages/PrintingsPage.tsx']);
+  // What is worth something is yours already: in the collection a project shows only once every card of it is decided.
+  assert.deepEqual(uses(/usePrices/), ['components/OwnedSheet.tsx', 'pages/Collection.tsx', 'pages/DeckPage.tsx', 'pages/OwnedCards.tsx']);
   assert.deepEqual(uses(/<Prints\b/), ['components/CardModal.tsx']);
   // Under the card the sheet opens on stands no price: only a printing taken from the ledge brings its own.
   assert.equal((fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8').match(/pricesOf\(/g) ?? []).length, 1);
-  assert.match(fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8'), /\{held && <p className="held-line".*pricesOf\(held\)/);
+  assert.match(fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8'), /\{held && !onHold && <p className="held-line".*pricesOf\(held\)/);
   assert.deepEqual(uses(/edhrec/i), []);
 });

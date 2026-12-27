@@ -41,6 +41,8 @@ export function cloudOf(src: string, colors = ''): Promise<HTMLCanvasElement | n
     const [self, d] = canvas(w, h);
     if (!d) return null;
     for (const much of [0.8, 0.5]) { d.globalCompositeOperation = 'copy'; d.drawImage(out, 0, 0); c.globalCompositeOperation = 'overlay'; c.globalAlpha = much; c.drawImage(self, 0, 0); }
+    // Nothing pale: a white flower would stand on the page as a gray cloud.
+    c.globalCompositeOperation = 'darken'; c.globalAlpha = 1; c.fillStyle = '#787878'; c.fillRect(0, 0, w, h);
     // The colours of the deck, as its stones have them, lean over it from one side to the other.
     const own = [...colors].flatMap((x) => HUE[x] ?? []);
     if (own.length) {

@@ -18,6 +18,7 @@ import { expectLess } from '../../shared/autosave';
 import { localDay } from '../../shared/day';
 import { list } from '../../shared/db';
 import { DECKS, type OwnDeck } from './decks';
+import { OWNED, type Owned } from './owned';
 import { bare, matcher } from '../../shared/find';
 import { banKey, banList, unbannedNames } from './news';
 import {
@@ -1049,7 +1050,7 @@ export function fillCards(onProgress: (done: number, total: number) => void = ()
     const db = await getDb();
     const keys = (await db.getAllKeys('rc')) as [number, number, string][];
     const leaders = ((await db.getAll('projects')) as ProjectRec[]).flatMap((p) => p.commanderId ?? []);
-    const inDecks = (await list<OwnDeck>(DECKS)).flatMap((d) => d.cards);
+    const inDecks: { id: string; name: string }[] = [...(await list<OwnDeck>(DECKS)).flatMap((d) => d.cards), ...(await list<Owned>(OWNED)).map((o) => ({ id: o.card, name: o.name }))];
     const have = new Set((await db.getAllKeys('cards')) as string[]);
     const missing = [...new Set([...leaders, ...keys.map((k) => k[2]), ...inDecks.map((c) => c.id)])].filter((id) => !have.has(id));
     const names = new Map<string, string>();

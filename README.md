@@ -11,7 +11,7 @@ It is a web app put on the home screen: no account, no server, and everything yo
 
 ## Nothing to sway you
 
-The card you decide on shows neither what it costs nor how popular it is, and the app cannot sort by either. Every card is judged on what it does. Prices are there when you ask for them: behind the *i* of a card, where every printing stands with its market price, and at the very end, once you have chosen a printing for every card of the finished deck.
+The card you decide on shows neither what it costs nor how popular it is, and the app cannot sort by either. Every card is judged on what it does. Prices are there when you ask for them: behind the *i* of a card, where every printing stands with its market price, at the very end, once you have chosen a printing for every card of the finished deck, and in the collection, where everything is decided already.
 
 ## Sorting
 
@@ -53,9 +53,14 @@ The card you decide on shows neither what it costs nor how popular it is, and th
 
 Foil is not marked, since ManaBox documents no mark for it.
 
-## Your own decks
+## The collection
 
-*Decks*, at the top of the Forge, holds the decks you already have. A new one comes from **a precon** (every official Commander deck, each card in its own printing), from **a list** pasted from ManaBox, Moxfield, Archidekt, Arena or anywhere else, or **card by card**. Add cards, change how many, choose printings and export it like any other. The lists of the official decks come from [magic-preconstructed-decks-data](https://github.com/taw/magic-preconstructed-decks-data).
+What you own, in four parts, each with its total worth in Canadian dollars: single **cards**, your **decks** (every project you finish stands among them by itself), **precons**, and decks for **other formats** such as Secret Lair's Dandân.
+
+- **Cards** are found by name in the printing you have, or brought in at once: the CSV file of ManaBox, Moxfield, Archidekt or Dragon Shield, or a pasted list. What was not found is always named.
+- **A new deck** comes from a precon (every official Commander deck, each card in its own printing), from a list, or card by card. Add cards, change how many, choose printings and export it like any other.
+
+The lists of the official decks come from [magic-preconstructed-decks-data](https://github.com/taw/magic-preconstructed-decks-data).
 
 ## News
 

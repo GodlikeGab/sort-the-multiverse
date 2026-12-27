@@ -699,10 +699,35 @@ img[src*='.svg'][data-wait] { background: none; }
 }
 
 /* ---------- your own decks ---------- */
-.shelf-views { margin-top: -10px; }
-.projects-page:has(.shelf-views) .on-table { --rest: 492px; --least: 212px; }
+.parts { margin-top: -10px; }
+.parts button { font-size: 0.94rem; }
+.collection-page .on-table { --rest: 508px; --least: 200px; }
+/* What a part of the collection is worth: a figure cut under its tracks. */
+.worth { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 18px 0 0; color: rgb(233 242 245 / 0.78); font-size: 0.94rem; }
+.worth b { color: var(--text); font-family: var(--nf); font-size: 1.62rem; font-weight: var(--nw); letter-spacing: -0.04em; line-height: 1; }
+.worth-note { margin-top: 34px; text-align: center; text-wrap: balance; }
+.deck-row .price { font-family: var(--nf); font-weight: 620; letter-spacing: -0.03em; }
+.row-stone.still > :is(img, .thumb-empty) { inset: 5px; width: 48px; height: 48px; }
+.shelf-acts + .sec-head { margin-top: 44px; }
+.owned-page > .lead-acts { margin: 18px 0 16px; }
+.find-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 10px; }
+.cards-page .find-row .find-box { margin: 0; }
+.find-row .pebble { width: 56px; height: 56px; }
+.find-row + .mid-line { margin-top: 14px; }
+.owned-wall { gap: 20px 10px; }
+.owned-card { all: unset; box-sizing: border-box; flex: 0 0 calc((100% - 20.1px) / 3); display: grid; justify-items: center; align-content: start; min-width: 0; cursor: pointer; }
+.owned-card .tile { width: 100%; }
+.owned-card b { margin-top: 10px; font-family: var(--nf); font-size: 0.98rem; font-weight: 620; letter-spacing: -0.03em; }
+.owned-card small { color: var(--text-dim); font-size: 0.75rem; text-align: center; }
+.owned-card[data-pressed] .tile { transform: scale(0.95); }
+.owned-card:focus-visible { outline: 2px solid rgb(var(--cy) / 0.8); outline-offset: 4px; border-radius: 10px; }
+.view-sheet { display: grid; gap: 14px; }
+.view-sheet h2 { margin-top: 8px; text-align: center; }
+.view-sheet .color-row { justify-content: center; }
+.own-line { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.own-line b { font-family: var(--nf); font-size: 1.3rem; font-weight: 640; letter-spacing: -0.03em; }
 /* The smallest iPhones: the table gives way further, or the round buttons lie under the dock. */
-@media (max-height: 680px) { .page .on-table { --least: 168px; } .projects-page:has(.shelf-views) .on-table { --least: 128px; } }
+@media (max-height: 680px) { .page .on-table { --least: 168px; } .collection-page .on-table { --least: 120px; } }
 button.back-link { border: 0; background: none; cursor: pointer; }
 .in-deck { margin: 4px auto 0; }
 .in-deck p { grid-template-columns: auto auto; }
@@ -715,7 +740,7 @@ button.back-link { border: 0; background: none; cursor: pointer; }
 .precon-faces :is(img, .card-back) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .list-in { min-height: min(46svh, 420px); margin-top: 18px; padding: 16px 18px; font-size: 1rem; line-height: 1.6; resize: none; }
 .precon-faces:has(> :nth-child(2)) { padding: 0 34px; }
-.lost { display: grid; gap: 4px; text-align: center; }
+:is(.lost, .moved) { display: grid; gap: 4px; text-align: center; }
 .new-deck .new-name { margin-top: 22px; }
 .new-deck .lead.found { min-height: 0; }
 .new-deck > .find-box { margin-top: 18px; }
@@ -737,4 +762,4 @@ button.land-plate { all: unset; box-sizing: border-box; position: relative; disp
 .lands-btn .ink { margin: 0; font-size: 24px; }
 .place .medallion { --m: min(62vw, 250px, 34svh); margin: clamp(24px, 8svh, 72px) auto 26px; color: #cfe3e8; }
 .place .medallion > :last-child svg { width: calc(var(--m) * 0.36); height: auto; }
-.place .riches { color: #ffd479; }
+.hoard { display: block; width: min(66vw, 270px, 36svh); height: auto; margin: clamp(18px, 6svh, 56px) auto 22px; }

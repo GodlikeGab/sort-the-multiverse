@@ -1,21 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Icon } from '../../../shared/icons';
 import { doorTo } from '../components/Door';
 import { Medallion, OnTable } from '../components/TableTop';
 import { Stack } from '../components/Deck';
 
-/** Two tabs whose content is still to be decided with the owner: the place is there, and says so. */
-export const CollectionPage = () => (
-  <main className="page projects-page">
-    <section className="lead first place">
-      <Medallion><Icon name="chest" size={64} /></Medallion>
-      <h1>Your collection</h1>
-      <p className="muted">Nothing here yet. Your decks are in the Forge.</p>
-      <div className="lead-acts"><Link className="btn" to="/magic/projects/decks">Your decks</Link></div>
-    </section>
-  </main>
-);
+/** Still to come: the place is there, and says so. */
 export const SearchPage = () => (
   <main className="page projects-page">
     <section className="lead first place">

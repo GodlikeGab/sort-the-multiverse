@@ -8,7 +8,7 @@ import type { Card } from '../api';
 import { CardTile } from '../components/CardModal';
 import { Light } from '../components/Deck';
 import { DeckCardSheet } from '../components/DeckCardSheet';
-import { decks, faceOf, standing, type Opened } from '../decks';
+import { decks, faceOf, shelfOf, standing, type Opened } from '../decks';
 import { passKeyboard } from '../keyboard';
 
 /** Any card by its name; a tap puts it into the deck, and one that is there opens. */
@@ -24,15 +24,15 @@ export default function DeckAdd() {
   const load = useCallback(() => decks.open(id).then(setX).catch((e: Error) => setError(e.message)), [id]);
   const field = useCallback((el: HTMLInputElement | null) => passKeyboard(el), []);
   useEffect(() => { void load(); }, [load]);
-  const colors = x?.deck.leaders.length ? x.colors.join('') : null, ready = !!x;
+  const colors = x?.deck.leaders.length ? x.colors.join('') : null, ready = !!x, other = !!x && shelfOf(x.deck) === 'other';
   useEffect(() => {
     if (q.length < 2 || !ready) { setFound(null); return; }
     let alive = true;
-    decks.find(q, colors === null ? null : colors.split('')).then((cards) => alive && setFound({ q, cards })).catch(() => alive && setFound({ q, cards: 'error' }));
+    decks.find(q, colors === null ? null : colors.split(''), other).then((cards) => alive && setFound({ q, cards })).catch(() => alive && setFound({ q, cards: 'error' }));
     return () => { alive = false; };
-  }, [q, colors, ready, tries]);
+  }, [q, colors, ready, other, tries]);
 
-  if (error) return <Gone to="/magic/projects/decks" back="Decks" ico="cards">{error}</Gone>;
+  if (error) return <Gone to="/magic/collection?of=decks" back="Decks" ico="cards">{error}</Gone>;
   if (!x) return <main className="page"><div className="spinner" /></main>;
   const n = new Map(x.deck.cards.map((c) => [c.id, c.n]));
   const add = (c: Card) => void decks.add(id, c).then(load).then(() => say(`${c.name} added`, () => decks.step(id, c.id, -1).then(load))).catch((e: Error) => say(e.message));
@@ -40,11 +40,11 @@ export default function DeckAdd() {
   return (
     <main className="page cards-page deck-add">
       <Light src={faceOf(x)} colors={x.colors} />
-      <Link to={`/magic/projects/decks/${id}`} className="back-link">‹ Deck</Link>
+      <Link to={`/magic/collection/deck/${id}`} className="back-link">‹ Deck</Link>
       <header className="round-head">
         <h1>Add cards</h1>
-        <p className="small muted" data-roll>{x.deck.name}, {standing(x.count)}</p>
-        <Crown name="Add cards" note={standing(x.count)} />
+        <p className="small muted" data-roll>{x.deck.name}, {standing(x.count, x.size)}</p>
+        <Crown name="Add cards" note={standing(x.count, x.size)} />
       </header>
       <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input ref={field} className="input" type="search" value={text} placeholder="A card’s name" aria-label="A card’s name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setText(e.target.value)} /></label>
       {q.length > 1 && (!found ? <Wait as="cards" n={6} />

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { ask, askText, say } from '../../../shared/say';
+import { PARTS, partTo } from '../collection';
 import type { Card } from '../api';
 import { CATEGORIES } from '../cards';
 import { ArtPicker } from '../components/ArtPicker';
@@ -14,8 +15,11 @@ import { doorTo } from '../components/Door';
 import { FEW, Ledge } from '../components/Rounds';
 import { OnTable } from '../components/TableTop';
 import { Turn } from '../components/Turn';
-import { decks, faceOf, pictureOf, standing, type DeckCard, type Opened } from '../decks';
+import { RateNote } from '../components/Prints';
+import { decks, faceOf, pictureOf, shelfOf, standing, type DeckCard, type Opened, type Shelf } from '../decks';
 import { wakeKeyboard } from '../keyboard';
+import { money, useRate } from '../money';
+import { usePrices } from '../prices';
 
 /** One type of card on its ledge, each as the printing in the deck. */
 function Kind({ name, x, cards, onOpen }: { name: string; x: Opened; cards: DeckCard[]; onOpen: (id: string) => void }) {
@@ -36,11 +40,14 @@ export default function DeckPage() {
   const load = useCallback(() => decks.open(id).then(setX).catch((e: Error) => setError(e.message)), [id]);
   useEffect(() => { void load(); window.addEventListener('stm:projects', load); return () => window.removeEventListener('stm:projects', load); }, [load]);
   const list = useCopy(x?.deck);
+  const prices = usePrices(x?.deck.cards);
+  useRate();
 
-  if (error) return <Gone to="/magic/projects/decks" back="Decks" ico="cards">{error}</Gone>;
+  if (error) return <Gone to="/magic/collection?of=decks" back="Decks" ico="cards">{error}</Gone>;
   if (!x) return <main className="page"><div className="spinner" /></main>;
   const { deck } = x, face = faceOf(x), leader = x.of.get(deck.leaders[0]);
-  const play = x.count === x.size && leader ? doorTo(`d${id}`) : null;
+  const place = shelfOf(deck), worth = prices.worth(deck.cards), known = !worth.open || worth.usd > 0;
+  const play = place !== 'other' && x.count === x.size && leader ? doorTo(`d${id}`) : null;
 
   const rename = async () => {
     const was = deck.name, name = (await askText('Rename the deck', { label: 'Deck name', value: was }))?.trim();
@@ -49,25 +56,25 @@ export default function DeckPage() {
   };
   const remove = async () => {
     if (!await ask(`Delete “${deck.name}”?`, { yes: 'Delete', body: 'Its list and printings go with it. This cannot be undone.', danger: true })) return;
-    await decks.remove(id).then(() => nav('/magic/projects/decks', { replace: true })).catch((e: Error) => say(e.message));
+    await decks.remove(id).then(() => nav(partTo(place), { replace: true })).catch((e: Error) => say(e.message));
   };
   return (
     <main className="page project-page deck-page">
       <Light src={face} colors={x.colors} />
-      <Link to="/magic/projects/decks" className="back-link">‹ Decks</Link>
+      <Link to={partTo(place)} className="back-link">‹ {PARTS.find(([p]) => p === place)![1]}</Link>
       <section className="lead">
         <OnTable colors={x.colors} lit={Math.min(100, x.count)} done={x.count === x.size}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnTable>
         <h1>{deck.name}</h1>
-        <p className="muted">{standing(x.count)}</p>
+        <p className="muted">{[standing(x.count, x.size), known && x.count > 0 && money(worth.usd)].filter(Boolean).join(', ')}</p>
         <Crown pic={face && <img src={face} alt="" />} name={deck.name} note={String(x.count)} />
       </section>
       <div className="discs">
         <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={list.copy} disabled={!x.count} />
         {play ? <Disc big href={play} ico="play" name="Play" say={`Play ${deck.name}`} lit={1} tone="done" />
-          : <Disc big to={`/magic/projects/decks/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / x.size)} tone={x.count === x.size ? 'done' : ''} />}
+          : <Disc big to={`/magic/collection/deck/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / Math.max(1, x.size))} tone={x.count === x.size ? 'done' : ''} />}
         <Disc ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!x.count} />
       </div>
-      {play && <div className="lead-acts"><Link className="btn" to={`/magic/projects/decks/${id}/add`} onClick={wakeKeyboard}><i className="ink" data-ico="plus" aria-hidden />Add cards</Link></div>}
+      {play && <div className="lead-acts"><Link className="btn" to={`/magic/collection/deck/${id}/add`} onClick={wakeKeyboard}><i className="ink" data-ico="plus" aria-hidden />Add cards</Link></div>}
       <div className="ledges">
         {CATEGORIES.map((cat) => { const cs = deck.cards.filter((c) => c.cat === cat); return cs.length > 0 && <Kind key={cat} name={cs.length === 1 && cs[0].n === 1 ? ONE[cat] ?? cat.slice(0, -1).toLowerCase() : cat.toLowerCase()} x={x} cards={cs} onOpen={setOpen} />; })}
       </div>
@@ -76,10 +83,12 @@ export default function DeckPage() {
         <div className="rows">
           <button type="button" className="opt-row" onClick={() => void rename()}><span>Name</span><em>{deck.name}</em><i className="go" aria-hidden /></button>
           <button type="button" className="opt-row" onClick={() => setArt(true)}><span>Picture</span><em>{deck.art ? deck.art.label : leader ? 'The commander' : 'None'}</em><i className="go" aria-hidden /></button>
+          <label className="opt-row"><span>Stands with</span><select value={place} aria-label="Where it stands in your collection" onChange={(e) => void decks.stand(id, e.target.value as Shelf).then(load).then(() => say('Moved')).catch((e: Error) => say(e.message))}><option value="decks">Decks</option><option value="precons">Precons</option><option value="other">Other formats</option></select><i className="go" aria-hidden /></label>
         </div>
-        {deck.from && <p className="small muted mid-line">{deck.from.name === deck.name ? '' : `${deck.from.name}, `}{deck.from.set}</p>}
+        {deck.from && <p className="small muted mid-line">{deck.from.name === deck.name ? '' : `${deck.from.name}, `}{deck.from.set}{deck.from.kind ? `, ${deck.from.kind.toLowerCase().replace('dandân', 'Dandân')}` : ''}</p>}
         <button type="button" className="btn danger ghost" onClick={() => void remove()}>Delete deck</button>
       </section>
+      {x.count > 0 && <div className="worth-note"><RateNote also={worth.none ? `${worth.none} card${worth.none === 1 ? ' has' : 's have'} no price.` : undefined} /></div>}
       {open && <DeckCardSheet x={x} id={open} onChanged={load} onClose={() => setOpen(null)} />}
       {art && <ArtPicker title="The deck’s picture" commander={leader ?? null} art={deck.art} onPick={(a) => void decks.setArt(id, a).then(load).catch((e: Error) => say(e.message))} onClose={() => setArt(false)} />}
     </main>

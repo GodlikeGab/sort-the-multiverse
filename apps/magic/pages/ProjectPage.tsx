@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
 import { when } from '../../../shared/BackupPage';
 import { Crown } from '../../../shared/Crown';
 import { ask, askText, say } from '../../../shared/say';
 import { api, marksOf, projectCardImage, projectThumb, underName, type Decision, type Project, type RoundInfo, type SortKey } from '../api';
+import { partTo, type Part } from '../collection';
 import { ArtPicker } from '../components/ArtPicker';
 import { CardModal } from '../components/CardModal';
 import { Light, Stack, useBehind } from '../components/Deck';
@@ -42,6 +43,7 @@ export default function ProjectPage() {
   const { id } = useParams();
   const pid = id!;
   const navigate = useNavigate();
+  const part = (useLocation().state as { back?: Part } | null)?.back; // come from the collection
   const [p, setP] = useState<Project | null>(null);
   const [rounds, setRounds] = useState<RoundInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export default function ProjectPage() {
     return (
       <main className="page project-page unready">
         <Light src={art} colors={p.commander?.colorIdentity} />
-        <Link to="/magic/projects" className="back-link">‹ Projects</Link>
+        <Link to={part ? partTo(part) : '/magic/projects'} className="back-link">‹ {part ? 'Collection' : 'Projects'}</Link>
         {lead}
         {p.status === 'loading' ? (
           <section className="round-now">
@@ -156,7 +158,7 @@ export default function ProjectPage() {
   return (
     <main className="page project-page">
       <Light src={art} colors={p.commander?.colorIdentity} />
-      <Link to="/magic/projects" className="back-link">‹ Projects</Link>
+      <Link to={part ? partTo(part) : '/magic/projects'} className="back-link">‹ {part ? 'Collection' : 'Projects'}</Link>
       {lead}
       {!finished && <Ways p={p} third={<Disc to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" name="Find" say="Find a card" />} />}
       <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen} onLands={() => setSheet('lands')}

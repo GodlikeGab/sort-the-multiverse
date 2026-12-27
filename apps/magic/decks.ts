@@ -11,7 +11,7 @@ import { fail, getDb, now, steady } from '../../shared/store';
 import type { Card, PrintingPick } from './api';
 import { CATEGORIES, categoryOf, categoryRank, type Category } from './cards';
 import type { DeckList, Line } from './decklist';
-import { fetchAny, isRealCard, searchFirstPage, toCard, toPick, toPrinting } from './scryfall';
+import { fetchAny, isRealCard, searchFirstPage, toCard, toPick, toPrinting, type Asked } from './scryfall';
 
 export const DECKS = 'decks';
 const SIZE = 100;
@@ -25,14 +25,24 @@ export interface OwnDeck {
   cards: DeckCard[];
   /** The picture you chose; without one, the commander. */
   art?: Art | null;
-  /** The precon it came from. */
-  from?: { name: string; set: string };
+  /** The ready-made deck it came from, and what kind that was where it is no Commander deck. */
+  from?: { name: string; set: string; kind?: string };
+  /** Where it stands in the collection; older decks have none written (`shelfOf`). */
+  shelf?: Shelf;
+}
+/** The three places a deck can stand in: your own Commander decks, precons, decks for other ways to play. */
+export type Shelf = 'decks' | 'precons' | 'other';
+/** A deck from before there were three: a precon says so itself, and one with no commander, long complete but no hundred, is for another way to play. */
+export function shelfOf(d: OwnDeck): Shelf {
+  if (d.shelf) return d.shelf;
+  const n = countOf(d);
+  return d.from ? 'precons' : !d.leaders.length && n >= 40 && n !== SIZE ? 'other' : 'decks';
 }
 /** A deck with what is known of its cards. */
-export interface Opened { deck: OwnDeck; of: Map<string, Card>; count: number; size: number; colors: string[] }
+export interface Opened { deck: OwnDeck; of: Map<string, Card>; count: number; size: number; colors: string[]; /** A project that is finished: it lives in the Forge, and is only shown here. */ project?: number }
 
 export const countOf = (d: Pick<OwnDeck, 'cards'>) => d.cards.reduce((n, c) => n + c.n, 0);
-export const standing = (count: number) => (count === SIZE ? `${SIZE} cards` : count < SIZE ? `${count} card${count === 1 ? '' : 's'}, ${SIZE - count} to go` : `${count} cards, ${count - SIZE} too many`);
+export const standing = (count: number, size = SIZE) => (size !== SIZE ? `${count} card${count === 1 ? '' : 's'}` : count === SIZE ? `${SIZE} cards` : count < SIZE ? `${count} card${count === 1 ? '' : 's'}, ${SIZE - count} to go` : `${count} cards, ${count - SIZE} too many`);
 
 const front = (c: Card) => (c.typeLine ?? '').split('//')[0];
 const says = (c: Card) => (c.faces?.[0]?.oracleText ?? c.oracleText ?? '');
@@ -53,7 +63,7 @@ export function paired(a: Card | undefined, b: Card | undefined): boolean {
   return one(a, b) || one(b, a);
 }
 
-async function known(ids: string[]): Promise<Map<string, Card>> {
+export async function known(ids: string[]): Promise<Map<string, Card>> {
   return steady(async () => {
     const store = (await getDb()).transaction('cards').store;
     const got = await Promise.all(ids.map((id) => store.get(id) as Promise<Card | undefined>));
@@ -61,7 +71,7 @@ async function known(ids: string[]): Promise<Map<string, Card>> {
   });
 }
 /** Keeps the texts of cards the phone does not have yet; one that is here keeps the picture you know. */
-async function learn(cards: Card[]) {
+export async function learn(cards: Card[]) {
   await steady(async () => {
     const tx = (await getDb()).transaction('cards', 'readwrite');
     for (const c of cards) { const had = (await tx.store.get(c.id)) as Card | undefined; if (!had || had.waiting) void tx.store.put(c); }
@@ -73,10 +83,11 @@ const byName = (a: DeckCard, b: DeckCard) => categoryRank(a.cat) - categoryRank(
 /** The picture of a card as it is in this deck. */
 export const pictureOf = (d: OwnDeck, id: string, of: Map<string, Card>) => d.cards.find((c) => c.id === id)?.pick?.image ?? of.get(id)?.images.normal ?? null;
 
-function opened(deck: OwnDeck, of: Map<string, Card>): Opened {
+export function opened(deck: OwnDeck, of: Map<string, Card>): Opened {
   const from = deck.leaders.length ? deck.leaders : deck.cards.map((c) => c.id);
   const colors = 'WUBRG'.split('').filter((c) => from.some((id) => of.get(id)?.colorIdentity.includes(c)));
-  return { deck, of, count: countOf(deck), size: SIZE, colors };
+  const count = countOf(deck);
+  return { deck, of, count, size: shelfOf(deck) === 'other' ? count : SIZE, colors }; // other ways to play have sizes of their own
 }
 
 /** What a list became: its cards, who leads, and the lines no card was found for. */
@@ -84,21 +95,47 @@ export interface Found { name?: string; leaders: string[]; cards: DeckCard[]; of
 
 const sameName = (raw: any, name: string) => { const n = bare(name), full = bare(raw.name); return full === n || full.split(' // ')[0] === n.split(' // ')[0]; };
 
-/** Finds every line's card on Scryfall: first the printing it names, then the card by its name. */
-async function lookUp(lines: Line[]): Promise<Map<Line, any>> {
+/** Finds every line's card on Scryfall: first the printing it names, then the card by its name. `heard`: lines found so far. */
+async function lookUp(lines: Line[], heard?: (n: number) => void): Promise<Map<Line, any>> {
   const got = new Map<Line, any>();
+  const names = (s: string) => { const n = bare(s); return [n, n.split(' // ')[0]]; };
   const round = async (part: Line[], ask: (l: Line) => object | null, fits: (raw: any, l: Line) => boolean) => {
     const open = part.filter((l) => !got.has(l) && ask(l));
-    const asks = [...new Map(open.map((l) => [JSON.stringify(ask(l)), ask(l)!])).values()];
-    if (!asks.length) return;
-    const cards = (await fetchAny(asks as Parameters<typeof fetchAny>[0])).filter(isRealCard);
-    for (const l of open) { const c = cards.find((x) => fits(x, l)); if (c) got.set(l, c); }
+    const asks = [...new Map(open.map((l) => [JSON.stringify(ask(l)), ask(l)!])).values()] as Asked[];
+    for (let i = 0; i < asks.length; i += 750) { // a long list says how far it is
+      const by = new Map<string, any[]>(), put = (k: string, c: any) => { const had = by.get(k); if (!had) by.set(k, [c]); else if (had.at(-1) !== c) had.push(c); };
+      for (const c of (await fetchAny(asks.slice(i, i + 750))).filter(isRealCard)) { put(c.id, c); put(`${c.set} ${c.collector_number}`, c); for (const k of names(c.name)) put(k, c); }
+      for (const l of open) {
+        if (got.has(l)) continue;
+        const c = [l.sid, `${l.set} ${l.number}`, ...names(l.name)].flatMap((k) => (k && by.get(k)) || []).find((x) => fits(x, l));
+        if (c) got.set(l, c);
+      }
+      heard?.(got.size);
+    }
   };
+  await round(lines, (l) => (l.sid ? { id: l.sid } : null), (c, l) => c.id === l.sid);
   await round(lines, (l) => (l.set && l.number ? { set: l.set, collector_number: l.number } : null), (c, l) => c.set === l.set && c.collector_number === l.number && (!l.name || sameName(c, l.name)));
   await round(lines, (l) => (l.set && l.name ? { name: l.name.split(' // ')[0], set: l.set } : null), (c, l) => c.set === l.set && sameName(c, l.name));
   await round(lines, (l) => (l.name ? { name: l.name } : null), (c, l) => sameName(c, l.name));
   await round(lines, (l) => (l.name.includes(' // ') ? { name: l.name.split(' // ')[0] } : null), (c, l) => sameName(c, l.name));
   return got;
+}
+
+/** A line of a list of single cards, with its printing: the one it names, else the one Scryfall shows. */
+export interface Single { card: Card; pick: PrintingPick; n: number }
+export interface Singles { cards: Single[]; lost: string[]; /** Cards whose own printing is not at Scryfall: they are there in another. */ moved: string[] }
+export async function findSingles(lines: Line[], heard?: (n: number) => void): Promise<Singles> {
+  const moved = new Set<string>(), got = await lookUp(lines, heard), out = new Map<string, Single>(), fresh = new Map<string, Card>();
+  for (const l of lines) {
+    const raw = got.get(l);
+    if (!raw) continue;
+    const card = toCard(raw), pick = toPick(toPrinting(raw), !!l.foil), k = `${pick.scryfallId}${pick.foil ? '*' : ''}`, had = out.get(k);
+    fresh.set(card.id, card);
+    if (l.set && l.number && l.sid !== pick.scryfallId && (pick.set !== l.set || pick.number !== l.number)) moved.add(card.name);
+    if (had) had.n += l.n; else out.set(k, { card, pick, n: l.n });
+  }
+  await learn([...fresh.values()]);
+  return { cards: [...out.values()], moved: [...moved], lost: [...new Set(lines.filter((l) => !got.has(l) && !l.unsure).map((l) => l.name || `${l.set ?? ''} ${l.number ?? ''}`.trim() || l.sid || 'A line without a name'))] };
 }
 
 /** Turns a list read by `readList` into cards. Nothing is saved but the texts of its cards. */
@@ -123,9 +160,11 @@ export async function findList(l: DeckList): Promise<Found> {
   };
 }
 
-export interface Precon { name: string; set: string; date: string; leaders: string[]; colors: string; list: string; }
+export interface Precon { name: string; set: string; date: string; leaders: string[]; colors: string; list: string; /** What it is, where it is no Commander deck. */ kind?: string }
 /** The official Commander decks, the newest first (precons.json, made by scripts/precons.mjs). */
 export const precons = async (): Promise<Precon[]> => ((await import('./precons.json')).default as (string | undefined)[][]).map(([name, set, date, leaders, colors, list]) => ({ name: name!, set: set!, date: date!, leaders: leaders!.split('|'), colors: colors!, list: list! }));
+/** The decks sold ready-made for other ways to play: duel decks, challengers, planechase, starter kits, Dandân. */
+export const sideDecks = async (): Promise<Precon[]> => ((await import('./sidedecks.json')).default as (string | undefined)[][]).map(([name, set, date, kind, colors, list]) => ({ name: name!, set: set!, date: date!, leaders: [], colors: colors!, list: list!, kind: kind! }));
 /** `c21:263,5f,300x3;plst:SOI-243`: sets, and in each the numbers with how many and whether foil. The commander stands before the bar. */
 export function preconList(p: Precon): DeckList {
   const part = (t: string): Line[] => t.split(';').filter(Boolean).flatMap((s) => {
@@ -142,6 +181,10 @@ export const preconFaces = async (p: Precon): Promise<(string | null)[]> => {
   return asked.map((l) => (got.has(l) ? toPrinting(got.get(l)).image : null));
 };
 
+const wordsOf = (q: string) => q.trim().split(/\s+/).map((w) => `name:"${w.replace(/["“”]/g, '')}"`).join(' ');
+/** The ones that begin with what was typed stand first. */
+const first = <T,>(q: string, all: T[], name: (x: T) => string) => { const want = bare(q.trim()), late = (x: T) => Number(!bare(name(x)).startsWith(want)); return all.sort((a, b) => late(a) - late(b)).slice(0, 60); };
+
 const edit = async (id: string, to: (d: OwnDeck) => OwnDeck) => change<OwnDeck>(DECKS, id, (d) => d && to(d));
 const withN = (d: OwnDeck, id: string, n: number): OwnDeck => ({ ...d, cards: d.cards.flatMap((c) => (c.id !== id ? [c] : n > 0 ? [{ ...c, n }] : [])), leaders: n > 0 ? d.leaders : d.leaders.filter((x) => x !== id) });
 
@@ -156,8 +199,8 @@ export const decks = {
     return opened(d, await known(d.cards.map((c) => c.id)));
   },
   /** A new deck, saved at once. */
-  async create(x: { name: string; leaders?: string[]; cards?: DeckCard[]; from?: OwnDeck['from'] }): Promise<string> {
-    const d: OwnDeck = { id: uid(), name: x.name, createdAt: now(), leaders: x.leaders ?? [], cards: x.cards ?? [], ...(x.from ? { from: x.from } : {}) };
+  async create(x: { name: string; leaders?: string[]; cards?: DeckCard[]; from?: OwnDeck['from']; shelf?: Shelf }): Promise<string> {
+    const d: OwnDeck = { id: uid(), name: x.name, createdAt: now(), leaders: x.leaders ?? [], cards: x.cards ?? [], ...(x.from ? { from: x.from } : {}), shelf: x.shelf ?? (x.from ? 'precons' : 'decks') };
     await put(DECKS, d);
     return d.id;
   },
@@ -176,16 +219,20 @@ export const decks = {
     await edit(id, (d) => ({ ...d, leaders: beside ? [...d.leaders, card.id] : [card.id] }));
   },
   setPick: (id: string, cardId: string, pick: PrintingPick) => edit(id, (d) => ({ ...d, cards: d.cards.map((c) => (c.id === cardId ? { ...c, pick } : c)) })),
+  stand: (id: string, shelf: Shelf) => edit(id, (d) => ({ ...d, shelf })),
   rename: (id: string, name: string) => edit(id, (d) => ({ ...d, name })),
   setArt: (id: string, art: Art | null) => edit(id, (d) => ({ ...d, art })),
   async remove(id: string) { expectLess(); await remove(DECKS, id); },
 
-  /** Cards to add, by a part of their name: those the commander's colors allow, the ones that begin with it first. */
-  async find(q: string, colors: string[] | null): Promise<Card[]> {
-    const words = q.trim().split(/\s+/).map((w) => `name:"${w.replace(/["“”]/g, '')}"`).join(' ');
-    const page = await searchFirstPage(`${words} legal:commander game:paper${colors ? ` id<=${colors.join('') || 'c'}` : ''}`, 'name');
-    const want = bare(q.trim());
-    return page.cards.filter(isRealCard).map(toCard).sort((a, b) => Number(!bare(a.name).startsWith(want)) - Number(!bare(b.name).startsWith(want))).slice(0, 60);
+  /** Any card by a part of its name, in the printing Scryfall shows for it. */
+  async singles(q: string): Promise<Single[]> {
+    const page = await searchFirstPage(`${wordsOf(q)} game:paper`, 'name');
+    return first(q, page.cards.filter(isRealCard).map((raw) => ({ card: toCard(raw), pick: toPick(toPrinting(raw), false), n: 0 })), (x) => x.card.name);
+  },
+  /** Cards to add, by a part of their name: those the commander's colors allow, the ones that begin with it first. `any`: also what Commander does not. */
+  async find(q: string, colors: string[] | null, any?: boolean): Promise<Card[]> {
+    const page = await searchFirstPage(`${wordsOf(q)}${any ? '' : ' legal:commander'} game:paper${colors ? ` id<=${colors.join('') || 'c'}` : ''}`, 'name');
+    return first(q, page.cards.filter(isRealCard).map(toCard), (c) => c.name);
   },
 };
 
@@ -200,5 +247,11 @@ export function listOf(d: OwnDeck): { text: string; fileName: string } {
   };
 }
 
-/** The card on top of the deck: the picture you chose, else its commander as printed in it. */
-export const faceOf = ({ deck, of }: Opened): string | null => deck.art?.card ?? deck.art?.image ?? (deck.leaders[0] ? pictureOf(deck, deck.leaders[0], of) : null);
+/** The card on top of the deck: the picture you chose, else its commander as printed in it; where nobody leads, the card it is about: the one it has most of, the rarer first. */
+export const faceOf = ({ deck, of }: Opened): string | null => deck.art?.card ?? deck.art?.image ?? (deck.leaders[0] ? pictureOf(deck, deck.leaders[0], of) : faceless(deck, of));
+const RARE = ['common', 'uncommon', 'rare', 'mythic'];
+function faceless(deck: OwnDeck, of: Map<string, Card>): string | null {
+  const worth = (c: DeckCard) => (c.n > 4 ? c.n * 100 : 0) + RARE.indexOf(of.get(c.id)?.rarity ?? '') * 10 + (c.cat === 'Planeswalkers' ? 5 : c.cat === 'Creatures' ? 3 : 0) + Math.min(4, c.n) / 10;
+  const best = deck.cards.filter((c) => c.cat !== 'Lands').reduce<DeckCard | null>((a, c) => (!a || worth(c) > worth(a) ? c : a), null);
+  return best && pictureOf(deck, best.id, of);
+}
