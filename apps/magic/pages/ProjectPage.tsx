@@ -116,7 +116,7 @@ export default function ProjectPage() {
     </section>
   );
   const sheets = <>
-    {sheet === 'art' && <ArtPicker project={p} onSaved={setP} onClose={closeSheet} />}
+    {sheet === 'art' && <ArtPicker title="The project’s picture" commander={p.commander} art={p.art} onPick={(a) => void api.setArt(p.id, a).then(setP).catch((e: Error) => say(e.message))} onClose={closeSheet} />}
     {sheet === 'leader' && p.commander && <CardModal card={p.commander} image={p.art?.card} onClose={closeSheet} />}
     {open && <CardModal card={open.card} pid={pid} onClose={() => setOpen(null)} actions={open.here ? <MoveButtons current={open.d} onMove={move} /> : undefined} />}
   </>;

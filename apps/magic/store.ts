@@ -16,6 +16,8 @@ import type {
 import { CATEGORIES, categoryOf, categoryRank } from './cards';
 import { expectLess } from '../../shared/autosave';
 import { localDay } from '../../shared/day';
+import { list } from '../../shared/db';
+import { DECKS, type OwnDeck } from './decks';
 import { bare, matcher } from '../../shared/find';
 import { banKey, banList, unbannedNames } from './news';
 import {
@@ -1032,10 +1034,12 @@ export function fillCards(onProgress: (done: number, total: number) => void = ()
     const db = await getDb();
     const keys = (await db.getAllKeys('rc')) as [number, number, string][];
     const leaders = ((await db.getAll('projects')) as ProjectRec[]).flatMap((p) => p.commanderId ?? []);
+    const inDecks = (await list<OwnDeck>(DECKS)).flatMap((d) => d.cards);
     const have = new Set((await db.getAllKeys('cards')) as string[]);
-    const missing = [...new Set([...leaders, ...keys.map((k) => k[2])])].filter((id) => !have.has(id));
+    const missing = [...new Set([...leaders, ...keys.map((k) => k[2]), ...inDecks.map((c) => c.id)])].filter((id) => !have.has(id));
     const names = new Map<string, string>();
     if (missing.length) {
+      for (const c of inDecks) names.set(c.id, c.name);
       for (const r of (await db.getAll('rc')) as Rc[]) names.set(r.cardId, r.name);
       try { localStorage.setItem(DUE, '1'); } catch { /* ignore */ }
       await keep(missing.map((id) => nameOnly(id, names.get(id) ?? '', true)));

@@ -1,22 +1,24 @@
 import { Wait } from '../../../shared/bits';
 import { useEffect, useState } from 'react';
-import { api, type Project } from '../api';
+import { api, type Card } from '../api';
 import { labelLine, namedCard, type Printing } from '../scryfall';
 import { Modal } from '../../../shared/Modal';
 
+type Art = { image: string; card?: string; label: string } | null;
+
 /**
- * Choose the art shown for a project: any printing of the commander (or of any
- * other card, found by name). The choice only changes how the project looks.
+ * Choose the picture of a project or a deck: any printing of the commander (or of any
+ * other card, found by name). The choice only changes how it looks.
  */
-export function ArtPicker({ project, onSaved, onClose }: { project: Project; onSaved: (p: Project) => void; onClose: () => void }) {
+export function ArtPicker({ title, commander, art, onPick, onClose }: { title: string; commander: Card | null; art: Art | undefined; onPick: (art: Art) => void; onClose: () => void }) {
   const [card, setCard] = useState<{ oracleId: string; name: string } | null>(
-    project.commander ? { oracleId: project.commander.id, name: project.commander.name } : null,
+    commander ? { oracleId: commander.id, name: commander.name } : null,
   );
   const [prints, setPrints] = useState<Printing[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [finding, setFinding] = useState(false);
-  const chosen = project.art?.image ?? null;
+  const chosen = art?.image ?? null;
 
   useEffect(() => {
     if (!card) return;
@@ -29,8 +31,7 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
     return () => { alive = false; };
   }, [card]);
 
-  const pick = (art: { image: string; card?: string; label: string } | null) =>
-    void api.setArt(project.id, art).then((p) => { onSaved(p); onClose(); });
+  const pick = (a: Art) => { onPick(a); onClose(); };
 
   const find = async () => {
     if (!q.trim()) return;
@@ -44,7 +45,7 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
   return (
     <Modal onClose={onClose}>
       <div className="art-picker">
-        <h2>The project’s picture</h2>
+        <h2>{title}</h2>
         <form className="find-box" onSubmit={(e) => { e.preventDefault(); void find(); }}>
           <i className="ink" data-ico="search" aria-hidden />
           <input className="input" type="search" value={q} placeholder="Another card’s name" aria-label="Another card’s name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />
@@ -52,10 +53,10 @@ export function ArtPicker({ project, onSaved, onClose }: { project: Project; onS
         {error ? <p className="error small mid-line">{error}</p>
           : <p className="small muted mid-line">{finding ? 'Looking for it…' : card ? `${card.name}${prints ? `, ${prints.length} printing${prints.length === 1 ? '' : 's'}` : ''}` : 'Name a card to see its printings'}</p>}
         <div className="print-wall">
-          {project.commander && (
+          {commander && (
             <button type="button" className={`print ${!chosen ? 'on' : ''}`} aria-pressed={!chosen} onClick={() => pick(null)}>
-              {project.commander.images.normal ? <img src={project.commander.images.normal} alt="" /> : <span className="card-back" />}
-              <strong>The usual one</strong><span>{project.commander.name}</span>
+              {commander.images.normal ? <img src={commander.images.normal} alt="" /> : <span className="card-back" />}
+              <strong>The usual one</strong><span>{commander.name}</span>
             </button>
           )}
           {prints?.map((pr) => (

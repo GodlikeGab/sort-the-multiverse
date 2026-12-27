@@ -58,7 +58,7 @@ const large = (url: string | null | undefined) => url?.replace('/normal/', '/lar
  * written out, and every printing of it with its price (`prints`); one of those taken in the hand is
  * the card shown, until the sheet closes.
  */
-export function CardModal({ card, onClose, actions, pid, foil, image, onNote, prints = true }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void; prints?: boolean }) {
+export function CardModal({ card, onClose, actions, pid, foil, image, onNote, prints = true, onTake }: { card: Card; onClose: () => void; actions?: ReactNode; pid?: number | string; foil?: boolean; /** Another printing's picture. */ image?: string | null; onNote?: (note: string) => void; prints?: boolean; /** The printing in the hand becomes the one in the deck. */ onTake?: (p: Printing) => void }) {
   const [back, setBack] = useState(false);
   const [held, setHeld] = useState<Printing | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -82,6 +82,7 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote, pr
             }} />
           </Turn>
           {held && <p className="held-line" role="status"><strong>{held.setName}</strong><span>{[`${held.set.toUpperCase()} ${held.number}`, held.released.slice(0, 4), ...pricesOf(held)].join(', ')}</span></p>}
+          {held && onTake && <button type="button" className="btn sm primary" onClick={() => { onTake(held); setHeld(null); }}>Use this printing</button>}
           {other && <button type="button" className="btn sm" onClick={() => setBack((b) => !b)}><i className="ink" data-ico="refresh" aria-hidden />{back ? 'See the front' : 'See the back'}</button>}
           <Crown pic={light && <img src={light} alt="" />} name={card.name} />
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
@@ -17,8 +17,9 @@ export async function moveCard(projectId: number | string, card: Card, d: Decisi
 }
 
 /** No project yet: the table laid, and the way to begin. */
-export const NoProjects = () => (
-  <main className="page home-page">
+export const NoProjects = ({ views }: { views?: ReactNode }) => (
+  <main className={`page ${views ? 'projects-page' : 'home-page'}`}>
+    {views}
     <section className="lead first">
       <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
       <h1>Start sorting a deck</h1>

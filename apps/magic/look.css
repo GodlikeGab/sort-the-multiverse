@@ -164,7 +164,7 @@ span.lead-card { cursor: default; }
 
 /* The table: stone in the dark, cut with a hundred marks that light up. */
 /* On a shorter phone the table gives way a little, so that the round buttons under it stand above the dock: --rest is all of the screen that is not the table. */
-.on-table { --wide: 89vw; --rest: 382px; --size: max(250px, min(var(--wide), 420px, (100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--rest)) / 1.112)); --tt: calc(var(--size) * 0.4); --w: calc(var(--size) * 0.51); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; padding-bottom: var(--tt); }
+.on-table { --wide: 89vw; --rest: 382px; --size: max(var(--least, 250px), min(var(--wide), 420px, (100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--rest)) / 1.112)); --tt: calc(var(--size) * 0.4); --w: calc(var(--size) * 0.51); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; padding-bottom: var(--tt); }
 :is(.home-page, .projects-page, .new-page) .on-table { --rest: 420px; }
 .on-table > .lead-card { margin: 12px auto 0; }
 .deck-block > .mirror { --m: 0.14; top: 100%; }
@@ -607,6 +607,8 @@ kbd { margin: 0 4px 0 8px; padding: 1px 7px; border-radius: 6px; background: var
 .narrowing .figure { font-size: 4.6rem; }
 
 /* ---------- a new project ---------- */
+/* Its list hangs over whatever follows on the page. */
+.lead:has(.suggest) { position: relative; z-index: 3; }
 .suggest { position: relative; width: 100%; margin-top: 16px; text-align: left; }
 .suggest ul { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 336px; margin: 0; padding: 6px; overflow: auto; list-style: none; border-radius: 20px; background: #14191b; box-shadow: var(--edge), var(--float); }
 .suggest li button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 12px 6px 8px; border: 0; border-radius: 14px; background: none; text-align: left; cursor: pointer; }
@@ -693,3 +695,23 @@ img[src*='.svg'][data-wait] { background: none; }
 @media (prefers-reduced-motion: reduce) {
   .deck > i, .tt-lit span, .tabletop .tt-lit svg, .threads, .celebrate .medallion, .celebrate .medallion > :last-child, .dir u { animation: none; }
 }
+
+/* ---------- your own decks ---------- */
+.shelf-views { margin-top: -10px; }
+.projects-page:has(.shelf-views) .on-table { --rest: 492px; --least: 212px; }
+button.back-link { border: 0; background: none; cursor: pointer; }
+.in-deck { margin: 4px auto 0; }
+.in-deck p { grid-template-columns: auto auto; }
+.in-deck + .btn { margin-top: 14px; }
+.deck-row.precon { grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; padding: 10px 20px; }
+.precon-sheet { display: grid; justify-items: center; gap: 8px; }
+.precon-sheet .btn { margin-top: 14px; }
+.precon-faces { display: flex; justify-content: center; gap: 12px; width: 100%; margin-bottom: 10px; }
+.precon-faces > span { position: relative; flex: 0 1 236px; aspect-ratio: 63 / 88; border-radius: var(--round); overflow: hidden; box-shadow: 0 24px 40px -22px #000; }
+.precon-faces :is(img, .card-back) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.list-in { min-height: min(46svh, 420px); margin-top: 18px; padding: 16px 18px; font-size: 1rem; line-height: 1.6; resize: none; }
+.precon-faces:has(> :nth-child(2)) { padding: 0 34px; }
+.lost { display: grid; gap: 4px; text-align: center; }
+.new-deck .new-name { margin-top: 22px; }
+.new-deck .lead.found { min-height: 0; }
+.new-deck > .find-box { margin-top: 18px; }

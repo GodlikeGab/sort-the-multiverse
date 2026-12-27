@@ -10,6 +10,7 @@ import { say } from '../../../shared/say';
 import { Light, useBehind } from '../components/Deck';
 import { Shelf } from '../components/Shelf';
 import { Disc, RowStone, Ways } from '../components/Disc';
+import { Views } from '../components/Views';
 import { NoProjects, Tally } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
 
@@ -99,13 +100,14 @@ export default function Home() {
 
   if (error) return <main className="page"><Empty ico="cards" title="Your projects could not be read" text={error} /></main>;
   if (!projects) return <main className="page"><div className="spinner" /></main>;
-  if (!projects.length) return <NoProjects />;
+  if (!projects.length) return <NoProjects views={<Views at="projects" />} />;
 
   const p = projects[at];
   const s = p.state;
   return (
     <main className="page projects-page">
       <Light src={projectCardImage(p)} />
+      <Views at="projects" />
       <Shelf at={at} setAt={(i) => { stood = projects[i].id; setId(stood); }} behind={behind} words={words} onOpen={() => nav(`/magic/projects/${p.id}`)}
         decks={projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) }))} />
       <section className="lead" ref={words}>

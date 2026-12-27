@@ -3,7 +3,7 @@ import { follow, speed, trailOf, type Trail } from '../finger';
 import { Stack } from './Deck';
 import { STEP, TurnTable } from './TableTop';
 
-export interface OnShelf { id: number; name: string; art: string | null; /** Cards it holds: how thick it is. */ n?: number; colors?: string[]; /** Marks of the table lit for it. */ lit?: number | null }
+export interface OnShelf { id: number | string; name: string; art: string | null; /** Cards it holds: how thick it is. */ n?: number; colors?: string[]; /** Marks of the table lit for it. */ lit?: number | null }
 
 /** The decks stand round the table: the next one is this far round it, on its far rim. */
 const ROUND = (62 * Math.PI) / 180;

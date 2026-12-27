@@ -8,18 +8,12 @@ import { Light } from '../components/Deck';
 import { usd } from '../components/Prints';
 import { ExportButtons, one } from '../components/Shared';
 import { Ruler } from '../components/TableTop';
-import { labelLine, type Printing } from '../scryfall';
+import { labelLine, toPick, type Printing } from '../scryfall';
 
 type Deck = Awaited<ReturnType<typeof api.deckCards>>;
 type Prices = Awaited<ReturnType<typeof api.deckPrices>>;
 
 const canFoil = (f: string[]) => f.includes('nonfoil') && (f.includes('foil') || f.includes('etched'));
-
-/** A printing becomes a pick; foil-only printings are always bought foil. */
-const toPick = (pr: Printing, foil: boolean): PrintingPick => ({
-  scryfallId: pr.scryfallId, set: pr.set, setName: pr.setName, number: pr.number, image: pr.image,
-  labels: pr.labels, finishes: pr.finishes, foil: pr.finishes.includes('nonfoil') ? foil : true,
-});
 
 /**
  * The final round: for every card of the finished deck, choose the printing

@@ -5,7 +5,7 @@
  * one queue that keeps ~100 ms between requests. (Browsers set the User-Agent
  * themselves; pages are not allowed to change it.)
  */
-import type { Card } from './api';
+import type { Card, PrintingPick } from './api';
 
 const BASE = 'https://api.scryfall.com';
 const MIN_GAP_MS = 110;
@@ -154,28 +154,42 @@ export function toCard(c: any): Card {
   };
 }
 
-/**
- * Fetches cards by oracle id, 75 per request (Scryfall's /cards/collection limit), and hands each
- * batch over as it comes. Ids Scryfall no longer knows are simply missing from it.
- */
-export async function fetchByOracleIds(ids: string[], keep: (cards: Card[], asked: string[]) => Promise<void>): Promise<void> {
-  for (let i = 0; i < ids.length; i += 75) {
-    const chunk = ids.slice(i, i + 75);
-    const body: any = await schedule(async () => {
+type Asked = { oracle_id: string } | { id: string } | { name: string } | { set: string; collector_number: string };
+/** Up to 75 cards at once, by whatever names them; those Scryfall does not know are missing from the answer. */
+function collection(identifiers: Asked[]): Promise<any[]> {
+  return schedule(async () => {
+    for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {
         res = await fetch(`${BASE}/cards/collection`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json;q=0.9,*/*;q=0.8' },
-          body: JSON.stringify({ identifiers: chunk.map((id) => ({ oracle_id: id })) }),
+          body: JSON.stringify({ identifiers }),
         });
       } catch {
         throw new ScryfallError(0, 'Could not reach Scryfall. Check your internet connection.');
       }
+      if (res.status === 429 && attempt < 3) { await sleep(1500 * (attempt + 1)); continue; }
       if (!res.ok) throw new ScryfallError(res.status, `Scryfall returned HTTP ${res.status}`);
-      return res.json();
-    });
-    await keep((body.data ?? []).map(toCard), chunk);
+      return (await res.json()).data ?? [];
+    }
+  });
+}
+/** Any number of them, 75 at a time. */
+export async function fetchAny(asked: Asked[]): Promise<any[]> {
+  const out: any[] = [];
+  for (let i = 0; i < asked.length; i += 75) out.push(...await collection(asked.slice(i, i + 75)));
+  return out;
+}
+
+/**
+ * Fetches cards by oracle id, and hands each batch over as it comes. Ids Scryfall no longer knows are
+ * simply missing from it.
+ */
+export async function fetchByOracleIds(ids: string[], keep: (cards: Card[], asked: string[]) => Promise<void>): Promise<void> {
+  for (let i = 0; i < ids.length; i += 75) {
+    const chunk = ids.slice(i, i + 75);
+    await keep((await collection(chunk.map((id) => ({ oracle_id: id })))).map(toCard), chunk);
   }
 }
 
@@ -251,6 +265,20 @@ function treatmentLabels(c: any): string[] {
 /** Labels in one line: a capital on the first only, and no label broken over two lines. */
 export const labelLine = (labels: string[]) => labels.map((l, i) => (i && !/^[A-Z]{2}/.test(l) ? l[0].toLowerCase() + l.slice(1) : l).replace(/ /g, '\u00a0')).join(', ');
 
+export function toPrinting(c: any): Printing {
+  const img = c.image_uris ?? c.card_faces?.[0]?.image_uris ?? {};
+  return {
+    scryfallId: c.id, set: c.set, setName: c.set_name, number: c.collector_number, released: c.released_at,
+    image: img.normal ?? img.small ?? null, artCrop: img.art_crop ?? null, labels: treatmentLabels(c), finishes: c.finishes ?? [],
+    back: c.image_uris ? null : c.card_faces?.[1]?.image_uris?.normal ?? null, prices: pricesIn(c),
+  };
+}
+/** A printing becomes a pick; one that only comes in foil is foil. */
+export const toPick = (pr: Printing, foil: boolean): PrintingPick => ({
+  scryfallId: pr.scryfallId, set: pr.set, setName: pr.setName, number: pr.number, image: pr.image,
+  labels: pr.labels, finishes: pr.finishes, foil: pr.finishes.includes('nonfoil') ? foil : true,
+});
+
 /** Every paper printing of a card (all arts, variants and treatments), newest first. */
 export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
   const p = new URLSearchParams({
@@ -260,43 +288,14 @@ export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
   let url: string | null = `${BASE}/cards/search?${p}`;
   while (url) {
     const page: SearchPage = await searchPage(url);
-    for (const c of page.cards) {
-      if (c.oversized || c.digital) continue;
-      const img = c.image_uris ?? c.card_faces?.[0]?.image_uris ?? {};
-      out.push({
-        scryfallId: c.id, set: c.set, setName: c.set_name, number: c.collector_number, released: c.released_at,
-        image: img.normal ?? img.small ?? null, artCrop: img.art_crop ?? null, labels: treatmentLabels(c), finishes: c.finishes ?? [],
-        back: c.image_uris ? null : c.card_faces?.[1]?.image_uris?.normal ?? null, prices: pricesIn(c),
-      });
-    }
+    for (const c of page.cards) if (!c.oversized && !c.digital) out.push(toPrinting(c));
     url = page.next;
   }
   return out;
 }
 
-/** Current prices for specific printings, by Scryfall printing id (75 per request). */
-export async function fetchPricesById(ids: string[]): Promise<Map<string, Prices>> {
-  const out = new Map<string, Prices>();
-  for (let i = 0; i < ids.length; i += 75) {
-    const chunk = ids.slice(i, i + 75);
-    const body: any = await schedule(async () => {
-      let res: Response;
-      try {
-        res = await fetch(`${BASE}/cards/collection`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json;q=0.9,*/*;q=0.8' },
-          body: JSON.stringify({ identifiers: chunk.map((id) => ({ id })) }),
-        });
-      } catch {
-        throw new ScryfallError(0, 'Could not reach Scryfall. Check your internet connection.');
-      }
-      if (!res.ok) throw new ScryfallError(res.status, `Scryfall returned HTTP ${res.status}`);
-      return res.json();
-    });
-    for (const c of body.data ?? []) out.set(c.id, pricesIn(c));
-  }
-  return out;
-}
+/** Current prices for specific printings, by Scryfall printing id. */
+export const fetchPricesById = async (ids: string[]) => new Map<string, Prices>((await fetchAny(ids.map((id) => ({ id })))).map((c) => [c.id, pricesIn(c)]));
 
 /** The card Scryfall finds for a (possibly approximate) name, for choosing project art. */
 export async function namedCard(name: string): Promise<{ oracleId: string; name: string } | null> {

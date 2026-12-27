@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, FORMATS, formatName, type Card, type Project, type SortKey } from '../api';
-import { Light, Stack } from '../components/Deck';
-import { OnTable } from '../components/TableTop';
-import { ManaCost } from '../components/Mana';
+import { CommanderPicker } from '../components/CommanderPicker';
+import { Light } from '../components/Deck';
 import { SearchBuilder } from '../components/SearchBuilder';
 import { Switch } from '../../../shared/bits';
 import { useDebounced } from '../../../shared/hooks';
@@ -20,60 +19,6 @@ const COMMANDER_FORMATS = ['commander', 'brawl', 'standardbrawl', 'duel', 'oathb
 
 /** How many cards a search finds, by the search: a count asked for once in a session is known. */
 const counts = new Map<string, number>();
-
-function CommanderPicker({ value, lit, onChange }: { value: Card | null; /** How much of all the format's cards the search holds, in a hundred. */ lit: number | null; onChange: (c: Card | null) => void }) {
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState<Card[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const dq = useDebounced(q.trim(), 400);
-
-  useEffect(() => {
-    if (dq.length < 2) { setResults(null); return; }
-    let cancelled = false;
-    setBusy(true);
-    api.commanders(dq)
-      .then((r) => !cancelled && setResults(r))
-      .catch(() => !cancelled && setResults([]))
-      .finally(() => !cancelled && setBusy(false));
-    return () => { cancelled = true; };
-  }, [dq]);
-
-  if (value) {
-    return (
-      <section className="lead">
-        <OnTable colors={value.colorIdentity} lit={lit}><span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span></OnTable>
-        <h1>{value.name}</h1>
-        <p className="muted identity">Every card in its colors <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></p>
-        <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Another commander</button>
-      </section>
-    );
-  }
-  return (
-    <section className={`lead first ${results ? 'found' : ''}`}>
-      {!results && <OnTable lit={lit}><span className="lead-card"><Stack art={null} /></span></OnTable>}
-      <h1>Who leads the deck?</h1>
-      <div className="suggest">
-        <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"
-          onChange={(e) => setQ(e.target.value)} /></label>
-        {dq.length >= 2 && (
-          <ul>
-            {busy && !results && <li className="muted small say">Looking…</li>}
-            {results?.length === 0 && <li className="muted small say">No commander by that name</li>}
-            {results?.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => { onChange(c); setQ(''); setResults(null); }}>
-                  {c.images.artCrop && <img src={c.images.artCrop} alt="" />}
-                  <span>{c.name}</span>
-                  <ManaCost cost={c.manaCost} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
 
 export default function NewProject() {
   const navigate = useNavigate();

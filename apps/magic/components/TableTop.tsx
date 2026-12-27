@@ -114,7 +114,7 @@ export const STEP = 36;
  * The table under a row of decks (Shelf.tsx): it turns with them. Each deck has its own lights and
  * stones on it, which come to the front with it (`.tt-own`); the slab and its shine stay where they are.
  */
-export function TurnTable({ decks, near }: { decks: (Top & { key: number })[]; /** The deck in the middle: only its neighbours are drawn as well. */ near: number }) {
+export function TurnTable({ decks, near }: { decks: (Top & { key: number | string })[]; /** The deck in the middle: only its neighbours are drawn as well. */ near: number }) {
   const id = useId();
   return (
     <span className="tabletop turning" aria-hidden>

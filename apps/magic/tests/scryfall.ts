@@ -15,8 +15,9 @@ export function scryfall(p: Phone, cards: any[]) {
     if (s.down) throw new TypeError('Failed to fetch');
     const u = new URL(url);
     if (u.pathname === '/cards/collection') {
-      const ids: string[] = JSON.parse(init.body!).identifiers.map((i: any) => i.oracle_id);
-      return { data: [...s.cards, ...s.fresh].filter((c) => ids.includes(c.oracle_id)) };
+      const asked: any[] = JSON.parse(init.body!).identifiers, plain = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const named = (c: any, n: string) => [c.name, c.name.split(' // ')[0]].some((x) => plain(x) === plain(n));
+      return { data: [...s.cards, ...s.fresh].filter((c) => asked.some((i) => (i.oracle_id ? i.oracle_id === c.oracle_id : i.id ? i.id === c.id : i.name ? named(c, i.name) && (!i.set || i.set === c.set) : i.set === c.set && i.collector_number === c.collector_number))) };
     }
     const q = u.searchParams.get('q') ?? '', from = Number(u.searchParams.get('page') ?? 1) - 1;
     s.searches.push(q);

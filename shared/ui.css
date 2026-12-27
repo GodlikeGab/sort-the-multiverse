@@ -38,7 +38,7 @@
   --df: Mona, -apple-system, system-ui, sans-serif; --dw: 640; --ds: 108%; --dt: -0.034em; /* the app's cut */
   --nf: var(--df); --nw: var(--dw); --ns: var(--ds); --nt: var(--dt); /* and for large numbers, where an app wants another one */
   --r: 26px; --r-in: 18px; --gutter: clamp(16px, 5.1vw, 20px); --card-ratio: 0.716;
-  --dock-h: 64px; --dock-b: max(10px, calc(env(safe-area-inset-bottom) - 12px)); --dock-space: calc(var(--dock-h) + var(--dock-b) + 34px);
+  --dock-h: 64px; --dock-b: max(10px, env(safe-area-inset-bottom)); --dock-space: calc(var(--dock-h) + var(--dock-b) + 34px);
   --top-pad: env(safe-area-inset-top); --from: 0px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-ios: cubic-bezier(0.32, 0.72, 0, 1); --ease-spring: cubic-bezier(0.34, 1.36, 0.5, 1);
 

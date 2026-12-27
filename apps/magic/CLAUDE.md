@@ -1,8 +1,8 @@
 # Sort the Multiverse: how it works now
 
-The Commander deck sorter. Two tabs and Home: **Projects** and **News**; plus a project, swiping, a round's lists, printings, a new project and the guide. (The dock takes tabs in pairs, one on each side of the logo.) Routes `#/magic/…` (`routes.tsx`; `MOVED` and `ToFirst` lead the addresses of older versions somewhere; `/magic/shuffle` still deals the first project's shuffle). Heavy pages load `later`. What was set aside, and how to bring it back, is in `docs/add-ons.md`; how it all got here in `docs/history.md`.
+The Commander deck sorter. Two tabs and Home: **Projects** (with a switch at its top: *Projects* | *Decks*) and **News**; plus a project, a deck of one's own, swiping, a round's lists, printings, a new project and the guide. (The dock takes tabs in pairs, one on each side of the logo.) Routes `#/magic/…` (`routes.tsx`; `MOVED` and `ToFirst` lead the addresses of older versions somewhere; `/magic/shuffle` still deals the first project's shuffle). Heavy pages load `later`. What was set aside, and how to bring it back, is in `docs/add-ons.md`; how it all got here in `docs/history.md`.
 
-Records: Magic's own stores (`projects`, `cards`, `rc`, `log`: types in `shared/store.ts` and `shared/magic.ts`) and the collection `mtggames` (games played, from a part set aside: kept and backed up, not shown). Caches: `cache:magic`.
+Records: Magic's own stores (`projects`, `cards`, `rc`, `log`: types in `shared/store.ts` and `shared/magic.ts`) and the collection `mtggames` (games played, from a part set aside: kept and backed up, not shown). `decks`: the owner's own decks. Caches: `cache:magic`.
 
 **Its look** (`look.css`; the shared part is `shared/ui.css`): everything is cut from one dark stone. The card is the hero, whole and large, and lights the page (`Light` in `components/Deck.tsx`). *The stone*, at the top of `look.css`, gives the shared names (`--glass`, `--sunk`, `--edge`…) this app's matter, with three rules: **what can be pressed stands out of it** (`--stone`, `--rim`, and a foot it is pushed in on, `--foot`), **what holds something is sunk into it** (`--pit`: fields, plates, price tags, tracks), **what leads or is chosen has a light in its groove** (`--groove`). A panel is a slab with engraved lines. Lit marks always count something: never light for its own sake. What could be held is a solid that turns (`shared/Solid.tsx`, `components/Turn.tsx`): the deck, a card in its sheet (its real other side, or a card back; `foil` runs with the light), a set's sign cast in metal (`SetSign`). A picture still on its way never shows a card back; names are set in Marcellus, figures in Mona Sans (`fonts/`, both SIL Open Font License). Keep, Maybe and Cut are the only colours that mean something.
 
@@ -19,6 +19,7 @@ Records: Magic's own stores (`projects`, `cards`, `rc`, `log`: types in `shared/
 - **A deck always comes to rest in the middle of the table** ("instead of being automatically centered when being swiped to another commander"): `Shelf.tsx` has no scrolling, only a place on the way to a whole number; one swipe, one deck.
 - **"The stone circle is a good example of satisfying design"**: it is the measure for every detail here. More craft, not more on the page.
 - **Card names are shown exactly as Scryfall gives them**: accents (Dúnedain, Mjölnir, Lothlórien, Nazgûl, Séance, Ifh-Bíff Efreet), `//` names, `&`, `_____` placeholders. Accents may be ignored for matching only. Check card counts after any change to card data.
+- **Decks of one's own** (owner, December 27, 2026: "I can create decks, I can add cards to those decks. I can just import a deck as well, whether that's like from a pre-con list"; no folders): kept apart from the projects and from **the collection of every card they own, which comes later and is not to be built before they ask**. Once it is there the dock can hold Projects, Decks, Collection and News.
 - Every deck is 100 cards. While sorting there is no target and no "too many cards"; basic lands are counted only once the deck is finished.
 - A card is shown whole, never a crop (small thumbnails may use the art).
 - One daily goal, 100 new decisions, on the first project in the priority order. Goal days count from Monday, January 4, 2027 (`GOAL_FROM`). No streak counter, no notification.
@@ -43,6 +44,13 @@ Records: Magic's own stores (`projects`, `cards`, `rc`, `log`: types in `shared/
 - `PrintingsPage.tsx`: Card by card, then The deck. `CardModal.tsx`: a card in the hand, written out as a card, and every printing with its price (`Prints.tsx`); one of those tapped is the card in the hand. A note written before shows and can be changed. `Shared.tsx`: `moveCard`, `Tally`, the goal, the week.
 - `MagicNews.tsx`: the next set, bans, headlines, the other sets (each opens on Scryfall).
 
+## Decks of one's own (`decks.ts`)
+
+- One record per deck in the collection `decks` (`OwnDeck`: its leaders, its cards with how many and which printing); card texts in the store `cards`, like a project's, and `fillCards` fetches missing ones after a restore. Changes go one after the other (`change`), so that quick taps all count. Nothing here judges: a deck may be of any size, `standing` only says how far from a hundred it is.
+- `decklist.ts` reads a pasted list (ManaBox, Moxfield, Archidekt, Arena, MTGO, plain names) into leaders, main and beside; `findList` finds its cards at Scryfall, 75 at a time: by set and number first, then by name, accents ignored. **What was not found is always named, never dropped in silence.** What lies beside (a sideboard, a maybeboard) is left out, and said.
+- `precons.json`: every official Commander deck, written by `scripts/precons.mjs` from github.com/taw/magic-preconstructed-decks-data. Run it again when new decks are out; it names every printing that is not at Scryfall, and there may be none. It is loaded only on the page of the precons.
+- Pages: `Decks.tsx` (the shelf), `NewDeck.tsx` (`?way=precon|list|cards`), `DeckPage.tsx`, `DeckAdd.tsx`; `components/DeckCardSheet.tsx`, `CommanderPicker.tsx` (also New project's), `Copy.tsx`, `Views.tsx` (the switch).
+
 ## Scryfall
 
 - Straight from the browser, one queue, 100 ms apart (`scryfall.ts`). When testing, ask at most one search a second and stop at a 429.
@@ -54,4 +62,4 @@ Records: Magic's own stores (`projects`, `cards`, `rc`, `log`: types in `shared/
 
 ## Tests (`tests/`)
 
-`sorting.test.ts` (a project's cards, each decision, undo, rounds, the shuffle, the goal, new and unbanned cards), `deck.test.ts` (the export, the lands, what is read right after a change, the lists of a round, a restore without a connection, nothing that sways), `finger.test.ts` (what makes a throw a throw). `scryfall.ts` is a Scryfall for the tests: cards with the names that go wrong most easily.
+`sorting.test.ts` (a project's cards, each decision, undo, rounds, the shuffle, the goal, new and unbanned cards), `deck.test.ts` (the export, the lands, what is read right after a change, the lists of a round, a restore without a connection, nothing that sways), `decks.test.ts` (lists from every site, cards found and not found, quick taps, a deck through a backup, who may lead, the official decks), `finger.test.ts` (what makes a throw a throw). `scryfall.ts` is a Scryfall for the tests: cards with the names that go wrong most easily.

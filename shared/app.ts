@@ -24,7 +24,7 @@ export interface AppInfo {
 }
 
 export const APPS: AppInfo[] = [
-  { id: 'magic', name: 'Sort the Multiverse', short: 'Multiverse', description: 'Swipe through every card to build a Commander deck', dir: '', collections: ['mtggames', 'cache:magic'] },
+  { id: 'magic', name: 'Sort the Multiverse', short: 'Multiverse', description: 'Swipe through every card to build a Commander deck', dir: '', collections: ['mtggames', 'decks', 'cache:magic'] },
   { id: 'games', name: 'Games', short: 'Games', description: 'Playing, backlog, wishlist and news', dir: 'games', collections: ['games', 'setup', 'gamesettings', 'cache:gameevents', 'cache:gamenews', 'cache:gameposts', 'cache:gameinfo', 'cache:gameshop', 'cache:gamefree', 'cache:gamefinds', 'cache:gameawards', 'cache:steam'] },
   { id: 'sports', name: 'Sports', short: 'Sports', description: 'Sharks, Bears and Raptors', dir: 'sports', collections: ['sportsettings', 'parlays', 'cache:sports'] },
   { id: 'health', name: 'Health', short: 'Health', description: 'Workouts, runs, meals and routine', dir: 'health', collections: ['exercises', 'templates', 'workouts', 'runs', 'runsettings', 'healthsettings', 'routine', 'routineDays', 'food', 'mealweeks', 'mealprefs', 'foodplan', 'shopweeks', 'weights', 'cache:run', 'cache:exercisedb'] },

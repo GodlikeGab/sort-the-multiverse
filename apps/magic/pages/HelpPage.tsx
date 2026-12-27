@@ -7,7 +7,7 @@ export default function HelpPage() {
     <Guide>
       <div className="page-head"><h1>Magic guide</h1></div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left.
+        Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left. The decks you already own have a place too.
       </p>
 
       <h2>Home</h2>
@@ -83,6 +83,15 @@ export default function HelpPage() {
         <li><strong>What it costs.</strong> Once every card has a printing, <em>The deck</em> there becomes <em>Deck and price</em>: what the whole deck costs today.</li>
         <li><strong>Export</strong> gives a .txt for ManaBox, one card per line under headers such as // COMMANDER, // CREATURES and // LANDS. Chosen printings carry their set and number, e.g. 1 Sol Ring (TRC) 499. <em>Copy</em> puts the same text on the clipboard.</li>
         <li><strong>Not happy yet?</strong> Start another round from the deck’s page. Before the deck is finished, <em>Export</em> under Settings gives what you keep so far.</li>
+      </ul>
+
+      <h2>Your own decks</h2>
+      <ul>
+        <li><strong>Decks</strong>, at the top of the Projects tab, are the decks you already have: nothing in them is sorted or counted down.</li>
+        <li><strong>New deck</strong> asks where it comes from. <em>A precon</em>: every official Commander deck, found by its name, its set or its commander. <em>A list</em>: paste one from ManaBox, Moxfield, Archidekt, Arena or anywhere else. <em>Card by card</em>: begin with a commander, or with nothing.</li>
+        <li><strong>The list keeps its printings</strong> when it names them (set, number, foil). A line no card was found for is shown to you before the deck is made.</li>
+        <li><strong>On a deck’s page</strong> its cards stand on ledges by type. <em>Add cards</em> searches all of Magic; tap a card to change how many there are, take it out, make it the commander, or choose its printing.</li>
+        <li><strong>Copy and Export</strong> give the same list as for a finished project.</li>
       </ul>
 
       <h2>New cards</h2>

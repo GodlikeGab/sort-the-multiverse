@@ -10,6 +10,10 @@ import { Shuffle, SwipeRoute } from './pages/Swipe';
 const RoundCards = later(() => import('./pages/Cards').then((m) => m.default));
 const MagicNews = later(() => import('./pages/MagicNews').then((m) => m.default));
 const NewProject = later(() => import('./pages/NewProject').then((m) => m.default));
+const Decks = later(() => import('./pages/Decks').then((m) => m.default));
+const NewDeck = later(() => import('./pages/NewDeck').then((m) => m.default));
+const DeckPage = later(() => import('./pages/DeckPage').then((m) => m.default));
+const DeckAdd = later(() => import('./pages/DeckAdd').then((m) => m.default));
 const PrintingsPage = later(() => import('./pages/PrintingsPage').then((m) => m.default));
 const ProjectPage = later(() => import('./pages/ProjectPage').then((m) => m.default));
 const HelpPage = later(() => import('./pages/HelpPage').then((m) => m.default));
@@ -50,6 +54,10 @@ export function magicRoutes() {
       <Route path="/magic/news" element={<MagicNews />} />
       <Route path="/magic/new" element={<NewProject />} />
       <Route path="/magic/help" element={<HelpPage />} />
+      <Route path="/magic/projects/decks" element={<Decks />} />
+      <Route path="/magic/projects/decks/new" element={<NewDeck />} />
+      <Route path="/magic/projects/decks/:id" element={<DeckPage />} />
+      <Route path="/magic/projects/decks/:id/add" element={<DeckAdd />} />
       <Route path="/magic/projects/:id" element={<ProjectPage />} />
       <Route path="/magic/projects/:id/swipe" element={<SwipeRoute />} />
       <Route path="/magic/projects/:id/rounds/:n" element={<RoundCards />} />

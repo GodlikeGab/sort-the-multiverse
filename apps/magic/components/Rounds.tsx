@@ -34,7 +34,7 @@ const ringOfDeck = (d: Deck): StoneRing => {
 };
 
 /** Cards standing on a ledge of the same stone, to flick through; what they are is cut in its front, and leads to all of them. `more` brings the next ones as the end comes near. */
-function Ledge({ kind, cards, total, name, to, more, onOpen }: { kind?: Decision | 'deck-ledge'; cards: Card[]; total: number; name: string; to?: string; more?: () => void; onOpen: (c: Card) => void }) {
+export function Ledge({ kind, cards, total, name, to, more, onOpen, n = total, badge }: { kind?: Decision | 'deck-ledge'; cards: Card[]; total: number; name: string; to?: string; more?: () => void; onOpen: (c: Card) => void; /** The figure in its front, where some stand for several. */ n?: number; badge?: (c: Card) => string | undefined }) {
   const near = useRef(more);
   near.current = more;
   const mark = useCallback((el: HTMLElement | null) => {
@@ -43,11 +43,11 @@ function Ledge({ kind, cards, total, name, to, more, onOpen }: { kind?: Decision
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const plate = <><b>{total.toLocaleString()}</b>{name}</>;
+  const plate = <><b>{n.toLocaleString()}</b>{name}</>;
   return (
-    <section className={`ledge ${kind ?? ''}`} aria-label={`${total} ${name}`}>
+    <section className={`ledge ${kind ?? ''}`} aria-label={`${n} ${name}`}>
       <div className="ledge-cards">
-        {cards.map((c) => <CardTile key={c.id} card={c} onClick={() => onOpen(c)} />)}
+        {cards.map((c) => <CardTile key={c.id} card={c} badge={badge?.(c)} onClick={() => onOpen(c)} />)}
         {cards.length < total && more && <span key={cards.length} ref={mark} className="ledge-end" />}
       </div>
       <div className="ledge-stone">{to ? <Link className="plate" to={to} aria-label={`All ${total} ${name}`}>{plate}<i className="go" aria-hidden /></Link> : <span className="plate">{plate}</span>}</div>
@@ -56,7 +56,7 @@ function Ledge({ kind, cards, total, name, to, more, onOpen }: { kind?: Decision
 }
 
 /** So many cards are on a ledge at first: what is seen and a push further. Three ledges full of pictures made the page slow to open. */
-const FEW = 9;
+export const FEW = 9;
 
 /** The cards of a round, each list on its own ledge. A round nobody has begun shows what waits in it. */
 function RoundLedges({ pid, round, active, version, onOpen }: { pid: number; round: number; active: boolean; version: unknown; onOpen: (p: Placed) => void }) {

@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Gone } from '../../../shared/bits';
+import { Crown } from '../../../shared/Crown';
+import { ask, askText, say } from '../../../shared/say';
+import type { Card } from '../api';
+import { CATEGORIES } from '../cards';
+import { ArtPicker } from '../components/ArtPicker';
+import { useCopy } from '../components/Copy';
+import { Light, Stack } from '../components/Deck';
+import { DeckCardSheet } from '../components/DeckCardSheet';
+import { Disc } from '../components/Disc';
+import { FEW, Ledge } from '../components/Rounds';
+import { OnTable } from '../components/TableTop';
+import { Turn } from '../components/Turn';
+import { decks, faceOf, pictureOf, standing, type DeckCard, type Opened } from '../decks';
+import { wakeKeyboard } from '../keyboard';
+
+/** One type of card on its ledge, each as the printing in the deck. */
+function Kind({ name, x, cards, onOpen }: { name: string; x: Opened; cards: DeckCard[]; onOpen: (id: string) => void }) {
+  const [n, setN] = useState(FEW);
+  const shown = cards.slice(0, n).flatMap((c): Card[] => { const k = x.of.get(c.id); return k ? [{ ...k, images: { ...k.images, normal: pictureOf(x.deck, c.id, x.of) } }] : []; });
+  const many = new Map(cards.map((c) => [c.id, c.n]));
+  return <Ledge kind="deck-ledge" cards={shown} total={cards.length} n={cards.reduce((a, c) => a + c.n, 0)} name={name} badge={(c) => (many.get(c.id)! > 1 ? String(many.get(c.id)) : undefined)} more={() => setN(n + 36)} onOpen={(c) => onOpen(c.id)} />;
+}
+
+/** One of your decks: what it holds by type, more cards, its list, its name and picture. */
+export default function DeckPage() {
+  const id = useParams().id!;
+  const nav = useNavigate();
+  const [x, setX] = useState<Opened | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [art, setArt] = useState(false);
+  const load = useCallback(() => decks.open(id).then(setX).catch((e: Error) => setError(e.message)), [id]);
+  useEffect(() => { void load(); window.addEventListener('stm:projects', load); return () => window.removeEventListener('stm:projects', load); }, [load]);
+  const list = useCopy(x?.deck);
+
+  if (error) return <Gone to="/magic/projects/decks" back="Decks" ico="cards">{error}</Gone>;
+  if (!x) return <main className="page"><div className="spinner" /></main>;
+  const { deck } = x, face = faceOf(x), leader = x.of.get(deck.leaders[0]);
+
+  const rename = async () => {
+    const was = deck.name, name = (await askText('Rename the deck', { label: 'Deck name', value: was }))?.trim();
+    if (!name || name === was) return;
+    await decks.rename(id, name).then(load).then(() => say(`Now called ${name}`, () => decks.rename(id, was).then(load))).catch((e: Error) => say(e.message));
+  };
+  const remove = async () => {
+    if (!await ask(`Delete “${deck.name}”?`, { yes: 'Delete', body: 'Its list and printings go with it. This cannot be undone.', danger: true })) return;
+    await decks.remove(id).then(() => nav('/magic/projects/decks', { replace: true })).catch((e: Error) => say(e.message));
+  };
+  return (
+    <main className="page project-page deck-page">
+      <Light src={face} />
+      <Link to="/magic/projects/decks" className="back-link">‹ Decks</Link>
+      <section className="lead">
+        <OnTable colors={x.colors} lit={Math.min(100, x.count)} done={x.count === x.size}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnTable>
+        <h1>{deck.name}</h1>
+        <p className="muted">{standing(x.count)}</p>
+        <Crown pic={face && <img src={face} alt="" />} name={deck.name} note={String(x.count)} />
+      </section>
+      <div className="discs">
+        <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={list.copy} disabled={!x.count} />
+        <Disc big to={`/magic/projects/decks/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / x.size)} tone={x.count === x.size ? 'done' : ''} />
+        <Disc ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!x.count} />
+      </div>
+      <div className="ledges">
+        {CATEGORIES.map((cat) => { const cs = deck.cards.filter((c) => c.cat === cat); return cs.length > 0 && <Kind key={cat} name={cs.length === 1 && cs[0].n === 1 ? ONE[cat] ?? cat.slice(0, -1).toLowerCase() : cat.toLowerCase()} x={x} cards={cs} onOpen={setOpen} />; })}
+      </div>
+      <h2 className="sec-head">Settings</h2>
+      <section className="settings">
+        <div className="rows">
+          <button type="button" className="opt-row" onClick={() => void rename()}><span>Name</span><em>{deck.name}</em><i className="go" aria-hidden /></button>
+          <button type="button" className="opt-row" onClick={() => setArt(true)}><span>Picture</span><em>{deck.art ? deck.art.label : leader ? 'The commander' : 'None'}</em><i className="go" aria-hidden /></button>
+        </div>
+        {deck.from && <p className="small muted mid-line">{deck.from.name === deck.name ? '' : `${deck.from.name}, `}{deck.from.set}</p>}
+        <button type="button" className="btn danger ghost" onClick={() => void remove()}>Delete deck</button>
+      </section>
+      {open && <DeckCardSheet x={x} id={open} onChanged={load} onClose={() => setOpen(null)} />}
+      {art && <ArtPicker title="The deck’s picture" commander={leader ?? null} art={deck.art} onPick={(a) => void decks.setArt(id, a).then(load).catch((e: Error) => say(e.message))} onClose={() => setArt(false)} />}
+    </main>
+  );
+}
+const ONE: Record<string, string> = { Sorceries: 'sorcery', Other: 'other' };
