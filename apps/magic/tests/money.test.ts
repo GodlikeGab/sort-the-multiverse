@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from '../../../shared/tests/phone';
 import { money, rateIn, toCad, toUsd } from '../money';
 
 test('a rate is only taken when it can be one', () => {
