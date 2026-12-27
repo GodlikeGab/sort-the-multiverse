@@ -53,7 +53,7 @@ export default function DeckPage() {
   };
   return (
     <main className="page project-page deck-page">
-      <Light src={face} />
+      <Light src={face} colors={x.colors} />
       <Link to="/magic/projects/decks" className="back-link">‹ Decks</Link>
       <section className="lead">
         <OnTable colors={x.colors} lit={Math.min(100, x.count)} done={x.count === x.size}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnTable>

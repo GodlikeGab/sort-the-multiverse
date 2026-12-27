@@ -4,7 +4,7 @@ import { api } from '../api';
 import { Glow } from './Glow';
 
 /** The light of the card that leads a page. When another card takes the lead, its light comes in over the last one. */
-export const Light = ({ src }: { src?: string | null }) => <div className={`page-light ${src ? 'lit' : ''}`} aria-hidden><Glow src={src} /></div>;
+export const Light = ({ src, colors }: { src?: string | null; colors?: string[] }) => <div className={`page-light ${src ? 'lit' : ''}`} aria-hidden><Glow src={src} colors={'WUBRG'.split('').filter((c) => colors?.includes(c)).join('')} /></div>;
 
 /** The last two cards kept in a project: they stand behind the one that leads it. */
 export function useBehind(id: number | null | undefined, version?: unknown) {

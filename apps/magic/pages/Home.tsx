@@ -106,7 +106,7 @@ export default function Home() {
   const s = p.state;
   return (
     <main className="page projects-page">
-      <Light src={projectCardImage(p)} />
+      <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
       <Views at="projects" />
       <Shelf at={at} setAt={(i) => { stood = projects[i].id; setId(stood); }} behind={behind} words={words} onOpen={() => nav(`/magic/projects/${p.id}`)}
         decks={projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) }))} />

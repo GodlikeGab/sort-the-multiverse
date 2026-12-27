@@ -47,7 +47,7 @@ export default function Decks() {
   const { deck } = x, to = `/magic/projects/decks/${deck.id}`;
   return (
     <main className="page projects-page decks-page">
-      <Light src={faceOf(x)} />
+      <Light src={faceOf(x)} colors={x.colors} />
       <Views at="decks" />
       <Shelf at={at} setAt={(i) => { stood = all[i].deck.id; setId(stood); }} behind={[]} words={words} onOpen={() => nav(to)}
         decks={all.map((d) => ({ id: d.deck.id, name: d.deck.name, art: faceOf(d), n: d.count, colors: d.colors, lit: Math.min(100, d.count) }))} />

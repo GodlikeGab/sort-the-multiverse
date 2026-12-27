@@ -151,7 +151,7 @@ function Cards({ pid, number }: { pid: string; number: number }) {
 
   return (
     <main className="page cards-page">
-      <Light src={projectCardImage(project)} />
+      <Light src={projectCardImage(project)} colors={project.commander?.colorIdentity} />
       <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
       <header className="round-head">
         <h1>{project.name}</h1>

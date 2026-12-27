@@ -127,7 +127,7 @@ export default function ProjectPage() {
     const { fetched, total } = p.load;
     return (
       <main className="page project-page unready">
-        <Light src={art} />
+        <Light src={art} colors={p.commander?.colorIdentity} />
         <Link to="/magic/projects" className="back-link">‹ Projects</Link>
         {lead}
         {p.status === 'loading' ? (
@@ -155,7 +155,7 @@ export default function ProjectPage() {
   const lists = `/magic/projects/${p.id}/rounds/${s.round}`;
   return (
     <main className="page project-page">
-      <Light src={art} />
+      <Light src={art} colors={p.commander?.colorIdentity} />
       <Link to="/magic/projects" className="back-link">‹ Projects</Link>
       {lead}
       {!finished && <Ways p={p} third={<Disc to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" name="Find" say="Find a card" />} />}

@@ -47,7 +47,7 @@ export default function Start() {
   const art = projectCardImage(top);
   return (
     <main className="page home-page">
-      <Light src={art} />
+      <Light src={art} colors={top.commander?.colorIdentity} />
       {held?.slice(0, 3).map((h) => (
         <Link key={`${h.project}-${h.cardId}`} className="slip bad" to="/magic/news">
           <i className="ink" data-ico="ban" aria-hidden />

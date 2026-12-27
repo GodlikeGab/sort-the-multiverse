@@ -104,7 +104,7 @@ function RoundEnd({ p, st, busy, onNext, onUndo, onLands, children }: { p: Proje
   const on = <Disc big={!st.complete} ico="play" name={`Round ${st.round + 1}`} say={`Start round ${st.round + 1}`} onClick={() => void next()} disabled={!st.keep || busy} lit={st.complete ? 0 : 1} />;
   return (
     <main className="page round-end">
-      <Light src={projectCardImage(p)} />
+      <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
       <Link to={to} className="back-link">‹ Project</Link>
       {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
       <h1>Round {st.round} is done</h1>

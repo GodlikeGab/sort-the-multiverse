@@ -252,3 +252,9 @@ Not tried on a real iPhone.
 **Five places (December 27, 2026, night).** The owner could not find the new parts and asked for Play as a tab of its own, then: "You can make the tab for each pillars and we'll work out the content later." So the dock they had described is there: Forge (projects and decks), Collection, Search in the middle, Play, News. Collection and Search say that they are empty. The logo gave its place to the magnifier, so the app's name at the top leads home.
 
 The tab of the collection is a treasure chest since the owner asked for one; its riches turn gold when the tab is open.
+
+## The long list (owner, December 27, 2026)
+
+One list for the whole app, read back to them and approved: "Yep, you can build all of that". What was asked for stands with each part, in the order it was published.
+
+**The light behind the decks.** "The different background colors … seem to be like an extension of the colors. Some of them do look a little weird though, so maybe check on the color gradients behind the cards." The colours were made stronger with a canvas mode that gives a gray a colour of its own: Heliod stood in a red patch with a hard edge. Now a colour only strengthens itself, the text of the card is left out, and the light leans into the deck's own colours.

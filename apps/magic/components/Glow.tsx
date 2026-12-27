@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
  * was part of what made a swipe stutter on the iPhone).
  */
 const W = 288, H = 384, w = 40, h = 54;
+/** What a deck's colours light up as (the stones of the table are cut from the same). */
+const HUE: Record<string, string> = { W: '#e9d594', U: '#2f7dff', B: '#8450f2', R: '#f2461f', G: '#1fae4f' };
 const clouds = new Map<string, Promise<HTMLCanvasElement | null>>();
 
 function canvas(width: number, height: number) {
@@ -18,8 +20,8 @@ function canvas(width: number, height: number) {
 }
 
 /** Only the colours of a picture, small and soft. Kept for the last few, so a card can have it ready before its turn. */
-export function cloudOf(src: string): Promise<HTMLCanvasElement | null> {
-  const had = clouds.get(src);
+export function cloudOf(src: string, colors = ''): Promise<HTMLCanvasElement | null> {
+  const key = src + colors, had = clouds.get(key);
   if (had) return had;
   const made = (async () => {
     const img = new Image();
@@ -27,18 +29,31 @@ export function cloudOf(src: string): Promise<HTMLCanvasElement | null> {
     await img.decode();
     const [tiny, a] = canvas(10, 14), [soft, b] = canvas(w, h), [out, c] = canvas(w, h);
     if (!a || !b || !c) return null;
-    a.drawImage(img, 0, 0, 10, 14);
+    // Of a whole card only its picture: the gray of its text would lie over everything.
+    const card = img.height > img.width, iw = img.width, ih = img.height;
+    if (card) a.drawImage(img, iw * 0.08, ih * 0.12, iw * 0.84, ih * 0.42, 0, 0, 10, 14); else a.drawImage(img, 0, 0, 10, 14);
     b.drawImage(tiny, 0, 0, w, h);
     // The same picture many times over, each a little to the side: what is left has no edge anywhere.
     let n = 0;
     for (let y = -6; y <= 6; y += 3) for (let x = -6; x <= 6; x += 3) { c.globalAlpha = 1 / ++n; c.drawImage(soft, x - 7, y - 7, w + 14, h + 14); }
-    // Richer, and darker: a light, not a picture.
-    c.globalCompositeOperation = 'saturation'; c.globalAlpha = 0.4; c.fillStyle = '#f00'; c.fillRect(0, 0, w, h);
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.38; c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    // Richer, and darker: a light, not a picture. Laid over itself, a colour gets stronger and a gray stays gray; the
+    // `saturation` of a canvas gave every gray a colour of its own, in patches with hard edges.
+    const [self, d] = canvas(w, h);
+    if (!d) return null;
+    for (const much of [0.8, 0.5]) { d.globalCompositeOperation = 'copy'; d.drawImage(out, 0, 0); c.globalCompositeOperation = 'overlay'; c.globalAlpha = much; c.drawImage(self, 0, 0); }
+    // The colours of the deck, as its stones have them, lean over it from one side to the other.
+    const own = [...colors].flatMap((x) => HUE[x] ?? []);
+    if (own.length) {
+      const g = c.createLinearGradient(0, h * 0.35, w, h * 0.65);
+      own.forEach((x, i) => g.addColorStop(own.length === 1 ? 0 : 0.12 + (0.76 * i) / (own.length - 1), x));
+      c.globalCompositeOperation = 'color'; c.globalAlpha = 0.5; c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.5; c.fillRect(0, 0, w, h);
+    }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.36; c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
     return out;
   })().catch(() => null);
-  clouds.set(src, made);
-  void made.then((c) => { if (!c) clouds.delete(src); }); // it may come through next time
+  clouds.set(key, made);
+  void made.then((c) => { if (!c) clouds.delete(key); }); // it may come through next time
   if (clouds.size > 12) clouds.delete(clouds.keys().next().value!);
   return made;
 }
@@ -58,7 +73,7 @@ function fade(x: CanvasRenderingContext2D, round: boolean) {
 const CHANGE = 620; // as long as one light takes to give way to the next (look.css)
 
 /** The light itself. Another card's comes in over the last one; `round` dies away on every side, else only downwards. */
-export function Glow({ src, round = false, className = '' }: { src?: string | null; round?: boolean; className?: string }) {
+export function Glow({ src, colors = '', round = false, className = '' }: { src?: string | null; /** The colours of the deck it stands for. */ colors?: string; round?: boolean; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);
   const s = useRef({ on: 1, free: 0, shows: undefined as string | null | undefined });
   useEffect(() => {
@@ -78,7 +93,7 @@ export function Glow({ src, round = false, className = '' }: { src?: string | nu
       next.classList.add('on');
       two[1 - q.on].classList.remove('on');
     };
-    if (src) void cloudOf(src).then(show); else show(null);
+    if (src) void cloudOf(src, colors).then(show); else show(null);
     return () => { alive = false; window.clearTimeout(timer); };
   }, [src, round]);
   return <span ref={box} className={`glow ${className}`} aria-hidden><canvas width={W} height={H} /><canvas width={W} height={H} /></span>;

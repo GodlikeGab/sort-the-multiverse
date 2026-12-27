@@ -94,7 +94,7 @@ export default function NewProject() {
   const wait = stale || checking || !preview;
   return (
     <main className="page has-footer new-page">
-      <Light src={commander?.images.large ?? commander?.images.normal} />
+      <Light src={commander?.images.large ?? commander?.images.normal} colors={commander?.colorIdentity} />
       {!format || COMMANDER_FORMATS.includes(format) ? <CommanderPicker value={commander} lit={preview && all ? Math.max(1, Math.min(100, (total / all) * 100)) : null} onChange={setCommander} /> : <h1>New project</h1>}
 
       <section className="round-now" aria-live="polite">

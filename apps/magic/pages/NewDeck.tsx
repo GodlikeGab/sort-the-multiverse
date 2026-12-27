@@ -152,7 +152,7 @@ function Bare() {
   };
   return (
     <main className="page has-footer new-page new-deck">
-      <Light src={card?.images.large ?? card?.images.normal} />
+      <Light src={card?.images.large ?? card?.images.normal} colors={card?.colorIdentity} />
       <Link to={HERE} replace className="back-link">‹ New deck</Link>
       <CommanderPicker plain value={card} lit={card ? 1 : null} onChange={setCard} />
       <div className="field new-name"><label className="label" htmlFor="d-name">Deck name</label><input id="d-name" className="input" value={name} placeholder={card?.name ?? 'My deck'} onChange={(e) => setName(e.target.value)} /></div>

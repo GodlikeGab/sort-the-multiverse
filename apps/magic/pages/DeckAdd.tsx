@@ -39,7 +39,7 @@ export default function DeckAdd() {
 
   return (
     <main className="page cards-page deck-add">
-      <Light src={faceOf(x)} />
+      <Light src={faceOf(x)} colors={x.colors} />
       <Link to={`/magic/projects/decks/${id}`} className="back-link">‹ Deck</Link>
       <header className="round-head">
         <h1>Add cards</h1>
