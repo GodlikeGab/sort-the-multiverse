@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { APP_ID } from './app';
 
 /** The part every guide ends with: getting around the app and what happens to your data. */
 export function HelpCommon() {
@@ -6,7 +7,8 @@ export function HelpCommon() {
     <>
       <h2>Getting around</h2>
       <ul>
-        <li><strong>The logo</strong>, in the middle of the bar at the bottom, goes back to this app’s home page. The tabs sit on both sides of it; tap the one you’re on to jump back to the top.</li>
+        {APP_ID === 'magic' ? <li><strong>The app’s name</strong>, at the top, goes back to its home page. The bar at the bottom has the five places; tap the one you’re on to jump back to the top.</li>
+        : <li><strong>The logo</strong>, in the middle of the bar at the bottom, goes back to this app’s home page. The tabs sit on both sides of it; tap the one you’re on to jump back to the top.</li>}
         <li><strong>?</strong> at the top right opens this guide. On an inner page, the arrow at the top left goes back; in the home-screen app, a swipe from the left edge of the screen does too.</li>
         <li><strong>The top line</strong> takes the name of what you are looking at once you scroll past it. Tap it to go back up.</li>
         <li><strong>Pull down</strong> a sheet to close it, or a page of news or scores to refresh it.</li>

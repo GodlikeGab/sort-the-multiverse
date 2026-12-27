@@ -50,23 +50,25 @@ function useBackupWatch(atHome: boolean) {
  * The frame of a separate app (rebuilt December 2026, "make the apps the best versions of what
  * they can be"): a slim header, the app's name between two equal round buttons (Data and the
  * guide), and a dock at the bottom of the screen, under the thumb: the same
- * number of tabs on each side of a raised Home button (the app's logo). A page's back link sits in
+ * number of tabs on each side of a raised Home button (the app's logo), or of `mid`, a page of its own:
+ * the app's name in the header is the way home then. A page's back link sits in
  * the header's left slot (ui.css). Pages with their own bottom bar hide the dock.
  */
-export function AppFrame({ logo, tabs, home, help, fresh, children }: {
-  logo: LogoId; tabs: [string, string][]; home: string; help: string; fresh?: Fresh; children: ReactNode;
+export function AppFrame({ logo, tabs, mid, home, help, fresh, children }: {
+  logo: LogoId; tabs: [string, string][]; mid?: [string, string]; home: string; help: string; fresh?: Fresh; children: ReactNode;
 }) {
   const half = Math.ceil(tabs.length / 2);
   // Where we are along the dock: each tab has its own light (html[data-tab]) and slides in from its side.
   // A page deeper than the tabs comes from the right, and going back out from the left.
   const { pathname } = useLocation();
   const how = useNavigationType();
-  const at = tabs.findIndex(([to]) => pathname === to || pathname.startsWith(`${to}/`));
-  const place = pathname === home ? half - 0.5 : tabs.some(([to]) => to === pathname) ? at : null;
+  const on = ([to]: [string, string]) => pathname === to || pathname.startsWith(`${to}/`);
+  const at = tabs.findIndex(on);
+  const place = pathname === (mid?.[0] ?? home) ? half - 0.5 : pathname === home ? -1 : tabs.some(([to]) => to === pathname) ? at : null;
   const from = useRef<number | null | undefined>(undefined);
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.dataset.tab = at >= 0 ? tabs[at][1] : 'Home';
+    root.dataset.tab = at >= 0 ? tabs[at][1] : mid && on(mid) ? mid[1] : 'Home';
     const was = from.current;
     from.current = place;
     const way = was === undefined ? 0 : was != null && place != null ? Math.sign(place - was) : how === 'POP' || place != null ? -1 : 1;
@@ -84,7 +86,7 @@ export function AppFrame({ logo, tabs, home, help, fresh, children }: {
       <header className="top-bar">
         <div className="top-bar-in">
           <NavLink to="/data" className="round corner" data-look={look || undefined} aria-label={look ? 'Data: the backup needs a look' : 'Data'}><Icon name="data" size={19} className="tab-ico" /></NavLink>
-          <div className="top-mid" id="crown"><span className="wordmark">{THIS_APP.name}</span></div>
+          <div className="top-mid" id="crown">{mid ? <NavLink to={home} end className="wordmark" draggable={false} aria-label={`${THIS_APP.name}: home`}>{THIS_APP.name}</NavLink> : <span className="wordmark">{THIS_APP.name}</span>}</div>
           <NavLink to={help} className="round" aria-label="Guide"><Icon name="help" size={19} className="tab-ico" /></NavLink>
         </div>
       </header>
@@ -99,7 +101,8 @@ export function AppFrame({ logo, tabs, home, help, fresh, children }: {
       <nav className="dock" aria-label={THIS_APP.name}>
         <div className="dock-row" style={{ gridTemplateColumns: `repeat(${half}, minmax(0, 1fr)) 64px repeat(${tabs.length - half}, minmax(0, 1fr))` }}>
           {tabs.slice(0, half).map(tab)}
-          <NavLink to={home} end className="dock-home" draggable={false} aria-label="Home"><SectionLogo id={logo} size={36} /></NavLink>
+          {mid ? <NavLink to={mid[0]} className="dock-home" draggable={false} aria-label={mid[1]}><TabIcon label={mid[1]} /></NavLink>
+            : <NavLink to={home} end className="dock-home" draggable={false} aria-label="Home"><SectionLogo id={logo} size={36} /></NavLink>}
           {tabs.slice(half).map(tab)}
         </div>
       </nav>

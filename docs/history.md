@@ -248,3 +248,5 @@ Not tried on a real iPhone.
 Not tried on a real iPhone.
 
 **A way in and a notice (December 27, 2026, night).** The guide ends with *About*: the notice Wizards' fan content policy asks for, and *Open with a code*. A phone that has opened `play/` shows *Play* as the main button of a finished deck; every other phone sees the app as before. `play/` is now reserved in `scripts/deploy.mjs` and `vite.config.ts`.
+
+**Five places (December 27, 2026, night).** The owner could not find the new parts and asked for Play as a tab of its own, then: "You can make the tab for each pillars and we'll work out the content later." So the dock they had described is there: Forge (projects and decks), Collection, Search in the middle, Play, News. Collection and Search say that they are empty. The logo gave its place to the magnifier, so the app's name at the top leads home.

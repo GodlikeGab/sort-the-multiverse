@@ -10,6 +10,15 @@ export default function HelpPage() {
         Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left. The decks you already own have a place too.
       </p>
 
+      <h2>The five places</h2>
+      <ul>
+        <li><strong>Forge</strong>: your projects and your decks.</li>
+        <li><strong>Collection</strong> and <strong>Search</strong>, the magnifier in the middle, are still empty.</li>
+        <li><strong>Play</strong> opens with a code, asked for once.</li>
+        <li><strong>News</strong>: bans and coming sets.</li>
+        <li><strong>Home</strong> is where the app opens. Tap the app’s name at the top to come back to it.</li>
+      </ul>
+
       <h2>Home</h2>
       <ul>
         <li><strong>Your first project</strong> stands on the stone table as a deck, as thick as what it keeps. Turn it with a finger, tap it to open the project. The hundred marks around the table light up with today’s decisions; the stones set in it are your deck’s colors.</li>
@@ -19,7 +28,7 @@ export default function HelpPage() {
 
       <h2>Create a project</h2>
       <ul>
-        <li><strong>New project</strong> is on the Projects tab.</li>
+        <li><strong>New project</strong> is in the Forge.</li>
         <li><strong>Who leads the deck?</strong> Search your commander by name (you can also leave it out); the pool is limited to its color identity. Every deck is 100 cards.</li>
         <li><strong>Count before you commit.</strong> The large number is how many cards you would go through; the table shows what part that is of all the format allows.</li>
         <li><strong>Name.</strong> Left empty, the project takes its commander’s name.</li>
@@ -88,7 +97,7 @@ export default function HelpPage() {
 
       <h2>Your own decks</h2>
       <ul>
-        <li><strong>Decks</strong>, at the top of the Projects tab, are the decks you already have: nothing in them is sorted or counted down.</li>
+        <li><strong>Decks</strong>, at the top of the Forge, are the decks you already have: nothing in them is sorted or counted down.</li>
         <li><strong>New deck</strong> asks where it comes from. <em>A precon</em>: every official Commander deck, found by its name, its set or its commander. <em>A list</em>: paste one from ManaBox, Moxfield, Archidekt, Arena or anywhere else. <em>Card by card</em>: begin with a commander, or with nothing.</li>
         <li><strong>The list keeps its printings</strong> when it names them (set, number, foil). A line no card was found for is shown to you before the deck is made.</li>
         <li><strong>On a deck’s page</strong> its cards stand on ledges by type. <em>Add cards</em> searches all of Magic; tap a card to change how many there are, take it out, make it the commander, or choose its printing.</li>
@@ -112,7 +121,7 @@ export default function HelpPage() {
 
       <h2>Manage projects</h2>
       <ul>
-        <li><strong>Projects tab.</strong> The decks stand round the table: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
+        <li><strong>The Forge.</strong> <em>Projects</em> are being sorted, <em>Decks</em> are the ones you already have. They stand round the table: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
         <li><strong>Settings</strong>, at the end of a project’s page: its name, its picture, the order of the cards left, the search behind it, <em>New project from this search</em> and <em>Delete project</em>.</li>
       </ul>
 

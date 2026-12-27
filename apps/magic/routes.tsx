@@ -3,6 +3,7 @@ import { Navigate, Route, useParams } from 'react-router-dom';
 import { later } from '../../shared/later';
 import { api } from './api';
 import Home from './pages/Home';
+import { CollectionPage, PlayPage, SearchPage } from './pages/Places';
 import Start from './pages/Start';
 import { Shuffle, SwipeRoute } from './pages/Swipe';
 
@@ -18,7 +19,8 @@ const PrintingsPage = later(() => import('./pages/PrintingsPage').then((m) => m.
 const ProjectPage = later(() => import('./pages/ProjectPage').then((m) => m.default));
 const HelpPage = later(() => import('./pages/HelpPage').then((m) => m.default));
 
-export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Projects'], ['/magic/news', 'News']];
+export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Forge'], ['/magic/collection', 'Collection'], ['/magic/play', 'Play'], ['/magic/news', 'News']];
+export const MAGIC_MID: [string, string] = ['/magic/search', 'Search'];
 export const MAGIC_HOME = '/magic';
 export const MAGIC_HELP = '/magic/help';
 
@@ -39,7 +41,7 @@ function ToFirst() {
 
 /** Pages set aside, and where their old addresses lead now. */
 const MOVED: [string, string][] = [
-  ['/magic/play/*', '/magic'], ['/magic/words', '/magic'], ['/magic/sets/:code', '/magic/news'], ['/magic/bad', '/magic/projects'],
+  ['/magic/play/*', '/magic/play'], ['/magic/words', '/magic'], ['/magic/sets/:code', '/magic/news'], ['/magic/bad', '/magic/projects'],
   ['/new', '/magic/new'], ['/bad', '/magic'],
 ];
 
@@ -51,6 +53,9 @@ export function magicRoutes() {
       <Route path="/magic/projects" element={<Home />} />
       <Route path="/magic/shuffle" element={<Shuffle />} />
       <Route path="/magic/kept" element={<ToFirst />} />
+      <Route path="/magic/collection" element={<CollectionPage />} />
+      <Route path="/magic/search" element={<SearchPage />} />
+      <Route path="/magic/play" element={<PlayPage />} />
       <Route path="/magic/news" element={<MagicNews />} />
       <Route path="/magic/new" element={<NewProject />} />
       <Route path="/magic/help" element={<HelpPage />} />

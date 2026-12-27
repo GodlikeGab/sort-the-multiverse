@@ -2,7 +2,7 @@ declare const __APP_LOGO__: string; // this app's own logo, built in (vite.confi
 
 /**
  * The opening moment (December 2026): when the app starts, its logo lights up in the middle of the
- * black screen, then drops into its place in the dock while the page appears behind it. It never
+ * black screen, then drops into its place in the dock (where it has one) while the page appears behind it. It never
  * catches a tap, lasts under a second, and is skipped with reduced motion.
  */
 export function launch() {
@@ -24,7 +24,7 @@ export function launch() {
   ], { duration: IN, fill: 'both' });
   glow.animate([{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 0.8 }], { duration: IN, fill: 'both', easing: 'ease-out' });
   window.setTimeout(() => {
-    const to = document.querySelector('.dock-home svg, .dock-home img')?.getBoundingClientRect();
+    const to = document.querySelector('.dock-home :is(svg, img):not(.tab-ico)')?.getBoundingClientRect();
     const at = logo.getBoundingClientRect();
     const end = to?.width
       ? `translate(${to.left + to.width / 2 - at.left - at.width / 2}px, ${to.top + to.height / 2 - at.top - at.height / 2}px) scale(${to.width / at.width})`

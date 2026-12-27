@@ -55,7 +55,7 @@ Foil is not marked, since ManaBox documents no mark for it.
 
 ## Your own decks
 
-*Decks*, at the top of the Projects tab, holds the decks you already have. A new one comes from **a precon** (every official Commander deck, each card in its own printing), from **a list** pasted from ManaBox, Moxfield, Archidekt, Arena or anywhere else, or **card by card**. Add cards, change how many, choose printings and export it like any other. The lists of the official decks come from [magic-preconstructed-decks-data](https://github.com/taw/magic-preconstructed-decks-data).
+*Decks*, at the top of the Forge, holds the decks you already have. A new one comes from **a precon** (every official Commander deck, each card in its own printing), from **a list** pasted from ManaBox, Moxfield, Archidekt, Arena or anywhere else, or **card by card**. Add cards, change how many, choose printings and export it like any other. The lists of the official decks come from [magic-preconstructed-decks-data](https://github.com/taw/magic-preconstructed-decks-data).
 
 ## News
 

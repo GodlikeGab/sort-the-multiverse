@@ -16,7 +16,9 @@ h2 { font-size: 1.5rem; }
 h3 { font-size: 1.2rem; }
 .sec-head { font-size: 1.56rem; }
 .wordmark { font-size: 1.16rem; }
-html[data-tab='Projects'] { --glow: #6f8dff; }
+html[data-tab='Forge'] { --glow: #6f8dff; }
+html[data-tab='Collection'] { --glow: #b184ff; }
+html[data-tab='Play'] { --glow: #37d9c4; }
 html[data-tab='News'] { --glow: #ffb562; }
 .figure { font-family: var(--nf); font-weight: var(--nw); font-stretch: var(--ns); letter-spacing: -0.045em; line-height: 1; }
 
@@ -733,3 +735,5 @@ button.land-plate { all: unset; box-sizing: border-box; position: relative; disp
 .slide:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: 2px; border-radius: 23px; }
 .lands-btn b { font-family: var(--nf); font-size: 1.16rem; font-weight: 660; letter-spacing: -0.03em; }
 .lands-btn .ink { margin: 0; font-size: 24px; }
+.place-search .medallion { --m: min(62vw, 250px, 34svh); margin: clamp(24px, 8svh, 72px) auto 26px; color: #cfe3e8; }
+.place-search .medallion > :last-child svg { width: calc(var(--m) * 0.36); height: auto; }

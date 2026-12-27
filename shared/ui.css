@@ -304,7 +304,8 @@ html.scrolled .top-bar::before { opacity: 1; }
 html[data-pull] .wordmark { opacity: 0; }
 /* What the page is about takes the name's place once its hero has scrolled away (Crown.tsx). */
 .top-mid { position: relative; display: grid; place-items: center; min-width: 0; height: 100%; overflow: clip; }
-html[data-crown] .wordmark { opacity: 0; transform: translateY(-18px); }
+html[data-crown] .wordmark { opacity: 0; transform: translateY(-18px); pointer-events: none; }
+a.wordmark { display: grid; place-items: center; min-height: 44px; padding: 0 10px; }
 .crown { all: unset; box-sizing: border-box; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; padding: 0 4px; opacity: 0; transform: translateY(20px); cursor: pointer; transition: opacity 0.25s, transform 0.5s var(--ease-out); }
 html[data-crown] #crown .crown { opacity: 1; transform: none; }
 .crown[data-pressed] { opacity: 0.6; }
@@ -342,6 +343,8 @@ html[data-crown] #crown .crown { opacity: 1; transform: none; }
 .dock-row .dock-home { justify-self: center; width: 54px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle at 50% 12%, #2b3b41, #070b0c 68%); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.32), 0 0 0 1px rgb(0 0 0 / 0.7), 0 6px 16px -4px #000; }
 .dock-row .dock-home.active { background: radial-gradient(circle at 50% 108%, rgb(var(--cy) / 0.55), transparent 62%), radial-gradient(circle at 50% 12%, #2b3b41, #070b0c 68%); }
 .dock-home :is(svg, img) { pointer-events: none; }
+.dock-home .tab-ico { width: 27px; height: 27px; color: #dfeaed; }
+.dock-home.active .tab-ico { color: #fff; }
 .dock-home svg [fill='#3a3a3a'] { fill: #6f8187; } /* the logo's shape behind: steel, so it reads on the dark glass */
 @media (max-width: 370px) { .dock { padding: 0 10px; } .dock-row { padding: 0 3px; } }
 @media (max-width: 340px) { .seg button { padding: 0 3px; font-size: 0.84rem; } }
