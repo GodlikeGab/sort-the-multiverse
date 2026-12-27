@@ -1,1 +1,0 @@
-import{r,az as o,aA as n,aB as p,s as c}from"./index-DvCvjfoP.js";function l(e){const[a,s]=r.useState(!1);return{copied:a,copy:()=>{e&&p(o(e).text).then(t=>{if(!t){c("The list could not be copied");return}s(!0),window.setTimeout(()=>s(!1),1800)})},share:()=>{if(e){const{text:t,fileName:i}=o(e);n(new File([t],i,{type:"text/plain"}))}}}}export{l as u};
