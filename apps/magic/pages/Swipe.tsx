@@ -9,6 +9,7 @@ import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light } from '../components/Deck';
 import { Disc } from '../components/Disc';
+import { LandPlan, LandPlate } from '../components/LandPlan';
 import { ringOf } from '../components/Rounds';
 import { Marks, Medallion, RoundStone, Ruler } from '../components/TableTop';
 import { Threads } from '../components/Threads';
@@ -92,7 +93,7 @@ function savedFilter(pid: string): string | null {
 }
 
 /** A round is decided: its ring in the stone closes, and what comes next stands under it. */
-function RoundEnd({ p, st, busy, onNext, onUndo, children }: { p: Project; st: ProjectState; busy: boolean; onNext: () => void; onUndo: () => void; children: ReactNode }) {
+function RoundEnd({ p, st, busy, onNext, onUndo, onLands, children }: { p: Project; st: ProjectState; busy: boolean; onNext: () => void; onUndo: () => void; onLands: () => void; children: ReactNode }) {
   const [rounds, setRounds] = useState<RoundInfo[] | null>(null);
   useEffect(() => { let alive = true; api.rounds(p.id).then((r) => alive && setRounds(r)).catch(() => {}); return () => { alive = false; }; }, [p.id, st]);
   const to = `/magic/projects/${p.id}`;
@@ -108,7 +109,8 @@ function RoundEnd({ p, st, busy, onNext, onUndo, children }: { p: Project; st: P
       {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
       <h1>Round {st.round} is done</h1>
       {children}
-      {st.keep ? <p className="muted">{st.complete ? 'What you keep fits in a deck' : `${st.cut.toLocaleString()} of ${st.total.toLocaleString()} cards cut`}</p> : <None ico="cards">Nothing was kept. Bring cards back from the cut ones, or undo.</None>}
+      {st.keep ? <p className="muted">{st.complete ? `That fits in a deck, with ${p.room - st.keep} basic land${p.room - st.keep === 1 ? '' : 's'}` : `${st.cut.toLocaleString()} of ${st.total.toLocaleString()} cards cut`}</p> : <None ico="cards">Nothing was kept. Bring cards back from the cut ones, or undo.</None>}
+      {st.keep > 0 && !st.complete && <LandPlate p={p} onOpen={onLands} />}
       <div className="discs">
         <Disc ico="undo" name="Undo" onClick={onUndo} />
         {st.complete ? <Disc big to={to} ico="check" name="The deck" lit={1} tone="done" /> : on}
@@ -150,6 +152,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const [loaded, setLoaded] = useState<{ phase: Phase; cat: string | null } | null>(null);
   const [info, setInfo] = useState<Card | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [plan, setPlan] = useState(false); // the sheet with the basic lands
   const [starting, setStarting] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [landed, setLanded] = useState<{ d: Decision; n: number } | null>(null); // the pile the last card went to
@@ -278,7 +281,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (info) return; // the dialog handles its own keys
+      if (info || plan) return; // the dialog handles its own keys
       const d = KEYS[e.key];
       if (d) {
         e.preventDefault();
@@ -313,8 +316,10 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const under = phase === 'maybe' ? `${st.maybe.toLocaleString()} left, keep or cut each one`
     : phase === 'batchDone' ? project.name
     : [batch ? `${batch.done} of ${batch.size}` : kind ? `${kind.reviewed.toLocaleString()} of ${kind.total.toLocaleString()} decided` : `${st.remaining.toLocaleString()} left`, kind ? null : eta].filter(Boolean).join(', ');
+  const landPlan = plan && <LandPlan p={{ ...project, state: st }} onSaved={(x) => { setProject(x); if (x.state) settle(x.state); }} onClose={() => setPlan(false)} />;
   const undoBar = (
     <div className="undo-row">
+      <button type="button" className="info-btn lands-btn" onClick={() => setPlan(true)} aria-label={project.lands ? `Basic lands, ${project.lands}` : 'Basic lands'} title="Basic lands">{project.lands ? <b>{project.lands}</b> : <i className="ink" data-ico="hills" aria-hidden />}</button>
       <button type="button" className="undo-bar" onClick={undo} disabled={!canUndo} title="Undo (Z)"><i className="ink" data-ico="undo" aria-hidden />Undo</button>
       {phase !== 'batchDone' && <button type="button" className="info-btn" onClick={() => queue[0] && setInfo(queue[0])} disabled={!queue.length} aria-label="Read the card" title="Read the card (I)">i</button>}
     </div>
@@ -329,7 +334,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   );
 
   if (phase === 'summary') {
-    return <RoundEnd p={project} st={st} busy={starting} onNext={nextRound} onUndo={undo}>{error && <p className="error small mid-line">{error}</p>}</RoundEnd>;
+    return <>{landPlan}<RoundEnd p={project} st={st} busy={starting} onNext={nextRound} onUndo={undo} onLands={() => setPlan(true)}>{error && <p className="error small mid-line">{error}</p>}</RoundEnd></>;
   }
 
   if (phase === 'batchDone') {
@@ -348,6 +353,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
           </div>
         </div>
         {undoBar}
+        {landPlan}
       </main>
     );
   }
@@ -394,6 +400,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {phase === 'swipe' && <> <kbd>Down</kbd>maybe</>}
         {' '}<kbd>Z</kbd>undo <kbd>F</kbd>flip <kbd>I</kbd>read
       </p>
+      {landPlan}
       {info && <CardModal card={info} pid={pid} onClose={() => setInfo(null)} onNote={(note) => setQueue((q) => q.map((c) => (c.id === info.id ? { ...c, note: note || undefined } : c)))} />}
       {celebrate && (
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>

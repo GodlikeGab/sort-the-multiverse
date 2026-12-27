@@ -9,6 +9,7 @@ import { ArtPicker } from '../components/ArtPicker';
 import { CardModal } from '../components/CardModal';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { Disc, Ways } from '../components/Disc';
+import { LandPlan } from '../components/LandPlan';
 import { Rounds, useList, type Placed } from '../components/Rounds';
 import { moveCard, MoveButtons } from '../components/Shared';
 import { OnTable } from '../components/TableTop';
@@ -45,7 +46,7 @@ export default function ProjectPage() {
   const [rounds, setRounds] = useState<RoundInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [sheet, setSheet] = useState<'leader' | 'art' | null>(null);
+  const [sheet, setSheet] = useState<'leader' | 'art' | 'lands' | null>(null);
   const [open, setOpen] = useState<Placed | null>(null);
   const [version, setVersion] = useState(0); // a card moved to another list
   const [params, setParams] = useSearchParams();
@@ -118,6 +119,7 @@ export default function ProjectPage() {
   const sheets = <>
     {sheet === 'art' && <ArtPicker title="The project’s picture" commander={p.commander} art={p.art} onPick={(a) => void api.setArt(p.id, a).then(setP).catch((e: Error) => say(e.message))} onClose={closeSheet} />}
     {sheet === 'leader' && p.commander && <CardModal card={p.commander} image={p.art?.card} onClose={closeSheet} />}
+    {sheet === 'lands' && <LandPlan p={p} onSaved={setP} onClose={closeSheet} />}
     {open && <CardModal card={open.card} pid={pid} onClose={() => setOpen(null)} actions={open.here ? <MoveButtons current={open.d} onMove={move} /> : undefined} />}
   </>;
 
@@ -157,7 +159,7 @@ export default function ProjectPage() {
       <Link to="/magic/projects" className="back-link">‹ Projects</Link>
       {lead}
       {!finished && <Ways p={p} third={<Disc to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" name="Find" say="Find a card" />} />}
-      <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen}
+      <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen} onLands={() => setSheet('lands')}
         again={finished && s.keep > 1 ? (
           <div className="lead-acts two">
             <button type="button" className="btn" onClick={() => void again()}><i className="ink" data-ico="play" aria-hidden />Round {s.round + 1}</button>

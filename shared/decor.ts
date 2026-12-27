@@ -22,6 +22,7 @@ export const PATHS: Record<string, string> = {
   cards: '<rect x="8" y="3.5" width="11" height="15" rx="2"/><path d="M5.8 6.3l-.9.3a1.6 1.6 0 0 0-1 2l3.6 10.7a1.6 1.6 0 0 0 2 1l3.7-1.3"/>',
   ban: '<circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/>',
   library: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9.5v5M6.5 12h5M15.5 10.5h.01M16.5 13.5h.01"/>',
+  hills: '<path d="M3 18.500L9 8l3.600 6.200M11 18.500l5-7.500 5 7.500zM3 18.500h18"/><circle cx="16.500" cy="5.800" r="1.800"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

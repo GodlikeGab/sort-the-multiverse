@@ -129,6 +129,9 @@ function countToday(p: ProjectRec, delta: number) {
   if (n >= DAILY_GOAL && day >= GOAL_FROM && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-120);
 }
 
+/** The places in a deck beside its commander. */
+const roomOf = (p: ProjectRec) => DECK_SIZE - (p.commanderId ? 1 : 0);
+
 /** Everything the UI shows about where a project stands. */
 function computeState(p: ProjectRec, items: Rc[]): ProjectState {
   const c = counts(items);
@@ -151,7 +154,7 @@ function computeState(p: ProjectRec, items: Rc[]): ProjectState {
     }
     session = { done: ids.size - open, size: ids.size };
   }
-  const room = DECK_SIZE - (p.commanderId ? 1 : 0); // the most non-basic cards a deck can hold
+  const room = roomOf(p) - (p.lands ?? 0); // the most other cards the deck can hold beside its basic lands
   const total = c.pool;
   const reviewed = c.keep + c.cut + c.maybe;
   const resolved = c.undecided === 0 && c.maybe === 0;
@@ -193,7 +196,7 @@ async function toProject(p: ProjectRec, state: ProjectState | null, top?: number
     scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null, bansKey: p.bansKey ?? null,
     // The daily goal is always worked out afresh: a cached state may be from an older
     // version (no daily fields) or from another day.
-    priority: p.priority ?? 0, art: p.art ?? null, dailyGoal: p.id === topId, state: state && { ...state, ...dailyState(p) },
+    priority: p.priority ?? 0, art: p.art ?? null, lands: p.lands ?? 0, room: roomOf(p), dailyGoal: p.id === topId, state: state && { ...state, ...dailyState(p) },
   };
 }
 
@@ -382,7 +385,7 @@ async function landsOf(p: ProjectRec, s: ProjectState, kept: Rc[]): Promise<{ co
   const used = new Set([...(lead ? [lead] : known).flatMap((c) => c.colorIdentity ?? []), ...Object.keys(BASICS).filter((c) => yours.some(([name]) => name === BASICS[c]))]);
   const colors = Object.keys(BASICS).filter((c) => used.has(c));
   if (!colors.length && known.length) colors.push('C');
-  const places = Math.max(0, DECK_SIZE - (p.commanderId ? 1 : 0) - kept.length);
+  const places = Math.max(0, roomOf(p) - kept.length);
   const lands = yours.length ? Object.fromEntries(yours) : s.complete && colors.length ? shareLands(colors, known.map((c) => c.manaCost), places) : {};
   return { colors, lands, own: yours.length > 0, places };
 }
@@ -918,7 +921,19 @@ export const api = {
   async setBasics(id: number | string, lands: Record<string, number> | null) {
     const p = await getRec(id);
     p.basics = Object.fromEntries(Object.entries(lands ?? {}).filter(([k]) => LAND_NAMES.has(k)).map(([k, n]) => [k, Math.max(0, Math.min(DECK_SIZE, Math.floor(n) || 0))]));
+    // A land taken out of the finished deck makes room for a card: the number planned goes down with it.
+    if (lands && p.lands) p.lands = Math.min(p.lands, Object.values(p.basics).reduce((a, b) => a + b, 0));
     await (await getDb()).put('projects', p);
+  },
+
+  /** How many basic lands the deck is to have, said at any time while sorting. They take their places from the cards to keep. */
+  async setLands(id: number | string, n: number): Promise<Project> {
+    const p = await getReady(id);
+    p.lands = Math.max(0, Math.min(roomOf(p), Math.floor(n) || 0));
+    p.basics = {};
+    p.state = computeState(p, (await loadRound(p.id, p.currentRound)).items);
+    await (await getDb()).put('projects', p);
+    return toProject(p, p.state);
   },
 
   /** The finished deck's cards (commander first) and the printings picked so far. */
@@ -1003,7 +1018,7 @@ export const api = {
 // Every method that changes saved data takes its turn and reports it, so the automatic backup can
 // follow; every other one reads what is there once those before it are saved. The rounds held in memory are read again after one that could not be saved, and after a
 // phone let go of the database while the app slept.
-const CHANGES = new Set(['rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'setBasics']);
+const CHANGES = new Set(['rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'setBasics', 'setLands']);
 const forget = () => roundCache.clear();
 for (const [k, fn] of Object.entries(api) as [string, (...a: any[]) => Promise<unknown>][]) {
   (api as any)[k] = !CHANGES.has(k) ? async (...a: any[]) => { if (under) await caughtUp(); return steady(() => fn(...a), forget); } : async (...a: any[]) => {

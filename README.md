@@ -34,6 +34,7 @@ The card you decide on shows neither what it costs nor how popular it is, and th
 
 ## Finishing
 
+- **Basic lands, planned while you sort:** say at any time how many the deck is to have; the number of cards to keep follows, and a land can be traded for a card.
 - **The hundredth card:** once what you keep fits, the deck is counted to 100: your commander, the cards you keep and the basic lands, shared out by the mana your cards cost and changed as you like.
 - **Choose the printings:** every paper printing of each kept card. Once every card has one, *Deck and price* shows what the deck costs today.
 - **Export to ManaBox** gives a `.txt` file or copied text, one card per line:

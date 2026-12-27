@@ -78,6 +78,7 @@ export default function HelpPage() {
       <h2>The deck</h2>
       <ul>
         <li><strong>A hundred cards.</strong> Once what you keep fits, a last ring lights up inside the others: your commander, the cards you keep and the basic lands.</li>
+        <li><strong>Plan your basic lands</strong> at any time: tap the hills beside Undo, or the button under the round on a project’s page. With 30 of them there are 69 cards to keep. Take one away, and there is room for one card more.</li>
         <li><strong>Basic lands</strong> fill the deck up by themselves, shared out by the mana your cards cost. Change them with − and +; <em>Make it 100</em> shares them out again.</li>
         <li><strong>Printings</strong> goes through the deck card by card. Tap the printing you want; the next card follows. <em>Foil</em> stands under the name of a card whose printing comes both ways.</li>
         <li><strong>What it costs.</strong> Once every card has a printing, <em>The deck</em> there becomes <em>Deck and price</em>: what the whole deck costs today.</li>

@@ -35,6 +35,8 @@ export interface ProjectRec {
   sort: SortKey;
   ignoreBad: boolean;
   basics: Record<string, number>;
+  /** How many basic lands the deck is meant to have, set while sorting: the kept cards have that many places fewer. */
+  lands?: number;
   currentRound: number;
   status: 'loading' | 'ready' | 'error';
   load: { fetched: number; total: number; error: string | null; warning?: string | null };

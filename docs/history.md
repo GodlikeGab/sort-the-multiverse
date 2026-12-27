@@ -236,3 +236,13 @@ The Commander deck sorter: projects (a Scryfall search each), one card at a time
 **Detail.** The stone became the matter of the whole app: what is pressed stands out of it, what holds something is sunk into it, and progress is always lit marks, round (`Marks`) or straight (`Ruler`). The table got a fluted side, buttons that lead somewhere became round stones with a ring that counts (`Disc.tsx`), a goal day made is a green seal, and while a project is fetched the table lights up as its cards come. The table gives way on shorter phones: at the height an iPhone really shows, the round buttons had been half under the dock.
 
 Not tried on a real iPhone.
+
+## Decks of one's own, lands while sorting, pages that fit (owner requests, December 27, 2026)
+
+**Decks.** "I can create decks, I can add cards to those decks. I can just import a deck as well, whether that's like from a pre-con list." They stand beside the projects behind a switch, so the dock kept its two tabs; every official Commander deck is in the app as a list of sets and numbers. A list from any of the usual sites is read, and what Scryfall does not find is named. No folders, and no collection of every card owned: that one is to be talked about first.
+
+**Basic lands.** Until now there was no target while sorting, and lands only filled what was left at the end. They asked for a counter that opens at any time: 30 lands, so 69 cards to keep, and a land that can be traded for a card. The one stone in its sheet shows the whole hundred. On the swipe page its button balances the *i* on the other side of Undo.
+
+**Pages that fit.** The dock had reached into the strip at the bottom of the screen, and a page scrolled a few pixels although nothing was above. The dock stops where the strip begins, a page moved less than 28 pixels goes back once the finger leaves, and on the smallest iPhones the table gives way so that the round buttons stand above the dock.
+
+Not tried on a real iPhone.

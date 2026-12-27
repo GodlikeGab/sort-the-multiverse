@@ -61,6 +61,37 @@ test('the finished deck is a hundred cards: its lands share the places left, you
   assert.deepEqual([shareLands(['C'], ['{5}'], 40), shareLands(['U', 'B', 'R'], [null, '{3}'], 10), shareLands(['G'], [], 0)], [{ Wastes: 40 }, { Island: 4, Swamp: 3, Mountain: 3 }, { Forest: 0 }]);
 });
 
+test('basic lands planned while sorting take their places from the cards to keep, and give them back', async () => {
+  const p = phone();
+  scryfall(p, Array.from({ length: 6 }, (_, i) => card(`c${i}`, `Card ${i}`)));
+  const m = await magic(p);
+  const { id } = await m.start(); // no commander here: a hundred places
+  assert.deepEqual([(await m.api.project(id)).lands, (await m.api.project(id)).room], [0, 100]);
+  for (const i of [0, 1, 2, 3]) await m.api.swipe(id, `c${i}`, 'keep');
+  await m.api.setLands(id, 97); // while cards are left to decide: three to keep
+  await m.api.swipe(id, 'c4', 'cut');
+  await m.api.swipe(id, 'c5', 'cut');
+  let x = await m.api.project(id);
+  assert.deepEqual([x.lands, x.state!.keep, x.state!.complete], [97, 4, false]); // one more than there is room for
+  assert.equal((await m.api.exportDeck(id)).count, 4);
+  x = await m.api.setLands(id, 96); // a land traded for the card
+  assert.deepEqual([x.state!.complete, (await m.api.deck(id)).total], [true, 100]);
+  // One land taken out of the finished deck makes room for one card more.
+  const { lands } = await m.api.deck(id), [name] = Object.keys(lands);
+  await m.api.setBasics(id, { [name]: 95 });
+  assert.equal((await m.api.project(id)).lands, 95);
+  await m.api.swipe(id, 'c4', 'keep');
+  assert.deepEqual([(await m.api.deck(id)).complete, (await m.api.deck(id)).total], [true, 100]);
+  // Fewer kept than planned: lands fill the deck, and the plan stays for the next round.
+  await m.api.setLands(id, 40);
+  assert.deepEqual([(await m.api.deck(id)).total, (await m.api.deck(id)).kept], [100, 5]);
+  await m.api.nextRound(id);
+  assert.equal((await m.api.project(id)).lands, 40);
+  // Never fewer than none, never more than a deck has places; and nothing decided is touched by it.
+  assert.deepEqual([(await m.api.setLands(id, -3)).lands, (await m.api.setLands(id, 500)).lands], [0, 100]);
+  assert.equal((await m.api.piles(id, 1)).keep.total, 5);
+});
+
 test('what is read has every change asked for just before it: a land changed, then the list copied; a card decided, then the page left', async () => {
   const p = phone();
   const { api, id } = await deck(p);

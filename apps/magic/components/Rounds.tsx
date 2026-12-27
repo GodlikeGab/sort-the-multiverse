@@ -7,6 +7,7 @@ import { api, type Card, type Decision, type Project, type RoundInfo } from '../
 import { BASICS } from '../store';
 import { CardTile } from './CardModal';
 import { Disc } from './Disc';
+import { LandPlate } from './LandPlan';
 import { Gem, LAND_LIGHT, RoundStone, type StoneRing } from './TableTop';
 
 type List = Decision | 'undecided';
@@ -152,7 +153,7 @@ function Finished({ p, deck, version, onSet, onOpen, again }: { p: Project; deck
  * under it the cards of the one looked at: kept, maybe and cut. `pick` is that one; without it, the deck
  * once it is finished, else the round under way.
  */
-export function Rounds({ p, rounds, pick, setPick, version, onOpen, again }: { p: Project; rounds: RoundInfo[]; pick: string | null; setPick: (v: string) => void; version: unknown; onOpen: (p: Placed) => void; again?: ReactNode }) {
+export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, again }: { p: Project; rounds: RoundInfo[]; pick: string | null; setPick: (v: string) => void; version: unknown; onOpen: (p: Placed) => void; onLands: () => void; again?: ReactNode }) {
   const s = p.state!;
   const [deck, setDeck] = useState<Deck | null>(null);
   useEffect(() => {
@@ -192,6 +193,7 @@ export function Rounds({ p, rounds, pick, setPick, version, onOpen, again }: { p
       <h2>{r ? `Round ${r.number}` : 'The deck'}</h2>
       <p className="muted mid-line">{r ? (r.undecided || r.maybe ? `${(r.keep + r.maybe + r.cut).toLocaleString()} of ${r.pool.toLocaleString()} decided` : `out of ${r.pool.toLocaleString()} cards`)
         : `${deck!.commander ? 'Your commander, ' : ''}${deck!.kept} card${deck!.kept === 1 ? '' : 's'} and ${lands} basic land${lands === 1 ? '' : 's'}`}</p>
+      {!finished && r?.status === 'active' && <LandPlate p={p} onOpen={onLands} />}
       {r ? <RoundLedges pid={p.id} round={r.number} active={r.status === 'active'} version={version} onOpen={onOpen} /> : <Finished p={p} deck={deck!} version={version} onSet={onSet} onOpen={onOpen} again={again} />}
     </section>
   );

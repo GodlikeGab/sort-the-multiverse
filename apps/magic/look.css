@@ -699,6 +699,8 @@ img[src*='.svg'][data-wait] { background: none; }
 /* ---------- your own decks ---------- */
 .shelf-views { margin-top: -10px; }
 .projects-page:has(.shelf-views) .on-table { --rest: 492px; --least: 212px; }
+/* The smallest iPhones: the table gives way further, or the round buttons lie under the dock. */
+@media (max-height: 680px) { .page .on-table { --least: 168px; } .projects-page:has(.shelf-views) .on-table { --least: 128px; } }
 button.back-link { border: 0; background: none; cursor: pointer; }
 .in-deck { margin: 4px auto 0; }
 .in-deck p { grid-template-columns: auto auto; }
@@ -715,3 +717,19 @@ button.back-link { border: 0; background: none; cursor: pointer; }
 .new-deck .new-name { margin-top: 22px; }
 .new-deck .lead.found { min-height: 0; }
 .new-deck > .find-box { margin-top: 18px; }
+
+/* The basic lands, planned while sorting: where they stand on a page, and the sheet. */
+button.land-plate { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; justify-self: center; min-width: 170px; height: 46px; margin: 18px auto 0; padding: 0 20px 0 22px; border: 1px solid transparent; border-radius: 23px; color: var(--text); background: var(--stone) padding-box, var(--rim) border-box; box-shadow: var(--foot); font-weight: 560; cursor: pointer; }
+.land-plate[data-pressed] { transform: translateY(2.5px); box-shadow: var(--foot-in); }
+.land-plate:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: 2px; }
+.land-plan { display: grid; justify-items: center; text-align: center; }
+.land-plan .round-stone { --m: min(60vw, 250px); margin-top: 18px; }
+.land-plan > .muted { margin-top: 14px; }
+.in-plan { margin: 22px auto 0; }
+.in-plan p { grid-template-columns: auto auto; }
+.slide { -webkit-appearance: none; appearance: none; width: 100%; max-width: 330px; height: 46px; margin: 12px 0 4px; background: none; cursor: pointer; }
+.slide::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: #0b1113; box-shadow: var(--pit); }
+.slide::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -11px; border: 1px solid transparent; border-radius: 50%; background: var(--stone) padding-box, var(--rim) border-box; box-shadow: var(--foot); }
+.slide:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: 2px; border-radius: 23px; }
+.lands-btn b { font-family: var(--nf); font-size: 1.16rem; font-weight: 660; letter-spacing: -0.03em; }
+.lands-btn .ink { margin: 0; font-size: 24px; }

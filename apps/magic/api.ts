@@ -26,6 +26,9 @@ export interface Project {
   art: { image: string; card?: string; label: string } | null;
   /** Only the first project in the priority order has the daily goal. */
   dailyGoal: boolean;
+  /** The basic lands planned for the deck, and the places it has beside its commander. */
+  lands: number;
+  room: number;
   state: ProjectState | null;
 }
 
