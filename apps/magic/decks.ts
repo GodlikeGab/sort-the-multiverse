@@ -27,6 +27,8 @@ export interface OwnDeck {
   cards: DeckCard[];
   /** The picture you chose; without one, the commander. */
   art?: Art | null;
+  /** What it is about, in the owner's own words. */
+  tags?: string[];
   /** The ready-made deck it came from, and what kind that was where it is no Commander deck. */
   from?: { name: string; set: string; kind?: string };
   /** Where it stands in the collection; older decks have none written (`shelfOf`). */
@@ -261,6 +263,7 @@ export const decks = {
   setPick: (id: string, cardId: string, pick: PrintingPick) => edit(id, (d) => ({ ...d, cards: d.cards.map((c) => (c.id === cardId ? { ...c, pick } : c)) })),
   stand: (id: string, shelf: Shelf) => edit(id, (d) => ({ ...d, shelf })),
   rename: (id: string, name: string) => edit(id, (d) => ({ ...d, name })),
+  setTags: (id: string, tags: string[]) => edit(id, (d) => ({ ...d, tags })),
   setArt: (id: string, art: Art | null) => edit(id, (d) => ({ ...d, art })),
   async remove(id: string) { expectLess(); await remove(DECKS, id); },
 

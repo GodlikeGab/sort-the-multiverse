@@ -24,6 +24,8 @@ export interface Project {
   priority: number;
   /** The art shown for the project; null = the commander's default art. */
   art: { image: string; card?: string; label: string } | null;
+  /** What the deck is about, in the owner's own words. */
+  tags: string[];
   /** Only the first project in the priority order has the daily goal. */
   dailyGoal: boolean;
   /** The basic lands planned for the deck, and the places it has beside its commander. */

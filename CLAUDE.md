@@ -31,6 +31,7 @@ From now on: refine what is there. Build something new only when the owner asks 
 ## Rules that always hold
 
 - **This repository is public.** Nothing about the owner's life goes in it; what concerns the other apps stays in their own, private repositories. Commits use the GitHub noreply address set in the repository's git config.
+- **A forge** (owner, December 27, 2026): "for the whole app I just like the vibe of blacksmithing and forging. That can apply to names, animations, effects, whatever. Without being forced … it fits nicely with the idea of wanting the decks to be perfectly crafted, tempered and so on." So a name, a movement or an effect that is being made anyway leans that way when it fits by itself; a plain word that is clearer stays.
 - True black, cyan and neon; one centre line; simple screens with one main action (details in `shared/CLAUDE.md`).
 - The owner's data comes first: the installed app keeps its data only at its address (database `sort-the-multiverse`, localStorage `stm.*`, manifest id `./?app=magic`, gist file `sort-the-multiverse-backup.txt`). Never suggest reinstalling it. Changing the shape of stored data needs a database version bump with a migration in `getDb()`; a new optional field needs none; a new collection must be listed in `shared/app.ts` or it is not backed up.
 - Everything runs in the browser; there is no server, no account and no tracking. What is sent out is only what a search or a page needs, never anything about the owner.

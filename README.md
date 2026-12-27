@@ -40,6 +40,7 @@ The last three work on the same deck, which moves to your collection at a hundre
 - **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
 - **Daily goal:** 100 new decisions on your first project, a mark of the table for each, a green seal for the day, and a streak of days in a row.
 - **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool. A project's page shows all its rounds in one stone, a ring of a hundred marks for each, and under it what the round kept, left as a maybe and cut. A tap changes your mind.
+- **Themes** under the commander say what the deck is about, in your own words (landfall, land recursion, creature tokens…).
 - **Find** any card of the project by a part of its name, even one cut a round ago.
 - **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
 

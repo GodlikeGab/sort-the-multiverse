@@ -200,7 +200,7 @@ async function toProject(p: ProjectRec, state: ProjectState | null, top?: number
     scannedAt: p.scannedAt ?? null, lastAdded: p.lastAdded ?? null, bansKey: p.bansKey ?? null,
     // The daily goal is always worked out afresh: a cached state may be from an older
     // version (no daily fields) or from another day.
-    priority: p.priority ?? 0, art: p.art ?? null, lands: p.lands ?? 0, room: roomOf(p), dailyGoal: p.id === topId, state: state && { ...state, ...dailyState(p) },
+    priority: p.priority ?? 0, art: p.art ?? null, tags: p.tags ?? [], lands: p.lands ?? 0, room: roomOf(p), dailyGoal: p.id === topId, state: state && { ...state, ...dailyState(p) },
   };
 }
 
@@ -977,6 +977,15 @@ export const api = {
     return toProject(p, p.status === 'ready' ? await freshState(p) : null);
   },
 
+  /** What the deck is about. In one step with reading it: the cards may still be on their way. */
+  async setTags(id: number | string, tags: string[]): Promise<Project> {
+    const tx = (await getDb()).transaction('projects', 'readwrite');
+    const p = (await tx.store.get(Number(id))) as ProjectRec | undefined;
+    if (p) void tx.store.put({ ...p, tags });
+    await tx.done;
+    return projectNow(id);
+  },
+
   /** Records (or clears, with null) the printing chosen for a card. */
   async setPrinting(id: number | string, oracleId: string, pick: PrintingPick | null) {
     const p = await getRec(id);
@@ -1013,7 +1022,7 @@ export const api = {
 // Every method that changes saved data takes its turn and reports it, so the automatic backup can
 // follow; every other one reads what is there once those before it are saved. The rounds held in memory are read again after one that could not be saved, and after a
 // phone let go of the database while the app slept.
-const CHANGES = new Set(['rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'reorder', 'nextRound', 'setBasics', 'setLands']);
+const CHANGES = new Set(['rename', 'deleteProject', 'swipe', 'undo', 'startShuffle', 'setPrinting', 'setNote', 'takeBack', 'setPriorities', 'setArt', 'setTags', 'reorder', 'nextRound', 'setBasics', 'setLands']);
 const forget = () => roundCache.clear();
 for (const [k, fn] of Object.entries(api) as [string, (...a: any[]) => Promise<unknown>][]) {
   (api as any)[k] = !CHANGES.has(k) ? async (...a: any[]) => { if (under) await caughtUp(); return steady(() => fn(...a), forget); } : async (...a: any[]) => {

@@ -118,12 +118,12 @@ export default function Home() {
       <section className="lead" ref={words}>
         {deck ? <Fragment key={deck.id}>
           <h1><Link to={`/magic/projects/deck/${deck.id}`}>{deck.name}</Link><Crown pic={faceOf(x!) && <img src={faceOf(x!)!} alt="" />} name={deck.name} note={String(x!.count)} /></h1>
-          <p className="muted">{WAYS[deck.forge!].name}</p>
+          <p className="muted about">{deck.tags?.length ? deck.tags.join(', ') : WAYS[deck.forge!].name}</p>
           <Tools x={x!} />
           <p className="small muted standing">{standing(x!.count, x!.size)}</p>
         </Fragment> : p && <Fragment key={p.id}>
           <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></h1>
-          <p className="muted">{underName(p)}</p>
+          <p className="muted about">{p.tags.length ? p.tags.join(', ') : underName(p)}</p>
           {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
           {p.status === 'error' && <p className="small error">{p.load.error}</p>}
           {s && <>

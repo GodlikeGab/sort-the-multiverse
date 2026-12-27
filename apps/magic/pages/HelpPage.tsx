@@ -103,6 +103,7 @@ export default function HelpPage() {
         <li><strong>The stone on a project’s page</strong> holds all its rounds, a ring of a hundred marks for each, the first one at the rim. Green is kept, yellow maybe, red cut; what is dark is still to decide. Tap a ring, or its number under the stone, to see that round.</li>
         <li><strong>Its cards</strong> stand on ledges under it: kept, maybe and cut, the last decided first. The plate in front of a ledge opens the whole list, by card type.</li>
         <li><strong>Tap a card</strong> to read it, turn it over, or change your mind: Cut, Maybe or Keep. An earlier round can be looked at, not changed.</li>
+        <li><strong>Themes</strong>, under the commander: what the deck is about, in your own words, such as <em>landfall</em> or <em>creature tokens</em>. Several go in at once between commas. The ideas come from the text on the commander. A tap on the line changes it, and decks in the Collection have it too.</li>
         <li><strong>Find</strong> looks for a card by a part of its name in the whole project, also through what you cut in an earlier round.</li>
         <li><strong>Settle the maybes.</strong> Once every card is decided, each Maybe comes back for a final Keep or Cut.</li>
         <li><strong>The next round.</strong> The kept cards become the new pool. Repeat until what you keep fits in a deck.</li>

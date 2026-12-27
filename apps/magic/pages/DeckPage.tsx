@@ -15,6 +15,7 @@ import { Disc } from '../components/Disc';
 import { doorTo } from '../components/Door';
 import { FEW, Ledge } from '../components/Rounds';
 import { OnTable } from '../components/TableTop';
+import { Themes, ThemeSheet } from '../components/Themes';
 import { Turn } from '../components/Turn';
 import { RateNote } from '../components/Prints';
 import { Tools } from '../components/Offers';
@@ -38,7 +39,7 @@ export default function DeckPage() {
   const [x, setX] = useState<Opened | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [art, setArt] = useState(false), [lands, setLands] = useState(false);
+  const [art, setArt] = useState(false), [lands, setLands] = useState(false), [themes, setThemes] = useState(false);
   const load = useCallback(() => decks.open(id).then(setX).catch((e: Error) => setError(e.message)), [id]);
   useEffect(() => { void load(); window.addEventListener('stm:projects', load); return () => window.removeEventListener('stm:projects', load); }, [load]);
   const cards = useMemo(() => (x ? priced(x) : undefined), [x]);
@@ -70,6 +71,7 @@ export default function DeckPage() {
         <OnTable colors={x.colors} lit={Math.min(100, x.count)} done={x.count === x.size}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnTable>
         <h1>{deck.name}</h1>
         <p className="muted">{[standing(x.count, x.size), known && x.count > 0 && money(worth.usd)].filter(Boolean).join(', ')}</p>
+        <Themes tags={deck.tags} onOpen={() => setThemes(true)} />
         <Crown pic={face && <img src={face} alt="" />} name={deck.name} note={String(x.count)} />
       </section>
       {inForge ? <>
@@ -101,6 +103,7 @@ export default function DeckPage() {
       </section>
       {x.count > 0 && <div className="worth-note"><RateNote also={worth.none ? `${worth.none} card${worth.none === 1 ? ' has' : 's have'} no price.` : undefined} /></div>}
       {open && <DeckCardSheet x={x} id={open} onChanged={load} onClose={() => setOpen(null)} />}
+      {themes && <ThemeSheet tags={deck.tags} leaders={deck.leaders.flatMap((l) => x.of.get(l) ?? [])} also={deck.idea ? [deck.idea.name.replace(/[“”]/g, '')] : []} save={(t) => decks.setTags(id, t).then(load)} onClose={() => setThemes(false)} />}
       {lands && <DeckLands x={x} onChanged={load} onClose={() => setLands(false)} />}
       {art && <ArtPicker title="The deck’s picture" commander={leader ?? null} art={deck.art} onPick={(a) => void decks.setArt(id, a).then(load).catch((e: Error) => say(e.message))} onClose={() => setArt(false)} />}
     </main>

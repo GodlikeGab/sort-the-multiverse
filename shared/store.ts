@@ -62,6 +62,8 @@ export interface ProjectRec {
   art?: { image: string; card?: string; label: string } | null;
   /** The printing picked for each card of the finished deck, by oracle id. */
   printings?: Record<string, PrintingPick>;
+  /** What the deck is about, in the owner's own words. */
+  tags?: string[];
   /** Your own notes on its cards, by oracle id. */
   notes?: Record<string, string>;
 }

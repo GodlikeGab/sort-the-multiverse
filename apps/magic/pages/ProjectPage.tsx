@@ -14,6 +14,7 @@ import { LandPlan } from '../components/LandPlan';
 import { Rounds, useList, type Placed } from '../components/Rounds';
 import { moveCard, MoveButtons } from '../components/Shared';
 import { OnTable } from '../components/TableTop';
+import { Themes, ThemeSheet } from '../components/Themes';
 import { Turn } from '../components/Turn';
 import { onProjectsChanged } from '../newcards';
 import { wakeKeyboard } from '../keyboard';
@@ -48,7 +49,7 @@ export default function ProjectPage() {
   const [rounds, setRounds] = useState<RoundInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [sheet, setSheet] = useState<'leader' | 'art' | 'lands' | null>(null);
+  const [sheet, setSheet] = useState<'leader' | 'art' | 'lands' | 'themes' | null>(null);
   const [open, setOpen] = useState<Placed | null>(null);
   const [version, setVersion] = useState(0); // a card moved to another list
   const [params, setParams] = useSearchParams();
@@ -114,13 +115,15 @@ export default function ProjectPage() {
     <section className="lead">
       <OnTable colors={p.commander?.colorIdentity} lit={marksOf(p)}><Turn className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} n={p.state?.keep} /></Turn></OnTable>
       <h1>{p.name}</h1>
-      <p className="muted">{underName(p)}</p>
+      {p.commander?.name !== p.name && <p className="muted">{underName(p)}</p>}
+      <Themes tags={p.tags} onOpen={() => setSheet('themes')} />
       <Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={p.state?.remaining ? `${p.state.remaining.toLocaleString()} left` : undefined} />
     </section>
   );
   const sheets = <>
     {sheet === 'art' && <ArtPicker title="The project’s picture" commander={p.commander} art={p.art} onPick={(a) => void api.setArt(p.id, a).then(setP).catch((e: Error) => say(e.message))} onClose={closeSheet} />}
     {sheet === 'leader' && p.commander && <CardModal card={p.commander} image={p.art?.card} onClose={closeSheet} />}
+    {sheet === 'themes' && <ThemeSheet tags={p.tags} leaders={p.commander ? [p.commander] : []} save={(t) => api.setTags(p.id, t).then(setP)} onClose={closeSheet} />}
     {sheet === 'lands' && <LandPlan p={p} onSaved={setP} onClose={closeSheet} />}
     {open && <CardModal card={open.card} pid={pid} onClose={() => setOpen(null)} actions={open.here ? <MoveButtons current={open.d} onMove={move} /> : undefined} />}
   </>;
