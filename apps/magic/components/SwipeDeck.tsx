@@ -4,7 +4,8 @@ import { DECISION_META, type Card, type Decision } from '../api';
 import { follow, speed, trailOf, type Trail } from '../finger';
 import { CardImage } from './CardModal';
 import { cloudOf, Glow } from './Glow';
-import { Marks, TableTop } from './TableTop';
+import { Marks, StruckTable } from './TableTop';
+import { SPARKS, strike, turnStone } from '../forge';
 import { tick } from '../../../shared/boot';
 import { play } from '../../../shared/sound';
 
@@ -44,7 +45,9 @@ interface Props {
 }
 
 /** The table the deck lies on, behind it and behind the names of the piles: made once. */
-const TABLE = <div className="deck-room floor" aria-hidden><span className="deck-stack"><span className="swipe-stone"><TableTop /></span></span></div>;
+const TABLE = <div className="deck-room floor" aria-hidden><span className="deck-stack"><span className="swipe-stone"><StruckTable /></span></span></div>;
+/** The sparks of the blow, over the foot of the pile: made once, and thrown anew each time. */
+const FIRE = <span className="sparks" aria-hidden><b className="struck" />{Array.from({ length: SPARKS }, (_, i) => <i key={i} />)}</span>;
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const within = (v: number, max: number) => Math.max(-max, Math.min(max, v));
@@ -147,6 +150,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
   useLayoutEffect(() => {
     if (!back || back.id !== topId || still()) return;
     const el = stack.current?.querySelector<HTMLElement>('[data-at="0"]');
+    turnStone(stack.current?.closest('.stage'), back.from, true);
     const x = back.from === 'keep' ? innerWidth : back.from === 'cut' ? -innerWidth : 0, y = back.from === 'maybe' ? -innerHeight * 0.8 : 0;
     el?.animate([{ transform: held(x, y, 0.8) }, { transform: held(0, 0, 0) }], { duration: 440, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.04)' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,6 +231,10 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
     const how: KeyframeAnimationOptions = { duration: calm ? 130 : to.ms, easing: calm ? 'linear' : to.easing, fill: 'forwards' };
     const trip = p.el.animate(way, how), along = p.over.animate(way, how);
     setLeaving((l) => [...l, { card, turned: over }]);
+    // The stone goes round with it, and is struck when the next card lies free.
+    const stage = s.on ? null : stack.current?.closest('.stage');
+    turnStone(stage, d);
+    if (!last) strike(stage, Math.round(to.ms * 0.62));
     // The page hears of it once the card is under way: its work then falls in the flight, which the
     // graphics chip draws alone, and never in the next drag. The last card is seen out first.
     told.current.push(() => now.current.onDecide(card, d));
@@ -344,6 +352,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
             <span className="gloss"><i /></span>
             {WAYS.map((d) => <Seal key={d} d={d} />)}
           </span>
+          {FIRE}
         </div>
       </div>
     </>

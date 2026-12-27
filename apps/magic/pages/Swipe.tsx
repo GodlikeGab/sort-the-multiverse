@@ -13,7 +13,7 @@ import { LandPlan, LandPlate } from '../components/LandPlan';
 import { ringOf } from '../components/Rounds';
 import { Marks, Medallion, RoundStone, Ruler } from '../components/TableTop';
 import { Threads } from '../components/Threads';
-import { NoProjects } from '../components/Shared';
+import { NoProjects, StreakNow } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
 
 type Phase = 'swipe' | 'maybe' | 'summary' | 'batchDone';
@@ -406,6 +406,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>
           <Medallion lit={100} done><b>{st.today.goal}</b></Medallion>
           <strong>Today’s goal is met</strong>
+          <StreakNow />
         </div>
       )}
     </main>

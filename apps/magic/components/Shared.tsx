@@ -6,6 +6,7 @@ import { shareFile } from '../../../shared/share';
 import { api, DECISION_META, type Card, type Decision, type ProjectState } from '../api';
 import { localToday } from '../news';
 import { GOAL_FROM } from '../store';
+import type { Streak } from '../streak';
 import { Stack } from './Deck';
 import { Marks, OnTable } from './TableTop';
 
@@ -53,25 +54,45 @@ export function Goal({ s }: { s: ProjectState }) {
 
 /**
  * This week, Monday first: a ring a day, filled by that day's decisions and ticked when the goal was
- * met. A day without any is simply empty (no streak counter).
+ * met, on this project or the one that was the first then; and under it the days in a row (owner,
+ * December 27, 2026).
  */
 export function Week({ s }: { s: ProjectState }) {
-  const today = localToday();
+  const today = localToday(), k = useStreak(s);
   const of = new Map(s.days.map((d) => [d.date, d.n]));
-  const met = s.week.filter((w) => w.done).length;
-  const sum = s.week.reduce((n, w) => n + (of.get(w.date) ?? 0), 0);
+  const week = s.week.map((w) => ({ ...w, done: w.done || !!k?.days.includes(w.date) })), met = week.filter((w) => w.done).length;
   return (
     <div className="week">
       <div className="week-days" role="img" aria-label={`Daily goal met on ${met} day${met === 1 ? '' : 's'} this week`}>
-        {s.week.map((w) => (
+        {week.map((w) => (
           <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`}>
             <i><Marks p={w.done ? 1 : Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))} n={30} thick={13} /></i>{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
           </span>
         ))}
       </div>
-      <p className="small muted">{today < GOAL_FROM ? 'Goal days count from Monday, January 4' : `${sum.toLocaleString()} decided, ${met} goal day${met === 1 ? '' : 's'}`}</p>
+      {today < GOAL_FROM ? <p className="small muted">The streak starts on Monday, January 4</p> : k && <InARow k={k} />}
     </div>
   );
+}
+
+/** The goal days so far, read again whenever the count changes. */
+function useStreak(s: ProjectState | null) {
+  const [k, setK] = useState<Streak | null>(null);
+  useEffect(() => { let alive = true; api.streak().then((x) => alive && setK(x)).catch(() => {}); return () => { alive = false; }; }, [s]);
+  return k;
+}
+/** So many days in a row, in the light of the forge as long as it burns. */
+function InARow({ k }: { k: Streak }) {
+  return (
+    <p className={`in-a-row ${k.n ? 'lit' : ''}`}>
+      <span><b>{k.n}</b>day{k.n === 1 ? '' : 's'} in a row</span><span><b>{k.best}</b>the longest</span>
+    </p>
+  );
+}
+/** The same at the moment the goal is met. */
+export function StreakNow() {
+  const k = useStreak(null);
+  return <span className="streak-now">{k?.n ? <>{k.n === 1 ? 'The first day of a streak' : `${k.n} days in a row`}</> : ' '}</span>;
 }
 
 /** The round so far in three figures, each a way into that list. */

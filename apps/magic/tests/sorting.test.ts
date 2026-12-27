@@ -122,6 +122,13 @@ test('the daily goal: a hundred new decisions on one day here, and days count fr
   x = await api.project(id);
   assert.deepEqual(x.state!.week.map((d) => d.done), [true, false, false, false, false, false, false]);
   assert.deepEqual(x.state!.days.slice(-2), [{ date: '2027-01-03', n: 100 }, { date: '2027-01-04', n: 100 }]);
+  // The streak counts from that day on, goes on over the next, and outlives the project it began on.
+  const { id: other } = await start({ name: 'Next' });
+  assert.deepEqual([(await api.streak()).n, (await api.streak()).today], [1, true]);
+  await api.deleteProject(id);
+  p.at('2027-01-05T09:00');
+  assert.deepEqual([(await api.streak()).n, (await api.streak()).best, (await api.streak()).today], [1, 1, false]);
+  assert.equal((await api.project(other)).state!.week[0].done, true);
 });
 
 test('another order moves only what is left, and only the first project has the goal', async () => {
@@ -194,4 +201,18 @@ test('a card off the ban list joins, marked so', async () => {
   await p.pass(5000);
   await check;
   assert.deepEqual((await api.queue(id, 'swipe', 20)).cards.map((c) => [c.name, !!c.unbanned]), [['Card 000', false], ['Card 001', false], ['Primeval Titan', true]]);
+});
+
+test('days in a row: whichever project had the goal, today still open or not, and a project deleted takes none along', async () => {
+  const p = phone();
+  const { streakOf } = (await p.load('/apps/magic/streak.ts')) as typeof import('../streak');
+  const at = (days: string[], today: string) => { const { n, best, today: t } = streakOf(days, today); return [n, best, t]; };
+  assert.deepEqual(at([], '2027-01-05'), [0, 0, false]);
+  assert.deepEqual(at(['2027-01-04', '2027-01-05'], '2027-01-05'), [2, 2, true]);
+  assert.deepEqual(at(['2027-01-05', '2027-01-04', '2027-01-05'], '2027-01-06'), [2, 2, false]); // today can still be made
+  assert.deepEqual(at(['2027-01-04', '2027-01-05'], '2027-01-07'), [0, 2, false]);
+  // Over the two nights the clocks change, a month's end and a new year.
+  const run = (from: string, n: number) => Array.from({ length: n }, (_, i) => { const d = new Date(`${from}T12:00:00`); d.setDate(d.getDate() + i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const year = run('2027-01-04', 400);
+  assert.deepEqual(at(year, year[399]), [400, 400, true]);
 });

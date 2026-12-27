@@ -73,6 +73,7 @@ export default function HelpPage() {
       <ul>
         <li><strong>100 new decisions a day</strong> on your first project, in order or shuffled. A day you made it gets a green seal in the week, Monday to Sunday.</li>
         <li><strong>Goal days count from Monday, January 4, 2027.</strong> Before then today’s count runs, but no day is ticked.</li>
+        <li><strong>The streak</strong> under the week counts goal days in a row, and the longest so far. It goes on when another project becomes the first, and today counts as missed only once it is over.</li>
       </ul>
 
       <h2>Rounds</h2>

@@ -128,6 +128,23 @@ export function TurnTable({ decks, near }: { decks: (Top & { key: number | strin
   );
 }
 
+/**
+ * The table under the pile one swipes (Forge.ts moves it): what is cut into it turns on by a step with
+ * every card, over marks that glow for a moment as if struck (`tt-hot`). The slab and its shine stay.
+ */
+export function StruckTable() {
+  const id = useId();
+  return (
+    <span className="tabletop turning" aria-hidden>
+      <span>
+        <svg viewBox={BOX}><Slab id={id} /></svg>
+        <span className="tt-cut"><svg viewBox={BOX}><Engraving /></svg><svg viewBox={BOX} className="tt-hot"><path d={MARKS} strokeWidth="6" opacity="0.28" /><path d={ring(96.5)} strokeWidth="5" opacity="0.2" /><path d={ring(96.5)} strokeWidth="1.3" /><path d={MARKS} strokeWidth="1.9" /></svg></span>
+        <svg viewBox={BOX}><Shade id={id} /></svg>
+      </span>
+    </span>
+  );
+}
+
 /** One of those stones by itself. */
 export function Gem({ c }: { c: string }) {
   const id = useId();

@@ -16,6 +16,7 @@ import type {
 import { CATEGORIES, categoryOf, categoryRank } from './cards';
 import { expectLess } from '../../shared/autosave';
 import { localDay } from '../../shared/day';
+import { streakOf, type Streak } from './streak';
 import { list } from '../../shared/db';
 import { DECKS, type OwnDeck } from './decks';
 import { OWNED, type Owned } from './owned';
@@ -127,7 +128,7 @@ function countToday(p: ProjectRec, delta: number) {
   const n = Math.max(0, (p.daily?.date === day ? p.daily.n : 0) + delta);
   p.daily = { date: day, n };
   p.byDay = Object.fromEntries(Object.entries({ ...p.byDay, [day]: n }).sort(([a], [b]) => a.localeCompare(b)).slice(-60));
-  if (n >= DAILY_GOAL && day >= GOAL_FROM && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-120);
+  if (n >= DAILY_GOAL && day >= GOAL_FROM && !(p.goalDays ?? []).includes(day)) p.goalDays = [...(p.goalDays ?? []), day].slice(-1500); // years of them: the longest streak is counted from these
 }
 
 /** The places in a deck beside its commander. */
@@ -507,6 +508,12 @@ export const api = {
     return Promise.all(recs.map(async (p, i) => toProject({ ...p, priority: i + 1 }, p.status === 'ready' ? p.state ?? await freshState(p) : null, top)));
   },
 
+  /** The days the daily goal was met, on whichever project was the first then, and how many in a row. */
+  async streak(): Promise<Streak> {
+    const recs = (await (await getDb()).getAll('projects')) as ProjectRec[];
+    return streakOf(recs.flatMap((p) => p.goalDays ?? []).filter((d) => d >= GOAL_FROM));
+  },
+
   project: projectNow,
 
   async createProject(n: NewProject): Promise<Project> {
@@ -539,6 +546,10 @@ export const api = {
     const pid = Number(id);
     expectLess();
     const tx = (await getDb()).transaction(['projects', 'rc', 'log'], 'readwrite');
+    // The goal days it had are yours, not its own: the first of the others keeps them, or the streak would break.
+    const all = (await tx.objectStore('projects').getAll()) as ProjectRec[], days = all.find((p) => p.id === pid)?.goalDays;
+    const heir = days?.length ? all.filter((p) => p.id !== pid).sort(byPriority)[0] : undefined;
+    if (heir) void tx.objectStore('projects').put({ ...heir, goalDays: [...new Set([...(heir.goalDays ?? []), ...days!])].sort() });
     void tx.objectStore('projects').delete(pid);
     void tx.objectStore('rc').delete(IDBKeyRange.bound([pid], [pid, []]));
     let cur = await tx.objectStore('log').index('pr').openCursor(IDBKeyRange.bound([pid, 0], [pid, Infinity]));
