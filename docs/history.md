@@ -276,3 +276,5 @@ One list for the whole app, read back to them and approved: "Yep, you can build 
 **Themes, and the forge as a direction.** "A line beneath the commander, where I can add tags for themes and what the deck is about." Small plates, each word struck into one; a new one lands glowing and cools. With it came a wish for the whole app: "I just like the vibe of blacksmithing and forging … without being forced", now among the rules in `CLAUDE.md`.
 
 **The review of everything, part one.** "Do a massive like review of everything. Don't be afraid to change stuff, whether that's design or mechanics or features … Keep the core of what we have." First the Collection: the chest, drawn flat before, is a sculpture now, and a deck's cards can be put in seven orders, as pictures or as a list, each with its price. Then the top of the screen, where an iPhone's own shade darkened the words: everything begins below it. Then the end of a round, red-hot and cooling, and quenched once the deck is whole.
+
+**The review of everything, part two.** The page for playing got the same stone table, ledges and slabs as the app. The list of what is new tells of both parts.
