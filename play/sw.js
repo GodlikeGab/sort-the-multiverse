@@ -1,5 +1,5 @@
 // The way in, also without a connection: this page and what it needs. The closed files are kept by the page itself (door.ts).
-const SHELL = 'stm-play-shell-870b192572db';
+const SHELL = 'stm-play-shell-eadea66809f4';
 const FILES = ['./', './door.js', './lock.json'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
