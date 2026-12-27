@@ -45,13 +45,13 @@ function PreconSheet({ p, onClose }: { p: Precon; onClose: () => void }) {
   );
 }
 
-/** Every official Commander deck, the newest first (a Collector's Edition only when it is looked for), or by a part of its name, its commander or its set. */
+/** Every official Commander deck, the newest first (a Collector.s Edition only when it is looked for), or by a part of its name, its commander or its set. */
 function Precons() {
   const [all, setAll] = useState<Precon[] | null>(null);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Precon | null>(null);
   useEffect(() => { precons().then(setAll).catch(trouble); }, []);
-  const shown = useMemo(() => { if (!q.trim()) return all?.filter((p) => !/Collector's Edition/.test(p.name)); const fits = matcher(q); return all?.filter((p) => fits(`${p.name} ${p.leaders.join(' ')} ${p.set} ${p.date.slice(0, 4)}`)); }, [all, q]);
+  const shown = useMemo(() => { if (!q.trim()) return all?.filter((p) => !/Collector.s Edition/.test(p.name)); const fits = matcher(q); return all?.filter((p) => fits(`${p.name} ${p.leaders.join(' ')} ${p.set} ${p.date.slice(0, 4)}`)); }, [all, q]);
   const years = useMemo(() => { const m = new Map<string, Precon[]>(); for (const p of shown ?? []) { const y = p.date.slice(0, 4); m.set(y, [...(m.get(y) ?? []), p]); } return [...m]; }, [shown]);
   return (
     <main className="page new-deck precons">
