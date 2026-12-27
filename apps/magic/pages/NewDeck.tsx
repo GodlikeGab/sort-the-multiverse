@@ -52,7 +52,7 @@ const manaOf = (p: Precon) => (p.colors ? [...p.colors].map((c) => `{${c}}`).joi
 /** Every official Commander deck, the newest first (a Collector.s Edition only when it is looked for), or by a part of its name, its commander or its set. `side`: the ones for other ways to play, and a list of one's own. */
 function Precons({ side }: { side?: boolean }) {
   const [all, setAll] = useState<Precon[] | null>(null);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(useSearchParams()[0].get('find') ?? '');
   const [open, setOpen] = useState<Precon | null>(null);
   useEffect(() => { (side ? sideDecks() : precons()).then(setAll).catch(trouble); }, [side]);
   const shown = useMemo(() => { if (!q.trim()) return all?.filter((p) => !/Collector.s Edition/.test(p.name)); const fits = matcher(q); return all?.filter((p) => fits(`${p.name} ${p.kind ?? ''} ${p.leaders.join(' ')} ${p.set} ${p.date.slice(0, 4)}`)); }, [all, q]);

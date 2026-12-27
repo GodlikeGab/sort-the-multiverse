@@ -74,7 +74,7 @@ function searchUrl(query: string, sort: string) {
 }
 
 /** One page of /cards/search. "No cards found" (404) is an empty result, not an error. */
-async function searchPage(url: string): Promise<SearchPage> {
+export async function searchPage(url: string): Promise<SearchPage> {
   try {
     const body = await getJson(url);
     return {

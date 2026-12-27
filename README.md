@@ -64,6 +64,10 @@ The last three work on the same deck, which moves to your collection at a hundre
 
 Foil is not marked, since ManaBox documents no mark for it.
 
+## Search
+
+Everything [Scryfall](https://scryfall.com) can be asked, made for a phone. Type a name, or a type, an ability, a color, a set, an artist or a deck: what the word could mean becomes a filter with one tap. The filters cover colors, types, mana, what a card does (removal, ramp, board wipe…), words, stats, sets and printings, kinds of card and land, legality, price and language, each to ask for or to leave out, and the count follows. Cards, artworks or printings; thirteen orders; rulings, legality and every printing with its price; and from a card straight into the collection or a deck.
+
 ## The collection
 
 What you own, in four parts, each with its total worth in Canadian dollars: single **cards**, your **decks** (every project you finish stands among them by itself), **precons**, and decks for **other formats** such as Secret Lair's Dandân.

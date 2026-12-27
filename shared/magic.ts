@@ -81,7 +81,7 @@ export interface PrintingPick {
 
 // ---------- a project's saved search ----------
 
-export type Op = '=' | '<' | '>' | '<=' | '>=' | 'range';
+export type Op = '=' | '<' | '>' | '<=' | '>=' | '!=' | 'range';
 export interface NumCrit {
   op: Op;
   a: string;
@@ -124,4 +124,14 @@ export interface Builder {
   isCommander: boolean;
   games: string[];
   raw: string;
+  /** Scryfall's own yes-or-no terms ("is:modal", "otag:removal"), with a minus where it must not be. */
+  traits?: string[];
+  traitMode?: AnyAll;
+  /** The words of the rules text in any order, instead of as they are written. */
+  loose?: boolean;
+  /** The mana cost is exactly this, not only has it in it. */
+  costExact?: boolean;
+  /** A person or a place, in the name, the picture or the story. */
+  lore?: string;
+  lang?: string;
 }

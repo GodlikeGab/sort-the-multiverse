@@ -3,13 +3,14 @@ import { Navigate, Route, useLocation, useParams } from 'react-router-dom';
 import { later } from '../../shared/later';
 import { api } from './api';
 import Home from './pages/Home';
-import { PlayPage, SearchPage } from './pages/Places';
+import { PlayPage } from './pages/Places';
 import Start from './pages/Start';
 import { Shuffle, SwipeRoute } from './pages/Swipe';
 
 // Home, Projects and swiping come with the app; the rest arrives on the first visit (and is fetched ahead, so it is there offline).
 const RoundCards = later(() => import('./pages/Cards').then((m) => m.default));
 const MagicNews = later(() => import('./pages/MagicNews').then((m) => m.default));
+const SearchPage = later(() => import('./pages/Search').then((m) => m.default));
 const NewProject = later(() => import('./pages/NewProject').then((m) => m.default));
 const Collection = later(() => import('./pages/Collection').then((m) => m.default));
 const AddCards = later(() => import('./pages/AddCards').then((m) => m.default));

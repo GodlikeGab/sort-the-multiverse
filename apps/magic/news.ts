@@ -19,7 +19,7 @@ const DAY = 86400_000;
 /** Today on this phone's calendar (the UTC day is tomorrow in the evening). */
 export const localToday = () => new Date().toLocaleDateString('en-CA');
 
-async function cached<T>(id: string, ttl: number, load: () => Promise<T>, force = false): Promise<T> {
+export async function cached<T>(id: string, ttl: number, load: () => Promise<T>, force = false): Promise<T> {
   const c = await get<{ at: string; data: T }>(COL, id);
   if (c && !force && Date.now() - new Date(c.at).getTime() < ttl) return c.data;
   try {

@@ -14,7 +14,7 @@ export default function HelpPage() {
       <ul>
         <li><strong>Forge</strong>: where decks are made, in four ways.</li>
         <li><strong>Collection</strong>: what you own, with what it is worth. Cards, decks, precons and other formats.</li>
-        <li><strong>Search</strong>, the magnifier in the middle, is still empty.</li>
+        <li><strong>Search</strong>, the magnifier in the middle: any card, and everything Scryfall can be asked.</li>
         <li><strong>Play</strong> opens with a code, asked for once.</li>
         <li><strong>News</strong>: bans and coming sets.</li>
         <li><strong>Home</strong> is where the app opens. Tap the app’s name at the top to come back to it.</li>
@@ -35,7 +35,7 @@ export default function HelpPage() {
         <li><strong>Count before you commit.</strong> The large number is how many cards you would go through; the table shows what part that is of all the format allows.</li>
         <li><strong>Name.</strong> Left empty, the project takes its commander’s name.</li>
         <li><strong>Format and order</strong> are the first line to open: card type then name, name, mana value, color or random. You can change the order later.</li>
-        <li><strong>Search filters</strong> are the second. Combine text, types, colors, mana, stats, printing, legality, price and flags; the raw box takes any Scryfall syntax. The exact question asked stands at the end.</li>
+        <li><strong>Search filters</strong> are the second. The same ones the Search tab has: colors, types, mana, what a card does, words, stats, sets, legality, price, and Scryfall’s own words. The exact question asked stands at the end.</li>
         <li><strong>Creating it</strong> downloads every matching card, and the table’s marks light up as they come. Keep the app open until it finishes. It then checks that it saved as many cards as Scryfall reported.</li>
       </ul>
 
@@ -47,6 +47,17 @@ export default function HelpPage() {
         <li><strong>The stone on a card’s edge</strong> puts it into the deck, and takes it out again.</li>
         <li><strong>All three work on the same deck.</strong> Change from one to the other on its page, where <em>Basic lands</em> shares lands among its colors by what the cards cost.</li>
         <li><strong>At a hundred cards</strong> the deck moves from the Forge to your collection by itself.</li>
+      </ul>
+
+      <h2>Search</h2>
+      <ul>
+        <li><strong>Type anything:</strong> a name, or a type, an ability, a color, a set, an artist, a precon or a deck of yours. What the word could mean stands in a row over the cards; one tap makes it a filter, and the next word goes on from there.</li>
+        <li><strong>Filters</strong>, the round button, has everything Scryfall can be asked. In most lists a second tap leaves a thing out. The button at the foot always says how many cards are left.</li>
+        <li><strong>Every filter chosen</strong> stands under the field, and a tap takes it away.</li>
+        <li><strong>Show</strong> turns each card into every artwork or every printing, with prices. <strong>Best match</strong> puts the card you typed first, then what is played most in Commander.</li>
+        <li><strong>A card</strong> opens with its price, how many are yours, where it is legal, its rulings and every printing. From there it goes into your collection or a deck, or the search goes on with its artist, its set or its type.</li>
+        <li><strong>Spelled wrong?</strong> The nearest name is offered. Scryfall’s own words, such as <em>t:goblin pow&gt;3</em>, work in the field as well.</li>
+        <li><strong>The stone</strong> turns up a random card. Your last eight searches stand under it.</li>
       </ul>
 
       <h2>Swipe</h2>

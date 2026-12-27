@@ -216,9 +216,10 @@ export const decks = {
     await put(DECKS, d);
     return d.id;
   },
-  async add(id: string, card: Card, n = 1) {
+  /** One more of a card, in the printing it is given in where it was not there yet. */
+  async add(id: string, card: Card, n = 1, pick?: PrintingPick) {
     await learn([card]);
-    await edit(id, (d) => (d.cards.some((c) => c.id === card.id) ? withN(d, card.id, d.cards.find((c) => c.id === card.id)!.n + n) : { ...d, cards: [...d.cards, { id: card.id, name: card.name, cat: categoryOf(card.typeLine), n }].sort(byName) }));
+    await edit(id, (d) => (d.cards.some((c) => c.id === card.id) ? withN(d, card.id, d.cards.find((c) => c.id === card.id)!.n + n) : { ...d, cards: [...d.cards, { id: card.id, name: card.name, cat: categoryOf(card.typeLine), n, ...(pick ? { pick } : {}) }].sort(byName) }));
   },
   /** Several at once, those that are there already left as they are. Gives back what puts it all right again. */
   async addAll(id: string, cards: Card[], basics = 0) {
