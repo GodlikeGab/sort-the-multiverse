@@ -16,6 +16,8 @@ From now on: refine what is there. Build something new only when the owner asks 
 
 **One app at a time (owner, December 26, 2026):** "Let's really build one app at a time", and this is the first. What they asked for then is in `apps/magic/CLAUDE.md`, *Decisions of the owner*.
 
+**One section at a time, each with a green light first (owner, December 27, 2026):** "Before you start working on anything, I'd like to give you the green light first"; "not only one app at a time, but like one section of each app at a time." So: say in a few plain words which section comes next and exactly what it will hold, wait for a clear yes, build that and nothing beside it, show it, and stop. A broad request ("polish everything", "redesign") is answered with such a proposal, never with a round of new features. Ideas may be talked about at any time, also while work goes on; talking about one is no green light.
+
 ## What is where
 
 - `apps/magic/`: the app. **Read `apps/magic/CLAUDE.md` before changing a page**: how each part works now, and the owner's decisions about it (nothing may sway a keep or cut decision).
