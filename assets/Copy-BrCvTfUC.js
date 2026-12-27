@@ -1,0 +1,1 @@
+import{r,ak as o,al as n,am as p,s as l}from"./index-WcFUbBKb.js";function f(e){const[a,s]=r.useState(!1);return{copied:a,copy:()=>{e&&p(o(e).text).then(t=>{if(!t){l("The list could not be copied");return}s(!0),window.setTimeout(()=>s(!1),1800)})},share:()=>{if(e){const{text:t,fileName:i}=o(e);n(new File([t],i,{type:"text/plain"}))}}}}export{f as u};
