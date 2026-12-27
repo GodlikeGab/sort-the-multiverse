@@ -182,15 +182,15 @@ test('nothing on a page can sway a decision: prices stand on the printings of a 
   assert.ok(pages.length > 10);
   const uses = (re: RegExp) => pages.filter((f) => re.test(fs.readFileSync(root + f, 'utf8').replace(/>[^<>{}]*</g, '><'))).sort(); // what is used, not what is said
   // The sheet of a card (its printings), the printings of the finished deck, the collection; the builder's filter only says which cards to look for.
-  assert.deepEqual(uses(/\bprices\b|deckPrices|pricesOf|\bmoney\(|\busd\b|\.eur\b/), ['components/CardModal.tsx', 'components/Found.tsx', 'components/OwnedSheet.tsx', 'components/Prints.tsx', 'components/SearchBuilder.tsx', 'pages/Collection.tsx', 'pages/DeckPage.tsx', 'pages/OwnedCards.tsx', 'pages/PrintingsPage.tsx', 'pages/Search.tsx']);
+  assert.deepEqual(uses(/\bprices\b|deckPrices|pricesOf|\bmoney\(|\busd\b|\.eur\b/), ['components/CardModal.tsx', 'components/Found.tsx', 'components/OwnedSheet.tsx', 'components/Prints.tsx', 'components/SearchBuilder.tsx', 'pages/Collection.tsx', 'pages/DeckPage.tsx', 'pages/OwnedCards.tsx', 'pages/PrintingsPage.tsx', 'pages/Revealed.tsx', 'pages/Search.tsx']);
   // What is worth something is yours already: in the collection a project shows only once every card of it is decided.
   assert.deepEqual(uses(/usePrices/), ['components/OwnedSheet.tsx', 'pages/Collection.tsx', 'pages/DeckPage.tsx', 'pages/OwnedCards.tsx']);
   assert.deepEqual(uses(/<Prints\b/), ['components/CardModal.tsx']);
   // Under the card the sheet opens on stands no price: only a printing taken from the ledge brings its own.
   assert.equal((fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8').match(/pricesOf\(/g) ?? []).length, 1);
   assert.match(fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8'), /\{held && !onHold && <p className="held-line".*pricesOf\(held\)/);
-  // Looking up any card at all is a place of its own: nothing of a project uses what it shows or how it sorts.
-  assert.deepEqual(uses(/\/(Found|LookSheet)'/), ['components/Found.tsx', 'pages/Search.tsx']);
+  // Looking up any card at all is a place of its own (and the sets and sales in the news): nothing of a project uses what it shows or how it sorts.
+  assert.deepEqual(uses(/\/(Found|LookSheet)'/), ['components/Found.tsx', 'pages/Revealed.tsx', 'pages/Search.tsx']);
   // What others play is only where one asks for it: the Blueprint, the Apprentice and what the two are made of. Never near a card to swipe.
   assert.deepEqual(uses(/from '\.\.\/(edhrec|ideas)'/), ['components/Offers.tsx', 'pages/Apprentice.tsx', 'pages/Blueprint.tsx']);
   assert.deepEqual(uses(/edhrecRank|<Offers\b|\binDecks\b|\bsynergy\b/), ['components/Offers.tsx', 'pages/Apprentice.tsx', 'pages/Blueprint.tsx']);

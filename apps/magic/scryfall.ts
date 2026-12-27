@@ -154,7 +154,7 @@ export function toCard(c: any): Card {
   };
 }
 
-export type Asked = { oracle_id: string } | { id: string } | { name: string } | { set: string; collector_number: string };
+export type Asked = { oracle_id: string } | { id: string } | { name: string; set?: string } | { set: string; collector_number: string };
 /** Up to 75 cards at once, by whatever names them; those Scryfall does not know are missing from the answer. */
 function collection(identifiers: Asked[]): Promise<any[]> {
   return schedule(async () => {

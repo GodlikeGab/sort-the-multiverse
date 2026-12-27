@@ -2,12 +2,11 @@ import type { Fresh } from '../../shared/Fresh';
 
 /** What the latest large update changed (shared/Fresh.tsx). A new list needs a new `id`. */
 export const magicFresh: Fresh = {
-  id: 'search-2026-12',
-  line: 'Search all of Magic, and four ways to forge',
+  id: 'timeline-2026-12',
+  line: 'A timeline, Search, and four ways to forge',
   items: [
+    { ico: 'calendar', title: 'The timeline', text: 'Every set and Secret Lair sale of the year on its day, with question marks for what is still to come. A tap shows the cards.', to: '/magic/news' },
     { ico: 'search', title: 'Search', text: 'Everything Scryfall can be asked, made for your phone. Type a name, a type, a set or an artist.', to: '/magic/search' },
-    { ico: 'blueprint', title: 'Blueprint', text: 'Your commander’s EDHREC page to pick from, with how many decks play each card, its synergy and its lift.', to: '/magic/new' },
-    { ico: 'anvil', title: 'Anvil', text: 'Type the cards in yourself, one name after the other.', to: '/magic/new' },
-    { ico: 'bulb', title: 'Apprentice', text: 'Say what the deck should be about, such as mini-games. It finds the cards, and can finish the deck for you.', to: '/magic/new' },
+    { ico: 'anvil', title: 'Four ways to forge', text: 'Swipe every card, pick from your commander’s EDHREC page, type the cards in, or start from an idea such as mini-games.', to: '/magic/new' },
   ],
 };

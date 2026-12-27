@@ -16,7 +16,7 @@ export default function HelpPage() {
         <li><strong>Collection</strong>: what you own, with what it is worth. Cards, decks, precons and other formats.</li>
         <li><strong>Search</strong>, the magnifier in the middle: any card, and everything Scryfall can be asked.</li>
         <li><strong>Play</strong> opens with a code, asked for once.</li>
-        <li><strong>News</strong>: bans and coming sets.</li>
+        <li><strong>News</strong>: the next set, the year’s timeline of sets and Secret Lair sales, and bans.</li>
         <li><strong>Home</strong> is where the app opens. Tap the app’s name at the top to come back to it.</li>
       </ul>
 
@@ -140,10 +140,12 @@ export default function HelpPage() {
 
       <h2>News</h2>
       <ul>
-        <li><strong>The next set</strong> opens the page with the days left; the later ones and the last ones stand at the end. A tap opens a set on Scryfall.</li>
+        <li><strong>The next set</strong> opens the page with the days left. One button shows each card revealed so far, the last one first; the other shows every print of them.</li>
+        <li><strong>The timeline</strong> is a whole year of Magic along one line, lit up to today. Large stones are sets, small ones are Secret Lair sales. A question mark is a set nobody has seen a card of, or one Wizards have only said there will be. The arrows lead to other years.</li>
+        <li><strong>A tap on a set</strong> shows its cards, and those of its Commander decks. <strong>A tap on a sale</strong> shows every drop in it with its own art and what it costs. A card opens as in Search.</li>
         <li><strong>Ban list</strong>, read twice a day. The page tells you if a card you keep is banned, with a button to cut it.</li>
         <li><strong>Headlines</strong> are about Commander bans only, from the last four months. Price stories are left out.</li>
-        <li><strong>Sources.</strong> Cards, sets and legality: Scryfall. Headlines: Bing News.</li>
+        <li><strong>Sources.</strong> Cards, sets and legality: Scryfall. Coming sets and Secret Lair sales: Wizards of the Coast. Headlines: Bing News.</li>
       </ul>
 
       <h2>Manage projects</h2>

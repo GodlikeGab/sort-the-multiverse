@@ -79,7 +79,9 @@ The lists of the official decks come from [magic-preconstructed-decks-data](http
 
 ## News
 
-The next set with the days left, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), headlines about Commander bans, and the sets after that.
+The next set with the days left, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), and headlines about Commander bans.
+
+**The timeline** is a year of Magic along one line: every set and every [Secret Lair](https://secretlair.wizards.com) sale on its day, question marks where Wizards of the Coast have only said that something will come, and any year since 1993 a tap away. A set opens its revealed cards, or every print of them; a sale opens its drops with their own art and prices.
 
 The **?** at the top opens the full guide.
 

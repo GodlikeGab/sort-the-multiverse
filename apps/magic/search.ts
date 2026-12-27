@@ -17,7 +17,7 @@ export const emptyAsk = (x: Partial<Ask> = {}): Ask => ({ text: '', b: emptyBuil
 
 /** Each with the order Scryfall knows it by. */
 export const ORDERS: [string, string, string, 'asc' | 'desc' | 'auto'][] = [
-  ['best', 'Best match', 'edhrec', 'auto'], ['name', 'Name', 'name', 'auto'], ['new', 'Newest first', 'released', 'desc'], ['old', 'Oldest first', 'released', 'asc'],
+  ['best', 'Best match', 'edhrec', 'auto'], ['name', 'Name', 'name', 'auto'], ['new', 'Newest first', 'released', 'desc'], ['shown', 'Last revealed', 'spoiled', 'desc'], ['old', 'Oldest first', 'released', 'asc'],
   ['set', 'Set and number', 'set', 'auto'], ['mv', 'Mana value', 'cmc', 'asc'], ['color', 'Color', 'color', 'auto'], ['rarity', 'Rarity', 'rarity', 'auto'],
   ['cheap', 'Cheapest first', 'usd', 'asc'], ['dear', 'Dearest first', 'usd', 'desc'], ['power', 'Power', 'power', 'desc'], ['toughness', 'Toughness', 'toughness', 'desc'], ['artist', 'Artist', 'artist', 'auto'],
 ];

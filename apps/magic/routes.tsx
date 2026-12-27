@@ -10,6 +10,8 @@ import { Shuffle, SwipeRoute } from './pages/Swipe';
 // Home, Projects and swiping come with the app; the rest arrives on the first visit (and is fetched ahead, so it is there offline).
 const RoundCards = later(() => import('./pages/Cards').then((m) => m.default));
 const MagicNews = later(() => import('./pages/MagicNews').then((m) => m.default));
+const SetPage = later(() => import('./pages/Revealed').then((m) => m.SetPage));
+const DropPage = later(() => import('./pages/Revealed').then((m) => m.DropPage));
 const SearchPage = later(() => import('./pages/Search').then((m) => m.default));
 const NewProject = later(() => import('./pages/NewProject').then((m) => m.default));
 const Collection = later(() => import('./pages/Collection').then((m) => m.default));
@@ -67,6 +69,8 @@ export function magicRoutes() {
       <Route path="/magic/search" element={<SearchPage />} />
       <Route path="/magic/play" element={<PlayPage />} />
       <Route path="/magic/news" element={<MagicNews />} />
+      <Route path="/magic/news/set/:code" element={<SetPage />} />
+      <Route path="/magic/news/drop/:slug" element={<DropPage />} />
       <Route path="/magic/new" element={<NewProject />} />
       <Route path="/magic/help" element={<HelpPage />} />
       <Route path="/magic/collection/add" element={<AddCards />} />
