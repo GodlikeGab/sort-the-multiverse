@@ -8,8 +8,8 @@ import { Stack } from '../components/Deck';
 /** Two tabs whose content is still to be decided with the owner: the place is there, and says so. */
 export const CollectionPage = () => (
   <main className="page projects-page">
-    <section className="lead first">
-      <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
+    <section className="lead first place">
+      <Medallion><Icon name="chest" size={64} /></Medallion>
       <h1>Your collection</h1>
       <p className="muted">Nothing here yet. Your decks are in the Forge.</p>
       <div className="lead-acts"><Link className="btn" to="/magic/projects/decks">Your decks</Link></div>
@@ -18,7 +18,7 @@ export const CollectionPage = () => (
 );
 export const SearchPage = () => (
   <main className="page projects-page">
-    <section className="lead first place-search">
+    <section className="lead first place">
       <Medallion><Icon name="search" size={64} /></Medallion>
       <h1>Search</h1>
       <p className="muted">Nothing here yet. This is where you’ll look things up.</p>

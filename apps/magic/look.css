@@ -735,5 +735,6 @@ button.land-plate { all: unset; box-sizing: border-box; position: relative; disp
 .slide:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: 2px; border-radius: 23px; }
 .lands-btn b { font-family: var(--nf); font-size: 1.16rem; font-weight: 660; letter-spacing: -0.03em; }
 .lands-btn .ink { margin: 0; font-size: 24px; }
-.place-search .medallion { --m: min(62vw, 250px, 34svh); margin: clamp(24px, 8svh, 72px) auto 26px; color: #cfe3e8; }
-.place-search .medallion > :last-child svg { width: calc(var(--m) * 0.36); height: auto; }
+.place .medallion { --m: min(62vw, 250px, 34svh); margin: clamp(24px, 8svh, 72px) auto 26px; color: #cfe3e8; }
+.place .medallion > :last-child svg { width: calc(var(--m) * 0.36); height: auto; }
+.place .riches { color: #ffd479; }

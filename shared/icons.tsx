@@ -24,7 +24,7 @@ const ICONS: Record<string, ReactElement> = {
   cards: <><rect x="8" y="3.5" width="11" height="15" rx="2" /><path d="M5.8 6.3l-.9.3a1.6 1.6 0 0 0-1 2l3.6 10.7a1.6 1.6 0 0 0 2 1l3.7-1.3" /></>,
   kept: <><rect x="6" y="3.5" width="12" height="17" rx="2.4" /><path d="M9.1 12.3l2.1 2.1 3.8-4.4" /></>,
   anvil: <><path d="M8.2 6.5H20v1.6c0 2.6-2.1 4.4-4.9 4.4h-.6v2.7l2.4 3.3H7.1l2.4-3.3v-2.7C6.2 12.3 4 10.6 3.5 8h4.7z" /></>,
-  binder: <><rect x="4" y="3.5" width="16" height="17" rx="2.6" /><path d="M12 3.5v17M4 12h16" /></>,
+  chest: <><path d="M4 13.2h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M12 15.9v1.6" /><path d="M4 13.2L2.8 7.1a3.4 3.4 0 0 1 3.4-4h11.6a3.4 3.4 0 0 1 3.4 4L20 13.2" /><g className="riches" fill="currentColor" stroke="none"><path d="M6 12.4a2.1 2.1 0 0 1 4.2 0zM13.8 12.4a2.1 2.1 0 0 1 4.2 0z" /><path d="M12 5.6l2.5 2.5-2.5 4.3-2.5-4.3z" /></g></>,
   search: <><circle cx="10.6" cy="10.6" r="6.1" /><path d="M15.2 15.2l5 5" /></>,
   play: <><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" /></>,
   shuffle: <><path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.5 0 2.5-1.4 3.3-3.2M13.2 10.2C14 8.4 15 7 16.5 7H20" /><path d="M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5" /></>,
@@ -36,7 +36,7 @@ const TAB_ICONS: Record<string, string> = {
   Library: 'library', Calendar: 'calendar', News: 'news', Setup: 'setup',
   Teams: 'shield', Stats: 'bars', Bets: 'ticket',
   Projects: 'cards', Shuffle: 'shuffle', Kept: 'kept',
-  Forge: 'anvil', Collection: 'binder', Search: 'search', Play: 'play',
+  Forge: 'anvil', Collection: 'chest', Search: 'search', Play: 'play',
 };
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {
