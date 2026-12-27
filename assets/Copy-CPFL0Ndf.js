@@ -1,1 +1,0 @@
-import{r,a8 as a,a9 as n,aa as p,s as c}from"./index-oWq-9C1Z.js";function l(e){const[o,s]=r.useState(!1);return{copied:o,copy:()=>{e&&p(a(e).text).then(t=>{if(!t){c("The list could not be copied");return}s(!0),window.setTimeout(()=>s(!1),1800)})},share:()=>{if(e){const{text:t,fileName:i}=a(e);n(new File([t],i,{type:"text/plain"}))}}}}export{l as u};
