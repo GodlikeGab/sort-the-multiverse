@@ -36,7 +36,7 @@ const TAB_ICONS: Record<string, string> = {
   Library: 'library', Calendar: 'calendar', News: 'news', Setup: 'setup',
   Teams: 'shield', Stats: 'bars', Bets: 'ticket',
   Projects: 'cards', Shuffle: 'shuffle', Kept: 'kept',
-  Forge: 'anvil', Collection: 'chest', Search: 'search', Play: 'play',
+  Forge: 'anvil', Collection: 'chest', Search: 'search', 'Proving Ground': 'play', Sparks: 'news',
 };
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {

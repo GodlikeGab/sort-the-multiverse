@@ -191,12 +191,12 @@ export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, onL
         <b key={at}>{n.toLocaleString()}</b><small>{word}</small>
       </RoundStone>
       {rings.length > 1 && (
-        <div className="pebbles" role="group" aria-label="Rounds">
-          {rounds.map((x) => <button key={x.number} type="button" className={`pebble ${at === x.number ? 'on' : ''}`} aria-pressed={at === x.number} aria-label={`Round ${x.number}`} onClick={() => setPick(String(x.number))}>{x.number}</button>)}
+        <div className="pebbles" role="group" aria-label="Tempers">
+          {rounds.map((x) => <button key={x.number} type="button" className={`pebble ${at === x.number ? 'on' : ''}`} aria-pressed={at === x.number} aria-label={`Temper ${x.number}`} onClick={() => setPick(String(x.number))}>{x.number}</button>)}
           {deck && <button type="button" className={`pebble ${at === 'deck' ? 'on' : ''}`} aria-pressed={at === 'deck'} aria-label="The deck" onClick={() => setPick('deck')}><i className="ink" data-ico="cards" aria-hidden /></button>}
         </div>
       )}
-      <h2>{r ? `Round ${r.number}` : 'The deck'}</h2>
+      <h2>{r ? `Temper ${r.number}` : 'The deck'}</h2>
       <p className="muted mid-line">{r ? (r.undecided || r.maybe ? `${(r.keep + r.maybe + r.cut).toLocaleString()} of ${r.pool.toLocaleString()} decided` : `out of ${r.pool.toLocaleString()} cards`)
         : `${deck!.commander ? 'Your commander, ' : ''}${deck!.kept} card${deck!.kept === 1 ? '' : 's'} and ${lands} basic land${lands === 1 ? '' : 's'}`}</p>
       {!finished && r?.status === 'active' && <LandPlate p={p} onOpen={onLands} />}

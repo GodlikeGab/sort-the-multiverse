@@ -596,7 +596,7 @@ export const api = {
   async swipe(id: number | string, cardId: string, decision: Decision) {
     const p = await getReady(id);
     const mem = await loadRound(p.id, p.currentRound);
-    const rc = mem.byId.get(cardId) ?? fail('That card isn’t in this round any more');
+    const rc = mem.byId.get(cardId) ?? fail('That card isn’t in this temper any more');
     if (rc.d === decision) return { state: computeState(p, mem.items) };
 
     const prev = rc.d;
@@ -823,7 +823,7 @@ export const api = {
     const p = await getReady(id);
     const mem = await loadRound(p.id, p.currentRound);
     const s = computeState(p, mem.items);
-    if (s.remaining > 0) fail('There are still cards to review this round');
+    if (s.remaining > 0) fail('There are still cards to review this temper');
     if (s.maybe > 0) fail('Resolve every Maybe as Keep or Cut first');
     if (s.keep === 0) fail('No cards were kept');
     const t = now();

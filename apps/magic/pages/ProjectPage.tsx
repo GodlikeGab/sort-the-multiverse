@@ -123,7 +123,7 @@ export default function ProjectPage() {
   };
   const again = async () => {
     const s = p.state!;
-    if (!await ask(`Start round ${s.round + 1}?`, { yes: 'Start', body: `You go through the ${s.keep.toLocaleString()} kept cards once more. Round ${s.round} stays as it is.` })) return;
+    if (!await ask(`Start temper ${s.round + 1}?`, { yes: 'Start', body: `You go through the ${s.keep.toLocaleString()} kept cards once more. Temper ${s.round} stays as it is.` })) return;
     await api.nextRound(p.id).then(() => navigate(`/magic/projects/${p.id}/swipe`)).catch((e: Error) => say(e.message));
   };
 
@@ -184,7 +184,7 @@ export default function ProjectPage() {
       <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen} onLands={() => setSheet('lands')} onLanded={() => setLanded((n) => n + 1)}
         again={finished && s.keep > 1 ? (
           <div className="lead-acts two">
-            <button type="button" className="btn" onClick={() => void again()}><i className="ink" data-ico="play" aria-hidden />Round {s.round + 1}</button>
+            <button type="button" className="btn" onClick={() => void again()}><i className="ink" data-ico="play" aria-hidden />Temper {s.round + 1}</button>
             <Link className="btn" to={`${lists}?find=1`} onClick={wakeKeyboard}><i className="ink" data-ico="search" aria-hidden />Find a card</Link>
           </div>
         ) : undefined} />

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --no-warnings --test-reporter=spec shared/tests/run.mjs",
     "deploy": "node scripts/deploy.mjs",
+    "lists": "node scripts/lists.mjs",
     "preview": "vite preview --host --port 4173",
     "typecheck": "tsc --noEmit"
   },

@@ -1,6 +1,6 @@
 # Sort the Multiverse
 
-A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, round after round, until only your deck is left. Your deck stands on an engraved stone table, as thick as the cards you kept, and you can turn it in your hand; the table’s hundred marks light up with the day’s decisions.
+A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, temper after temper, until only your deck is left. Your deck stands on an engraved stone table, as thick as the cards you kept, and you can turn it in your hand; the table’s hundred marks light up with the day’s decisions.
 
 **Open it:** https://godlikegab.github.io/sort-the-multiverse/
 
@@ -39,9 +39,9 @@ The last three work on the same deck, which moves to your collection at a hundre
 
 - **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
 - **Daily goal:** 100 new decisions on your first project, a mark of the table for each, a green seal for the day, and a streak of days in a row.
-- **Rounds:** once every card is decided and every Maybe resolved, the kept cards become the next round's pool. A project's page shows all its rounds in one stone, a ring of a hundred marks for each, and under it what the round kept, left as a maybe and cut. A tap changes your mind.
+- **Tempers** (a temper is once through all the cards): once every card is decided and every Maybe resolved, the kept cards become the next temper's pool. A project's page shows all its tempers in one stone, a ring of a hundred marks for each, and under it what the temper kept, left as a maybe and cut. A tap changes your mind.
 - **Themes** under the commander say what the deck is about, in your own words (landfall, land recursion, creature tokens…).
-- **Find** any card of the project by a part of its name, even one cut a round ago.
+- **Find** any card of the project by a part of its name, even one cut a temper ago.
 - **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
 
 ## Finishing
@@ -80,7 +80,7 @@ The lists of the official decks come from [magic-preconstructed-decks-data](http
 
 A deck's cards stand by type, or by name, mana value, price, color, rarity or set, as pictures or as a written list, each with its price and each group with its sum.
 
-## News
+## Sparks: the news
 
 The next set with the days left, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), and headlines about Commander bans.
 

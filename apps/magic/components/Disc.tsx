@@ -33,7 +33,7 @@ export function Ways({ p, third }: { p: Project; third: ReactNode }) {
       {s.remaining ? <Disc big to={base} ico="play" name={s.reviewed ? 'Continue' : 'Start'} say={`${s.reviewed ? 'Continue' : 'Start'} in order`} lit={today} tone={p.dailyGoal && s.today.done ? 'done' : ''} />
         : s.maybe ? <Disc big to={base} sign="?" name="The maybes" say={`Settle the ${s.maybe} maybe${s.maybe === 1 ? '' : 's'}`} lit={1} tone="maybes" />
           : finished ? <Disc big to={at} ico="check" name="The deck" lit={1} tone="done" />
-            : <Disc big to={base} ico="check" name={`Finish round ${s.round}`} lit={1} tone="done" />}
+            : <Disc big to={base} ico="check" name={`Finish temper ${s.round}`} lit={1} tone="done" />}
       {third}
     </div>
   );

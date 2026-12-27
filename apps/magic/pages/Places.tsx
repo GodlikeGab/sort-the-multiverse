@@ -18,7 +18,7 @@ export function PlayPage() {
       {off ? (
         <section className="lead first">
           <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
-          <h1>Play</h1>
+          <h1>Proving Ground</h1>
           <p className="muted">The first time needs a connection.</p>
         </section>
       ) : <div className="spinner" />}

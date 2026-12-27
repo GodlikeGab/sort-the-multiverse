@@ -107,10 +107,10 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
   }, []);
   const to = `/magic/projects/${p.id}`;
   const next = async () => {
-    if (st.complete && !await ask(`Start round ${st.round + 1}?`, { yes: 'Start', body: `You go through the ${st.keep.toLocaleString()} kept cards once more. Round ${st.round} stays as it is.` })) return;
+    if (st.complete && !await ask(`Start temper ${st.round + 1}?`, { yes: 'Start', body: `You go through the ${st.keep.toLocaleString()} kept cards once more. Temper ${st.round} stays as it is.` })) return;
     onNext();
   };
-  const on = <Disc big={!st.complete} ico="play" name={`Round ${st.round + 1}`} say={`Start round ${st.round + 1}`} onClick={() => void next()} disabled={!st.keep || busy} lit={st.complete ? 0 : 1} />;
+  const on = <Disc big={!st.complete} ico="play" name={`Temper ${st.round + 1}`} say={`Start temper ${st.round + 1}`} onClick={() => void next()} disabled={!st.keep || busy} lit={st.complete ? 0 : 1} />;
   return (
     <main className="page round-end">
       <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
@@ -119,14 +119,14 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
         {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
         {fresh && st.keep > 0 && <Heat quench={st.complete} />}
       </div>
-      <h1>{st.complete && st.keep ? 'The deck is forged' : `Round ${st.round} is done`}</h1>
+      <h1>{st.complete && st.keep ? 'The deck is forged' : `Temper ${st.round} is done`}</h1>
       {children}
       {st.keep ? <p className="muted">{st.complete ? `That fits in a deck, with ${p.room - st.keep} basic land${p.room - st.keep === 1 ? '' : 's'}` : `${st.cut.toLocaleString()} of ${st.total.toLocaleString()} cards cut`}</p> : <None ico="cards">Nothing was kept. Bring cards back from the cut ones, or undo.</None>}
       {st.keep > 0 && !st.complete && <LandPlate p={p} onOpen={onLands} />}
       <div className="discs">
         <Disc ico="undo" name="Undo" onClick={onUndo} />
         {st.complete ? <Disc big to={to} ico="check" name="The deck" lit={1} tone="done" /> : on}
-        {st.complete ? on : <Disc to={to} ico="list" name="Cards" say="The cards of the round" />}
+        {st.complete ? on : <Disc to={to} ico="list" name="Cards" say="The cards of the temper" />}
       </div>
       {st.keep > 0 && (
         <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
@@ -359,7 +359,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
           <div className="batch-done">
             <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>
             <h2>{st.today.done && project.dailyGoal ? 'Today’s goal is met' : 'The batch is done'}</h2>
-            <p className="muted">{st.remaining.toLocaleString()} left in round {st.round}</p>
+            <p className="muted">{st.remaining.toLocaleString()} left in temper {st.round}</p>
             <div className="lead-acts">
               <button type="button" className="btn primary" onClick={deal}>Deal another {Math.min(BATCH, st.remaining)}</button>
               <Link className="btn" to={`/magic/projects/${pid}/swipe`}>Continue in order</Link>
@@ -391,7 +391,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
           <div className="batch-done">
             <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>
             <h2>{cat} are done</h2>
-            <p className="muted">{st.remaining.toLocaleString()} of other types left this round</p>
+            <p className="muted">{st.remaining.toLocaleString()} of other types left this temper</p>
             <div className="lead-acts"><button type="button" className="btn primary" onClick={() => setCat(null)}>Continue with the rest</button></div>
           </div>
         ) : (

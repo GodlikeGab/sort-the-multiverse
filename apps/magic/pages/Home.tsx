@@ -128,8 +128,8 @@ export default function Home() {
           {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
           {p.status === 'error' && <p className="small error">{p.load.error}</p>}
           {s && <>
-            <Ways p={p} third={<Disc to={`/magic/projects/${p.id}`} ico="list" name="Rounds" say={`The rounds of ${p.name}`} />} />
-            <p className="small muted standing">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
+            <Ways p={p} third={<Disc to={`/magic/projects/${p.id}`} ico="list" name="Tempers" say={`The tempers of ${p.name}`} />} />
+            <p className="small muted standing">Temper {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
             <Tally projectId={p.id} s={s} />
           </>}
         </Fragment>}

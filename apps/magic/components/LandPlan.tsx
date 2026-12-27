@@ -35,7 +35,7 @@ export function LandPlan({ p, onSaved, onClose }: { p: Project; onSaved: (p: Pro
         <RoundStone at={0} rings={[{ key: 'plan', front: [[100 - p.room, '#fff'], [Math.min(kept, aim), 'var(--accent)']], back: [[n, LAND_LIGHT[own.length === 1 ? own[0] : 'C']]] }]}>
           <b>{aim}</b><small>{aim === 1 ? 'card to keep' : 'cards to keep'}</small>
         </RoundStone>
-        <p className="muted mid-line" aria-live="polite">{over > 0 ? `${kept.toLocaleString()} kept, ${over.toLocaleString()} more than that` : `${kept} kept in round ${p.state?.round ?? 1}`}</p>
+        <p className="muted mid-line" aria-live="polite">{over > 0 ? `${kept.toLocaleString()} kept, ${over.toLocaleString()} more than that` : `${kept} kept in temper ${p.state?.round ?? 1}`}</p>
         <div className="land in-plan" role="group" aria-label="Basic lands">
           <button type="button" className="pebble less" aria-label="One basic land less" disabled={!n} onClick={() => set(n - 1)} />
           <p><b>{n}</b>{n === 1 ? 'basic land' : 'basic lands'}</p>

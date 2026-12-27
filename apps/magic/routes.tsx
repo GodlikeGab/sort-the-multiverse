@@ -26,7 +26,7 @@ const PrintingsPage = later(() => import('./pages/PrintingsPage').then((m) => m.
 const ProjectPage = later(() => import('./pages/ProjectPage').then((m) => m.default));
 const HelpPage = later(() => import('./pages/HelpPage').then((m) => m.default));
 
-export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Forge'], ['/magic/collection', 'Collection'], ['/magic/play', 'Play'], ['/magic/news', 'News']];
+export const MAGIC_TABS: [string, string][] = [['/magic/projects', 'Forge'], ['/magic/collection', 'Collection'], ['/magic/play', 'Proving Ground'], ['/magic/news', 'Sparks']];
 export const MAGIC_MID: [string, string] = ['/magic/search', 'Search'];
 export const MAGIC_HOME = '/magic';
 export const MAGIC_HELP = '/magic/help';

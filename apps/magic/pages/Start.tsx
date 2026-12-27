@@ -66,7 +66,7 @@ export default function Start() {
         {!s && <p className="muted">{underName(top)}</p>}
         {top.status === 'loading' && <p className="small muted">Fetching its cards, {top.load.fetched.toLocaleString()} of {top.load.total ? top.load.total.toLocaleString() : '…'}</p>}
         {top.status === 'error' && <><p className="small error">{top.load.error}</p><div className="lead-acts"><Link className="btn primary" to={`/magic/projects/${top.id}`}>Try again</Link></div></>}
-        {s && <><Goal s={s} /><Ways p={top} third={<Disc to={`/magic/projects/${top.id}`} ico="list" name="Rounds" say={`The rounds of ${top.name}`} />} /></>}
+        {s && <><Goal s={s} /><Ways p={top} third={<Disc to={`/magic/projects/${top.id}`} ico="list" name="Tempers" say={`The tempers of ${top.name}`} />} /></>}
         <Crown pic={projectThumb(top) && <img src={projectThumb(top)!} alt="" />} name={top.name} note={s ? `${s.today.n.toLocaleString()} today` : undefined} />
       </section>
 
@@ -78,7 +78,7 @@ export default function Start() {
           {rest.slice(0, 4).map((p) => (
             <Link key={p.id} className="deck-row" to={`/magic/projects/${p.id}`}>
               <RowStone p={p} />
-              <span><strong>{p.name}</strong><span className="small muted">{p.state ? `Round ${p.state.round}, ${p.state.keep.toLocaleString()} of ${p.state.total.toLocaleString()} kept` : formatName(p.format)}</span></span>
+              <span><strong>{p.name}</strong><span className="small muted">{p.state ? `Temper ${p.state.round}, ${p.state.keep.toLocaleString()} of ${p.state.total.toLocaleString()} kept` : formatName(p.format)}</span></span>
               <i className="go" aria-hidden />
             </Link>
           ))}

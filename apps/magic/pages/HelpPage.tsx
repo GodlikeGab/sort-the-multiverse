@@ -7,7 +7,7 @@ export default function HelpPage() {
     <Guide>
       <div className="page-head"><h1>Magic guide</h1></div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Look at every card your commander could play, one at a time, and narrow them down round by round until only your deck is left. What you already own has a place too.
+        Look at every card your commander could play, one at a time, and narrow them down temper by temper until only your deck is left. What you already own has a place too.
       </p>
 
       <h2>The five places</h2>
@@ -15,15 +15,15 @@ export default function HelpPage() {
         <li><strong>Forge</strong>: where decks are made, in four ways.</li>
         <li><strong>Collection</strong>: what you own, with what it is worth. Cards, decks, precons and other formats.</li>
         <li><strong>Search</strong>, the magnifier in the middle: any card, and everything Scryfall can be asked.</li>
-        <li><strong>Play</strong> opens with a code, asked for once.</li>
-        <li><strong>News</strong>: the next set, the year’s timeline of sets and Secret Lair sales, and bans.</li>
+        <li><strong>Proving Ground</strong> is for playing. It opens with a code, asked for once.</li>
+        <li><strong>Sparks</strong> is the news: the next set, the year’s timeline of sets and Secret Lair sales, and bans.</li>
         <li><strong>Home</strong> is where the app opens. Tap the app’s name at the top to come back to it.</li>
       </ul>
 
       <h2>Home</h2>
       <ul>
         <li><strong>Your first project</strong> stands on the stone table as a deck, as thick as what it keeps. Turn it with a finger, tap it to open the project. The hundred marks around the table light up with today’s decisions; the stones set in it are your deck’s colors.</li>
-        <li><strong>Three round buttons</strong> stand under it: the daily shuffle, the round in order, and the project’s rounds. Their rings fill up too.</li>
+        <li><strong>Three round buttons</strong> stand under it: the daily shuffle, the temper in order, and the project’s tempers. Their rings fill up too.</li>
         <li><strong>Further down</strong>, this week’s goal days and your other projects. A card you keep that has been banned shows at the top.</li>
       </ul>
 
@@ -73,12 +73,12 @@ export default function HelpPage() {
         </tbody>
       </table>
       <ul style={{ marginTop: 10 }}>
-        <li><strong>In order</strong> goes through the round by card type and name (or the order you chose). The chips above the card say how many of each type are left; tap one to swipe that type only.</li>
+        <li><strong>In order</strong> goes through the temper by card type and name (or the order you chose). The chips above the card say how many of each type are left; tap one to swipe that type only.</li>
         <li><strong>Shuffle</strong> deals 100 random cards you have not decided. Close the app and the same batch resumes.</li>
-        <li><strong>On the page:</strong> what is left and about how long it takes, the round laid out in a hundred marks, today’s count in the ring, and how many cards each pile holds.</li>
+        <li><strong>On the page:</strong> what is left and about how long it takes, the temper laid out in a hundred marks, today’s count in the ring, and how many cards each pile holds.</li>
         <li><strong>A quick flick</strong> decides as well as a long swipe. Let go early and slowly, and the card comes back.</li>
         <li><strong>Low Power Mode</strong> (the yellow battery) halves the frame rate of every web app on an iPhone. If the cards do not move smoothly, look there first.</li>
-        <li><strong>One progress.</strong> A card decided in either way is done in both, saved at once. Undo has no limit within the round.</li>
+        <li><strong>One progress.</strong> A card decided in either way is done in both, saved at once. Undo has no limit within the temper.</li>
         <li><strong>Pictures ahead.</strong> The next 30 cards are fetched early, so a tunnel does not stop you.</li>
         <li><strong>Nothing to sway you.</strong> The card to decide shows no price and no popularity. Prices stand behind the <em>i</em>, for when you ask.</li>
       </ul>
@@ -98,26 +98,27 @@ export default function HelpPage() {
         <li><strong>The streak</strong> under the week counts goal days in a row, and the longest so far. It goes on when another project becomes the first, and today counts as missed only once it is over.</li>
       </ul>
 
-      <h2>Rounds</h2>
+      <h2>Tempers</h2>
       <ul>
-        <li><strong>The stone on a project’s page</strong> holds all its rounds, a ring of a hundred marks for each, the first one at the rim. Green is kept, yellow maybe, red cut; what is dark is still to decide. Tap a ring, or its number under the stone, to see that round.</li>
+        <li><strong>A temper</strong> is once through all your cards; what you keep goes into the next one. Steel gets tougher the same way.</li>
+        <li><strong>The stone on a project’s page</strong> holds all its tempers, a ring of a hundred marks for each, the first one at the rim. Green is kept, yellow maybe, red cut; what is dark is still to decide. Tap a ring, or its number under the stone, to see that temper.</li>
         <li><strong>Its cards</strong> stand on ledges under it: kept, maybe and cut, the last decided first. The plate in front of a ledge opens the whole list, by card type.</li>
-        <li><strong>Tap a card</strong> to read it, turn it over, or change your mind: Cut, Maybe or Keep. An earlier round can be looked at, not changed.</li>
+        <li><strong>Tap a card</strong> to read it, turn it over, or change your mind: Cut, Maybe or Keep. An earlier temper can be looked at, not changed.</li>
         <li><strong>Themes</strong>, under the commander: what the deck is about, in your own words, such as <em>landfall</em> or <em>creature tokens</em>. Several go in at once between commas. The ideas come from the text on the commander. A tap on the line changes it, and decks in the Collection have it too.</li>
-        <li><strong>Find</strong> looks for a card by a part of its name in the whole project, also through what you cut in an earlier round.</li>
+        <li><strong>Find</strong> looks for a card by a part of its name in the whole project, also through what you cut in an earlier temper.</li>
         <li><strong>Settle the maybes.</strong> Once every card is decided, each Maybe comes back for a final Keep or Cut.</li>
-        <li><strong>The next round.</strong> The kept cards become the new pool. Repeat until what you keep fits in a deck.</li>
+        <li><strong>The next temper.</strong> The kept cards become the new pool. Repeat until what you keep fits in a deck.</li>
       </ul>
 
       <h2>The deck</h2>
       <ul>
         <li><strong>A hundred cards.</strong> Once what you keep fits, a last ring lights up inside the others: your commander, the cards you keep and the basic lands.</li>
-        <li><strong>Plan your basic lands</strong> at any time: tap the hills beside Undo, or the button under the round on a project’s page. With 30 of them there are 69 cards to keep. Take one away, and there is room for one card more.</li>
+        <li><strong>Plan your basic lands</strong> at any time: tap the hills beside Undo, or the button under the temper on a project’s page. With 30 of them there are 69 cards to keep. Take one away, and there is room for one card more.</li>
         <li><strong>Basic lands</strong> fill the deck up by themselves, shared out by the mana your cards cost. Change them with − and +; <em>Make it 100</em> shares them out again.</li>
         <li><strong>Printings</strong> goes through the deck card by card. Tap the printing you want; the next card follows. <em>Foil</em> stands under the name of a card whose printing comes both ways.</li>
         <li><strong>What it costs.</strong> Once every card has a printing, <em>The deck</em> there becomes <em>Deck and price</em>: what the whole deck costs today.</li>
         <li><strong>Export</strong> gives a .txt for ManaBox, one card per line under headers such as // COMMANDER, // CREATURES and // LANDS. Chosen printings carry their set and number, e.g. 1 Sol Ring (TRC) 499. <em>Copy</em> puts the same text on the clipboard.</li>
-        <li><strong>Not happy yet?</strong> Start another round from the deck’s page. Before the deck is finished, <em>Export</em> under Settings gives what you keep so far.</li>
+        <li><strong>Not happy yet?</strong> Start another temper from the deck’s page. Before the deck is finished, <em>Export</em> under Settings gives what you keep so far.</li>
       </ul>
 
       <h2>The collection</h2>
@@ -134,12 +135,12 @@ export default function HelpPage() {
 
       <h2>New cards</h2>
       <ul>
-        <li><strong>Added automatically.</strong> When the app opens (at most every 12 hours per project) it asks Scryfall for newly revealed cards that match each project’s search and adds them to the current round, marked <em>New</em>.</li>
+        <li><strong>Added automatically.</strong> When the app opens (at most every 12 hours per project) it asks Scryfall for newly revealed cards that match each project’s search and adds them to the current temper, marked <em>New</em>.</li>
         <li><strong>Unbanned cards</strong> join every project whose search they match, marked <em>Unbanned</em>.</li>
         <li><strong>Check now</strong> on the project page asks at once. Previews get their final text and picture once the set is out.</li>
       </ul>
 
-      <h2>News</h2>
+      <h2>Sparks</h2>
       <ul>
         <li><strong>The next set</strong> opens the page with the days left. One button shows each card revealed so far, the last one first; the other shows every print of them.</li>
         <li><strong>The timeline</strong> is a whole year of Magic along one line, lit up to today. Large stones are sets, small ones are Secret Lair sales. A question mark is a set nobody has seen a card of, or one Wizards have only said there will be. The arrows lead to other years.</li>

@@ -63,7 +63,7 @@ function Wall({ pid, number, list, version, onOpen }: { pid: number | string; nu
 
   if (!got) return <Wait as="cards" n={9} />;
   const all = got.types.reduce((n, [, x]) => n + x, 0);
-  if (!all) return <None ico="cards">{list === 'keep' ? 'Nothing kept yet this round' : list === 'maybe' ? 'No maybes' : list === 'cut' ? 'Nothing cut yet this round' : 'Every card is decided'}</None>;
+  if (!all) return <None ico="cards">{list === 'keep' ? 'Nothing kept yet this temper' : list === 'maybe' ? 'No maybes' : list === 'cut' ? 'Nothing cut yet this temper' : 'Every card is decided'}</None>;
   return (
     <>
       {got.types.length > 1 && (
@@ -102,7 +102,7 @@ function Found({ pid, q, version, onOpen }: { pid: number | string; q: string; v
     <>
       <div className="card-wall found">
         {got.found.map(({ card, d, round, here }) => (
-          <CardTile key={card.id} card={card} badge={here ? NAME[d ?? 'undecided'] : `Cut in round ${round}`} kind={d ?? undefined} onClick={() => onOpen({ card, d, here })} />
+          <CardTile key={card.id} card={card} badge={here ? NAME[d ?? 'undecided'] : `Cut in temper ${round}`} kind={d ?? undefined} onClick={() => onOpen({ card, d, here })} />
         ))}
       </div>
       {got.total > got.found.length && <p className="small muted mid-line">and {(got.total - got.found.length).toLocaleString()} more: type a longer name</p>}
@@ -140,7 +140,7 @@ function Cards({ pid, number }: { pid: string; number: number }) {
   }, [pid, number, version]);
 
   if (error) return <Gone to="/magic/projects" back="Projects" ico="cards">{error}</Gone>;
-  if (round === 'none') return <Gone to={`/magic/projects/${pid}`} back="Project" ico="cards">This round isn’t here</Gone>;
+  if (round === 'none') return <Gone to={`/magic/projects/${pid}`} back="Project" ico="cards">This temper isn’t here</Gone>;
   if (!project || !round) return <main className="page"><div className="spinner" /></main>;
 
   const active = round.status === 'active';
@@ -156,7 +156,7 @@ function Cards({ pid, number }: { pid: string; number: number }) {
       <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
       <header className="round-head">
         <h1>{project.name}</h1>
-        <p className="small muted">Round {round.number}, {round.pool.toLocaleString()} cards{active ? '' : ` down to ${round.keep.toLocaleString()}`}</p>
+        <p className="small muted">Temper {round.number}, {round.pool.toLocaleString()} cards{active ? '' : ` down to ${round.keep.toLocaleString()}`}</p>
         <Crown name={project.name} note={`${NAME[list]} ${count(list).toLocaleString()}`} />
       </header>
       <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input ref={field} className="input" type="search" value={text} placeholder="Find a card" aria-label="Find a card of this project by name" autoCorrect="off" enterKeyHint="search" onChange={(e) => setText(e.target.value)} /></label>

@@ -18,8 +18,8 @@ h3 { font-size: 1.2rem; }
 .wordmark { font-size: 1.16rem; }
 html[data-tab='Forge'] { --glow: #6f8dff; }
 html[data-tab='Collection'] { --glow: #b184ff; }
-html[data-tab='Play'] { --glow: #37d9c4; }
-html[data-tab='News'] { --glow: #ffb562; }
+html[data-tab='Proving Ground'] { --glow: #37d9c4; }
+html[data-tab='Sparks'] { --glow: #ffb562; }
 .figure { font-family: var(--nf); font-weight: var(--nw); font-stretch: var(--ns); letter-spacing: -0.045em; line-height: 1; }
 
 /* ---------- the stone ---------- */
@@ -125,6 +125,10 @@ span.lead-card { cursor: default; }
 .lead-acts { display: grid; gap: 10px; width: 100%; margin-top: 18px; }
 .lead-acts .btn { width: 100%; min-height: 54px; }
 /* Two tabs have a lot of room each: what is lit stays the size of a tab. */
+/* The two places beside the magnifier have the long names, so they are the wider ones: the row stays the same on both sides. */
+.dock-row { grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr) 64px minmax(0, 1.24fr) minmax(0, 0.76fr) !important; }
+.dock-row .tab-label { white-space: nowrap; font-stretch: 90%; }
+@media (max-width: 379px) { .dock-row .tab-label { font-stretch: 84%; } }
 .dock-row a.active:not(.dock-home)::before { inset: 0 max(0px, calc(50% - 54px)); }
 /* ---------- buttons ---------- */
 /* A long one is a slab with a bright rim, and thick: a finger pushes it in. What leads has a light in its groove. */
