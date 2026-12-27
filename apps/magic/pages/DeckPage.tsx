@@ -10,6 +10,7 @@ import { useCopy } from '../components/Copy';
 import { Light, Stack } from '../components/Deck';
 import { DeckCardSheet } from '../components/DeckCardSheet';
 import { Disc } from '../components/Disc';
+import { doorTo } from '../components/Door';
 import { FEW, Ledge } from '../components/Rounds';
 import { OnTable } from '../components/TableTop';
 import { Turn } from '../components/Turn';
@@ -39,6 +40,7 @@ export default function DeckPage() {
   if (error) return <Gone to="/magic/projects/decks" back="Decks" ico="cards">{error}</Gone>;
   if (!x) return <main className="page"><div className="spinner" /></main>;
   const { deck } = x, face = faceOf(x), leader = x.of.get(deck.leaders[0]);
+  const play = x.count === x.size && leader ? doorTo(`d${id}`) : null;
 
   const rename = async () => {
     const was = deck.name, name = (await askText('Rename the deck', { label: 'Deck name', value: was }))?.trim();
@@ -61,9 +63,11 @@ export default function DeckPage() {
       </section>
       <div className="discs">
         <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={list.copy} disabled={!x.count} />
-        <Disc big to={`/magic/projects/decks/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / x.size)} tone={x.count === x.size ? 'done' : ''} />
+        {play ? <Disc big href={play} ico="play" name="Play" say={`Play ${deck.name}`} lit={1} tone="done" />
+          : <Disc big to={`/magic/projects/decks/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / x.size)} tone={x.count === x.size ? 'done' : ''} />}
         <Disc ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!x.count} />
       </div>
+      {play && <div className="lead-acts"><Link className="btn" to={`/magic/projects/decks/${id}/add`} onClick={wakeKeyboard}><i className="ink" data-ico="plus" aria-hidden />Add cards</Link></div>}
       <div className="ledges">
         {CATEGORIES.map((cat) => { const cs = deck.cards.filter((c) => c.cat === cat); return cs.length > 0 && <Kind key={cat} name={cs.length === 1 && cs[0].n === 1 ? ONE[cat] ?? cat.slice(0, -1).toLowerCase() : cat.toLowerCase()} x={x} cards={cs} onOpen={setOpen} />; })}
       </div>

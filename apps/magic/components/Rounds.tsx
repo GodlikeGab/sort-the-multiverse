@@ -7,6 +7,7 @@ import { api, type Card, type Decision, type Project, type RoundInfo } from '../
 import { BASICS } from '../store';
 import { CardTile } from './CardModal';
 import { Disc } from './Disc';
+import { Door } from './Door';
 import { LandPlate } from './LandPlan';
 import { Gem, LAND_LIGHT, RoundStone, type StoneRing } from './TableTop';
 
@@ -142,6 +143,7 @@ function Finished({ p, deck, version, onSet, onOpen, again }: { p: Project; deck
         <Disc big ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!list.data?.text} lit={deck.total / deck.size} tone={deck.total === deck.size ? 'done' : ''} />
         <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={() => void list.copy()} disabled={!list.data?.text} />
       </div>
+      {p.commander && deck.total === deck.size && <Door deck={`p${p.id}`} name={p.name} />}
       <div className="ledges">{cards && <Ledge kind="deck-ledge" cards={cards.slice(0, n)} more={() => setN(n + 36)} total={cards.length} name="cards" to={`/magic/projects/${p.id}/rounds/${p.state!.round}?list=${p.state!.deckFromPool ? 'undecided' : 'keep'}`} onOpen={(card) => onOpen({ card, d: p.state!.deckFromPool ? null : 'keep', here: true })} />}</div>
       {again}
     </>

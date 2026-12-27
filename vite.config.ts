@@ -10,7 +10,7 @@ import path from 'node:path';
  */
 const APP = 'magic';
 /** Folders of the same site that belong to the other apps (own repositories): this app's service worker leaves them alone. */
-const SUBAPPS = ['games', 'sports', 'health', 'organization'];
+const SUBAPPS = ['games', 'sports', 'health', 'organization', 'play'];
 
 const NAMES = { name: 'Sort the Multiverse', short: 'Multiverse', description: 'Swipe through every card to build a Commander deck' };
 

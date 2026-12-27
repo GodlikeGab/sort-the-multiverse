@@ -117,6 +117,9 @@ export default function HelpPage() {
       </ul>
 
       <HelpCommon />
+      <h2>About</h2>
+      <p className="small muted mid-line">Sort the Multiverse is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+      <p><a className="btn ghost wide-btn" href="./play/">Open with a code</a></p>
     </Guide>
   );
 }

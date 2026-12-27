@@ -246,3 +246,5 @@ Not tried on a real iPhone.
 **Pages that fit.** The dock had reached into the strip at the bottom of the screen, and a page scrolled a few pixels although nothing was above. The dock stops where the strip begins, a page moved less than 28 pixels goes back once the finger leaves, and on the smallest iPhones the table gives way so that the round buttons stand above the dock.
 
 Not tried on a real iPhone.
+
+**A way in and a notice (December 27, 2026, night).** The guide ends with *About*: the notice Wizards' fan content policy asks for, and *Open with a code*. A phone that has opened `play/` shows *Play* as the main button of a finished deck; every other phone sees the app as before. `play/` is now reserved in `scripts/deploy.mjs` and `vite.config.ts`.

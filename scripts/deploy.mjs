@@ -2,14 +2,14 @@
 // serves at https://godlikegab.github.io/sort-the-multiverse/. Run with: npm run deploy
 //
 // The same branch also holds the other four apps, each in its own folder (games/, sports/,
-// health/, organization/), published from their own repositories. Those folders are kept as
+// health/, organization/) and one page in play/, published from their own repositories. Those folders are kept as
 // they are; everything else on the branch is replaced. Never force-pushed.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const OTHER_APPS = ['games', 'sports', 'health', 'organization'];
+const OTHER_APPS = ['games', 'sports', 'health', 'organization', 'play'];
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
 const run = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit' });
