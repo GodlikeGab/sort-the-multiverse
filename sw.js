@@ -9,8 +9,8 @@ const APP = "magic";
 const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
-const SKIP = ["games","sports","health","organization"]; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/marcellus-86dSXJnk.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DH9RGfVb.css","./assets/index-CwyZV_KW.js","./assets/Cards-OhKEQZaB.js","./assets/MagicNews-Cqda-gys.js","./assets/NewProject-DY1Fc_D4.js","./assets/PrintingsPage-CYnqHYXe.js","./assets/ProjectPage-DdeE8dNM.js","./assets/keyboard-CLHIQ2G6.js","./assets/HelpPage-BRXSNKtD.js"]; // every script and style of this version: a page not opened yet works offline too
+const SKIP = ["games","sports","health","organization","play"]; // folders under this scope that belong to other apps
+const SHELL = ["./assets/marcellus-86dSXJnk.woff2","./assets/mona-sans-BMVx8nn_.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DIyj3gNf.css","./assets/index-DIlUfAXN.js","./assets/Cards-BhinN9qe.js","./assets/MagicNews-DqQ0aGUj.js","./assets/NewProject-TRDKQ99B.js","./assets/Decks-CRW6S26T.js","./assets/NewDeck-Dq-PyE1v.js","./assets/CommanderPicker-4UO5xPw_.js","./assets/DeckPage-wLzU58P4.js","./assets/Copy-B4XV9CTF.js","./assets/DeckAdd-CEwgevVb.js","./assets/DeckCardSheet-BJ0egRa4.js","./assets/PrintingsPage-yrUaYMP5.js","./assets/ProjectPage-DAuZpfrQ.js","./assets/ArtPicker-DVtik9HB.js","./assets/keyboard-CLHIQ2G6.js","./assets/HelpPage-BKzJCf-B.js","./assets/precons-GEehJe07.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
