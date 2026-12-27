@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Gone, None, Trouble, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { Light } from '../components/Deck';
+import { Forged } from '../components/Forged';
 import { benchNote, Chips, Offers, useBench } from '../components/Offers';
 import { faceOf, standing } from '../decks';
 import { inOrder, ORDERS, planOf, type Order, type Plan } from '../edhrec';
@@ -69,6 +70,7 @@ export default function Blueprint() {
               <p className="small faint credit">Figures from <a href="https://edhrec.com" target="_blank" rel="noreferrer">EDHREC</a></p>
             </>}
       <span className="sr-only" aria-live="polite">{benchNote(x)}</span>
+      <Forged x={x} />
     </main>
   );
 }

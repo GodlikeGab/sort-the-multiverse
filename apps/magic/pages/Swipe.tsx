@@ -9,6 +9,7 @@ import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light } from '../components/Deck';
 import { Disc } from '../components/Disc';
+import { Heat, sparkle } from '../components/Forged';
 import { LandPlan, LandPlate } from '../components/LandPlan';
 import { ringOf } from '../components/Rounds';
 import { Marks, Medallion, RoundStone, Ruler } from '../components/TableTop';
@@ -102,9 +103,7 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
   useEffect(() => { let alive = true; api.rounds(p.id).then((r) => alive && setRounds(r)).catch(() => {}); return () => { alive = false; }; }, [p.id, st]);
   useEffect(() => {
     if (!fresh || !st.keep) return;
-    burst(['#ffb45e', '#ff7a2e', '#fff0cf']);
-    play('success');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    sparkle();
   }, []);
   const to = `/magic/projects/${p.id}`;
   const next = async () => {
@@ -118,7 +117,7 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
       <Link to={to} className="back-link">‹ Project</Link>
       <div className={fresh && st.keep ? `tempered ${st.complete ? 'quenched' : ''}` : 'tempered'}>
         {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
-        {fresh && st.keep > 0 && <span className="heat" aria-hidden>{st.complete && <><i /><i /><i /><i /><i /></>}</span>}
+        {fresh && st.keep > 0 && <Heat quench={st.complete} />}
       </div>
       <h1>{st.complete && st.keep ? 'The deck is forged' : `Round ${st.round} is done`}</h1>
       {children}

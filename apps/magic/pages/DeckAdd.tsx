@@ -7,6 +7,7 @@ import { say } from '../../../shared/say';
 import type { Card } from '../api';
 import { CardTile } from '../components/CardModal';
 import { Light } from '../components/Deck';
+import { Forged } from '../components/Forged';
 import { DeckCards } from '../components/DeckCards';
 import { DeckCardSheet } from '../components/DeckCardSheet';
 import { decks, faceOf, shelfOf, standing, type Opened } from '../decks';
@@ -56,6 +57,7 @@ export default function DeckAdd() {
             </div>)}
       {q.length < 2 && <DeckCards x={x} onOpen={setOpen} />}
       {open && <DeckCardSheet x={x} id={open} onChanged={load} onClose={() => setOpen(null)} />}
+      <Forged x={x} />
     </main>
   );
 }

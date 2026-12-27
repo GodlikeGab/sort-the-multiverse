@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Gone } from '../../../shared/bits';
 import { when } from '../../../shared/BackupPage';
@@ -11,6 +11,7 @@ import { CardModal } from '../components/CardModal';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { Disc, Ways } from '../components/Disc';
 import { doorTo } from '../components/Door';
+import { sparkle } from '../components/Forged';
 import { LandPlan } from '../components/LandPlan';
 import { Rounds, useList, type Placed } from '../components/Rounds';
 import { moveCard, MoveButtons } from '../components/Shared';
@@ -74,6 +75,13 @@ export default function ProjectPage() {
 
   useEffect(load, [load]);
   useEffect(() => onProjectsChanged(load), [load]);
+
+  // Watched until its last card is here, a new project is struck: there is something to work on now.
+  const fetching = useRef(false);
+  useEffect(() => {
+    if (p?.status === 'ready' && fetching.current) sparkle();
+    if (p) fetching.current = p.status === 'loading';
+  }, [p?.status]);
 
   // While Scryfall results are downloading, poll for progress.
   useEffect(() => {

@@ -634,6 +634,11 @@ kbd { margin: 0 4px 0 8px; padding: 1px 7px; border-radius: 6px; background: var
 .celebrate .medallion > :last-child { animation: settle-in 0.9s var(--ease-out); }
 @keyframes settle-in { from { transform: rotate(24deg); } }
 .celebrate .streak-now { margin-top: -18px; min-height: 1.4em; color: #ffc678; font-size: 1.05rem; }
+.celebrate.forged { gap: 14px; padding: 0 var(--gutter); background: radial-gradient(74% 46% at 50% 44%, rgb(58 30 12 / 0.9), rgb(0 0 0 / 0.97)); }
+.forged .tempered { margin-bottom: 26px; }
+.forged .heat { top: 0; }
+.forged > p { margin: 0 0 18px; color: var(--text-dim); text-wrap: balance; }
+.forged > .btn { min-width: 220px; }
 .celebrate strong { font-family: var(--df); font-size: 2rem; font-weight: 400; letter-spacing: var(--dt); }
 .batch-done { display: grid; justify-items: center; gap: 10px; width: 100%; max-width: 420px; padding: 0 10px; text-align: center; }
 .batch-done h2 { font-size: 2.1rem; }

@@ -4,6 +4,7 @@ import { Gone, None, Trouble, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { ask, say } from '../../../shared/say';
 import { Light } from '../components/Deck';
+import { Forged } from '../components/Forged';
 import { benchNote, byShare, Chips, Offers, useBench } from '../components/Offers';
 import { decks, faceOf, standing } from '../decks';
 import { frontOf, planOf, type Theme } from '../edhrec';
@@ -133,6 +134,7 @@ export default function Apprentice() {
             {open > 0 && now && <div className="tool-end"><button type="button" className="btn primary wide-btn" disabled={filling} onClick={() => void finish()}>{filling ? 'Choosing…' : open === 1 ? 'Fill the last place' : `Fill the other ${open}`}</button></div>}
           </>}
       <span className="sr-only" aria-live="polite">{benchNote(x)}</span>
+      <Forged x={x} />
     </main>
   );
 }

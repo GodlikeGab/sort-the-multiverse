@@ -7,6 +7,7 @@ import { PARTS, partTo, priced } from '../collection';
 import { ArtPicker } from '../components/ArtPicker';
 import { useCopy } from '../components/Copy';
 import { Light, Stack } from '../components/Deck';
+import { Forged } from '../components/Forged';
 import { DeckLands } from '../components/DeckLands';
 import { DeckCards } from '../components/DeckCards';
 import { DeckCardSheet } from '../components/DeckCardSheet';
@@ -98,6 +99,7 @@ export default function DeckPage() {
       {themes && <ThemeSheet tags={deck.tags} leaders={deck.leaders.flatMap((l) => x.of.get(l) ?? [])} also={deck.idea ? [deck.idea.name.replace(/[“”]/g, '')] : []} save={(t) => decks.setTags(id, t).then(load)} onClose={() => setThemes(false)} />}
       {lands && <DeckLands x={x} onChanged={load} onClose={() => setLands(false)} />}
       {art && <ArtPicker title="The deck’s picture" commander={leader ?? null} art={deck.art} onPick={(a) => void decks.setArt(id, a).then(load).catch((e: Error) => say(e.message))} onClose={() => setArt(false)} />}
+      <Forged x={x} />
     </main>
   );
 }
