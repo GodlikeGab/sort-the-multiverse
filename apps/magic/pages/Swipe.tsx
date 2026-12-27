@@ -116,7 +116,7 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
       <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
       <Link to={to} className="back-link">‹ Project</Link>
       <div className={fresh && st.keep ? `tempered ${st.complete ? 'quenched' : ''}` : 'tempered'}>
-        {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
+        {rounds ? <RoundStone heat={rounds.length} rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
         {fresh && st.keep > 0 && <Heat quench={st.complete} />}
       </div>
       <h1>{st.complete && st.keep ? 'The deck is forged' : `Temper ${st.round} is done`}</h1>
@@ -219,6 +219,10 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   useEffect(() => {
     if (phase && (!loaded || loaded.phase !== phase || loaded.cat !== cat)) void loadQueue(phase, cat);
   }, [phase, cat, loaded, loadQueue]);
+
+  // The stone grows hot towards the day's goal. Straight on the element, once a card: nothing is drawn again.
+  const heat = project?.dailyGoal && st ? (st.today.done ? 1 : (st.today.n / Math.max(1, st.today.goal)) ** 1.3 * 0.9) : 0, pileThere = queue.length > 0;
+  useEffect(() => { const el = document.querySelector<SVGElement>('.swipe-stone .tt-heat'); if (el) el.style.opacity = heat.toFixed(3); }, [heat, pileThere]);
 
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;

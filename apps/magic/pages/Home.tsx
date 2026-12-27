@@ -8,6 +8,7 @@ import { Crown } from '../../../shared/Crown';
 import { Modal } from '../../../shared/Modal';
 import { say } from '../../../shared/say';
 import { Light, useBehind } from '../components/Deck';
+import { Embers } from '../components/Embers';
 import { Shelf } from '../components/Shelf';
 import { Tools, WAYS } from '../components/Offers';
 import { inForge } from '../collection';
@@ -114,6 +115,7 @@ export default function Home() {
   return (
     <main className="page projects-page">
       <Light src={p ? projectCardImage(p) : faceOf(x!)} colors={p ? p.commander?.colorIdentity : x!.colors} />
+      <Embers />
       <Shelf at={at} setAt={(i) => { stood = all[i]; setId(stood); }} behind={behind} words={words} onOpen={() => nav(p ? `/magic/projects/${p.id}` : `/magic/projects/deck/${deck!.id}`)}
         decks={[...projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) })), ...forged.map((x) => ({ id: x.deck.id, name: x.deck.name, art: faceOf(x), n: x.count, colors: x.colors, lit: Math.min(100, x.count) }))]} />
       <section className="lead" ref={words}>

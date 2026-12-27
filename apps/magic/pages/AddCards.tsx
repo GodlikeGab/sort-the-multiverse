@@ -42,7 +42,7 @@ export default function AddCards() {
             </div>)}
       {q.length < 2 && last.length > 0 && <>
         <h2 className="sec-head">Added last</h2>
-        <div className="card-wall owned-wall">{last.map((o) => <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n} yours`}><span className="tile">{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small></button>)}</div>
+        <div className="card-wall owned-wall">{last.map((o) => <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n} yours`}><span className={`tile ${o.pick.foil ? 'foiled' : ''}`}>{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small></button>)}</div>
       </>}
       {open && <OwnedSheet card={open.card} pick={open.pick} onClose={() => setOpen(null)} />}
     </main>

@@ -15,6 +15,10 @@ const STONE: Record<string, [string, string]> = { W: ['#fffbe2', '#e8d48a'], U: 
 /** The light of a mark that stands for a basic land. */
 export const LAND_LIGHT: Record<string, string> = { W: '#f6e4a0', U: '#4aa3ff', B: '#ad8fdd', R: '#ff7350', G: '#3ad684', C: '#c3d0d4' };
 
+/** The colours steel takes as it is tempered, hotter each time: straw, bronze, purple, violet, blue, grey blue. One for each temper of a project. */
+const TEMPER = ['#f0cd6e', '#d98a3e', '#b0568f', '#7a5fd0', '#3f8fe8', '#8fb6c6'];
+export const temperOf = (n: number) => TEMPER[Math.min(n, TEMPER.length) - 1] ?? TEMPER[0];
+
 /** Lines cut into stone: the groove in shadow, its lower lip in light. */
 const Cut = ({ d, w = 0.9 }: { d: string; w?: number }) => <><path d={d} className="tt-lip" strokeWidth={w} transform="translate(0 0.9)" /><path d={d} className="tt-groove" strokeWidth={w} /></>;
 const ring = (r: number) => `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -130,7 +134,8 @@ export function TurnTable({ decks, near }: { decks: (Top & { key: number | strin
 
 /**
  * The table under the pile one swipes (Forge.ts moves it): what is cut into it turns on by a step with
- * every card, over marks that glow for a moment as if struck (`tt-hot`). The slab and its shine stay.
+ * every card, over marks that glow for a moment as if struck (`tt-hot`). The slab and its shine stay;
+ * its edge (`tt-heat`) grows hot as the day's goal comes near, whatever was decided.
  */
 export function StruckTable() {
   const id = useId();
@@ -140,6 +145,10 @@ export function StruckTable() {
         <svg viewBox={BOX}><Slab id={id} /></svg>
         <span className="tt-cut"><svg viewBox={BOX}><Engraving /></svg><svg viewBox={BOX} className="tt-hot"><path d={MARKS} strokeWidth="6" opacity="0.28" /><path d={ring(96.5)} strokeWidth="5" opacity="0.2" /><path d={ring(96.5)} strokeWidth="1.3" /><path d={MARKS} strokeWidth="1.9" /></svg></span>
         <svg viewBox={BOX}><Shade id={id} /></svg>
+        <svg viewBox={BOX} className="tt-heat">
+          <linearGradient id={`${id}q`} x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stopColor="#ff7a22" stopOpacity="0" /><stop offset="1" stopColor="#ffab52" /></linearGradient>
+          <path d={SIDE} fill={`url(#${id}q)`} opacity="0.55" /><circle r="102.5" fill="none" stroke={`url(#${id}q)`} strokeWidth="6" opacity="0.4" /><circle r="105.4" fill="none" stroke="#ffd9a0" strokeWidth="1.2" />
+        </svg>
       </span>
     </span>
   );
@@ -164,7 +173,7 @@ export interface StoneRing { key: string; front: [number, string][]; back?: [num
  * The table from above with a ring of a hundred marks for every round, the first at the rim, each next
  * one inside it. `at` is the ring looked at, the others stand back; a tap on one picks it.
  */
-export function RoundStone({ rings, at, onPick, children }: { rings: StoneRing[]; at: number; onPick?: (i: number) => void; children: ReactNode }) {
+export function RoundStone({ rings, at, heat, done, onPick, children }: { rings: StoneRing[]; at: number; /** So many tempers it has been through: their colours rise along its rim from the front, and go all the way round once it is done. */ heat?: number; done?: boolean; onPick?: (i: number) => void; children: ReactNode }) {
   const id = useId();
   const n = rings.length, step = Math.min(15, 49 / n), long = step * 0.7, rim = 97, free = rim - n * step;
   const mark = (i: number, ringAt: number) => {
@@ -183,7 +192,10 @@ export function RoundStone({ rings, at, onPick, children }: { rings: StoneRing[]
         <svg viewBox={BOX}>
           <Slab id={id} flat />
           <g transform={`scale(${(free / 70).toFixed(3)})`}><Cut d={ROSE} w={0.6} /></g>
-          <Cut d={ring(101)} w={0.7} />
+          {heat ? <>
+            <linearGradient id={`${id}h`} x1="0" y1="1" x2="0" y2="0">{Array.from({ length: heat }, (_, i) => <stop key={i} offset={i / (done ? Math.max(1, heat - 1) : Math.max(6, heat))} stopColor={temperOf(i + 1)} />)}{!done && <stop offset={(heat + 0.4) / Math.max(6, heat)} stopColor={temperOf(heat)} stopOpacity="0" />}</linearGradient>
+            <Cut d={ring(98.6)} w={0.7} /><circle r="101.9" fill="none" stroke={`url(#${id}h)`} strokeWidth="5.4" opacity="0.5" /><circle r="103.4" fill="none" stroke={`url(#${id}h)`} strokeWidth="0.9" />
+          </> : <Cut d={ring(101)} w={0.7} />}
           {rings.map((r, i) => <g key={r.key}><Cut d={ring(rim - i * step - long - step * 0.15)} w={0.6} /><Cut d={UPWARD.map((m) => mark(m, i)).join('')} w={width(i)} /></g>)}
           <radialGradient id={`${id}d`}><stop offset="0" stopColor="#000" stopOpacity="0.9" /><stop offset="0.62" stopColor="#000" stopOpacity="0.56" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
           <circle r={free + 3} fill={`url(#${id}d)`} />

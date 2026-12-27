@@ -5,6 +5,7 @@ import { usePull } from '../../../shared/pull';
 import { api } from '../api';
 import { useBanned } from '../bans';
 import { moveCard } from '../components/Shared';
+import { Embers } from '../components/Embers';
 import { OnTable, SetSign } from '../components/TableTop';
 import { Timeline, useLine } from '../components/Timeline';
 import { useLoad } from '../load';
@@ -51,6 +52,7 @@ export default function MagicNews() {
 
   return (
     <main className="page news-page">
+      <Embers />
       {first && <NextSet s={first} />}
 
       <h2 className="sec-head">Timeline</h2>

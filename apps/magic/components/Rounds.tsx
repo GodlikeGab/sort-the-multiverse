@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
@@ -12,7 +12,7 @@ import { DeckCards, FEW } from './DeckCards';
 import { Disc } from './Disc';
 import { doorTo } from './Door';
 import { LandPlate } from './LandPlan';
-import { Gem, LAND_LIGHT, RoundStone, type StoneRing } from './TableTop';
+import { Gem, LAND_LIGHT, RoundStone, temperOf, type StoneRing } from './TableTop';
 
 type List = Decision | 'undecided';
 type Piles = Awaited<ReturnType<typeof api.piles>>;
@@ -187,12 +187,12 @@ export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, onL
   const lands = deck ? deck.total - deck.commander - deck.kept : 0;
   return (
     <section className="rounds">
-      <RoundStone rings={rings} at={r ? rounds.indexOf(r) : rings.length - 1} onPick={rings.length > 1 ? (i) => setPick(i < rounds.length ? String(rounds[i].number) : 'deck') : undefined}>
+      <RoundStone rings={rings} heat={rounds.length} done={finished} at={r ? rounds.indexOf(r) : rings.length - 1} onPick={rings.length > 1 ? (i) => setPick(i < rounds.length ? String(rounds[i].number) : 'deck') : undefined}>
         <b key={at}>{n.toLocaleString()}</b><small>{word}</small>
       </RoundStone>
       {rings.length > 1 && (
         <div className="pebbles" role="group" aria-label="Tempers">
-          {rounds.map((x) => <button key={x.number} type="button" className={`pebble ${at === x.number ? 'on' : ''}`} aria-pressed={at === x.number} aria-label={`Temper ${x.number}`} onClick={() => setPick(String(x.number))}>{x.number}</button>)}
+          {rounds.map((x) => <button key={x.number} type="button" className={`pebble tinted ${at === x.number ? 'on' : ''}`} style={{ '--t': temperOf(x.number) } as CSSProperties} aria-pressed={at === x.number} aria-label={`Temper ${x.number}`} onClick={() => setPick(String(x.number))}>{x.number}</button>)}
           {deck && <button type="button" className={`pebble ${at === 'deck' ? 'on' : ''}`} aria-pressed={at === 'deck'} aria-label="The deck" onClick={() => setPick('deck')}><i className="ink" data-ico="cards" aria-hidden /></button>}
         </div>
       )}

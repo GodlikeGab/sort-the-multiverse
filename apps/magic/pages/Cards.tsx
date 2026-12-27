@@ -4,7 +4,7 @@ import { Gone, None, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { useDebounced } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
-import { api, projectCardImage, type Decision, type Project, type RoundInfo } from '../api';
+import { api, projectCardImage, type Card, type Decision, type Project, type RoundInfo } from '../api';
 import { categoryOf } from '../cards';
 import { CardModal, CardTile } from '../components/CardModal';
 import { Light } from '../components/Deck';
@@ -63,6 +63,9 @@ function Wall({ pid, number, list, version, onOpen }: { pid: number | string; nu
 
   if (!got) return <Wait as="cards" n={9} />;
   const all = got.types.reduce((n, [, x]) => n + x, 0);
+  // One wall a card type, in the order they come.
+  const runs: [string, Card[]][] = [];
+  for (const c of got.cards) { const type = categoryOf(c.typeLine), at = runs.at(-1); if (at?.[0] === type) at[1].push(c); else runs.push([type, [c]]); }
   if (!all) return <None ico="cards">{list === 'keep' ? 'Nothing kept yet this temper' : list === 'maybe' ? 'No maybes' : list === 'cut' ? 'Nothing cut yet this temper' : 'Every card is decided'}</None>;
   return (
     <>
@@ -72,17 +75,12 @@ function Wall({ pid, number, list, version, onOpen }: { pid: number | string; nu
           {got.types.map(([c, n]) => <button key={c} type="button" className={`type-chip ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} aria-label={`${c}, ${n}`} onClick={() => only(cat === c ? null : c)}>{c}<span>{n.toLocaleString()}</span></button>)}
         </ChipBar>
       )}
-      <div className="card-wall">
-        {got.cards.map((c, i) => {
-          const type = categoryOf(c.typeLine);
-          return (
-            <Fragment key={c.id}>
-              {!cat && got.types.length > 1 && (i === 0 || categoryOf(got.cards[i - 1].typeLine) !== type) && <h2 className="group-head">{type}</h2>}
-              <CardTile card={c} onClick={() => onOpen({ card: c, d: list === 'undecided' ? null : list, here: true })} />
-            </Fragment>
-          );
-        })}
-      </div>
+      {runs.map(([type, cards]) => (
+        <Fragment key={type}>
+          {!cat && got.types.length > 1 && <h2 className="group-head">{type}</h2>}
+          <div className="card-wall">{cards.map((c) => <CardTile key={c.id} card={c} onClick={() => onOpen({ card: c, d: list === 'undecided' ? null : list, here: true })} />)}</div>
+        </Fragment>
+      ))}
       {got.cards.length < got.total && <End key={got.cards.length} onNear={more} />}
     </>
   );

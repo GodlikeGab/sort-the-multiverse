@@ -75,7 +75,7 @@ export default function HelpPage() {
       <ul style={{ marginTop: 10 }}>
         <li><strong>In order</strong> goes through the temper by card type and name (or the order you chose). The chips above the card say how many of each type are left; tap one to swipe that type only.</li>
         <li><strong>Shuffle</strong> deals 100 random cards you have not decided. Close the app and the same batch resumes.</li>
-        <li><strong>On the page:</strong> what is left and about how long it takes, the temper laid out in a hundred marks, today’s count in the ring, and how many cards each pile holds.</li>
+        <li><strong>On the page:</strong> what is left and about how long it takes, the temper laid out in a hundred marks, today’s count in the ring, and how many cards each pile holds. The edge of the stone grows hot as the day’s goal comes near, whatever you decide.</li>
         <li><strong>A quick flick</strong> decides as well as a long swipe. Let go early and slowly, and the card comes back.</li>
         <li><strong>Low Power Mode</strong> (the yellow battery) halves the frame rate of every web app on an iPhone. If the cards do not move smoothly, look there first.</li>
         <li><strong>One progress.</strong> A card decided in either way is done in both, saved at once. Undo has no limit within the temper.</li>
@@ -101,7 +101,7 @@ export default function HelpPage() {
       <h2>Tempers</h2>
       <ul>
         <li><strong>A temper</strong> is once through all your cards; what you keep goes into the next one. Steel gets tougher the same way.</li>
-        <li><strong>The stone on a project’s page</strong> holds all its tempers, a ring of a hundred marks for each, the first one at the rim. Green is kept, yellow maybe, red cut; what is dark is still to decide. Tap a ring, or its number under the stone, to see that temper.</li>
+        <li><strong>The stone on a project’s page</strong> holds all its tempers, a ring of a hundred marks for each, the first one at the rim. Green is kept, yellow maybe, red cut; what is dark is still to decide. Tap a ring, or its number under the stone, to see that temper. Its rim takes the color steel takes at that heat: straw, bronze, purple, blue, one more for each temper, and all the way round once the deck is done.</li>
         <li><strong>Its cards</strong> stand on ledges under it: kept, maybe and cut, the last decided first. The plate in front of a ledge opens the whole list, by card type.</li>
         <li><strong>Tap a card</strong> to read it, turn it over, or change your mind: Cut, Maybe or Keep. An earlier temper can be looked at, not changed.</li>
         <li><strong>Themes</strong>, under the commander: what the deck is about, in your own words, such as <em>landfall</em> or <em>creature tokens</em>. Several go in at once between commas. The ideas come from the text on the commander. A tap on the line changes it, and decks in the Collection have it too.</li>

@@ -7,6 +7,7 @@ import { Modal } from '../../../shared/Modal';
 import type { Card } from '../api';
 import { api } from '../api';
 import { CATEGORIES } from '../cards';
+import { Light } from '../components/Deck';
 import { Hoard } from '../components/Hoard';
 import { ColorPicker } from '../components/Mana';
 import { OwnedSheet } from '../components/OwnedSheet';
@@ -91,8 +92,11 @@ export function OwnedCards() {
     </main>
   );
   const w = prices.worth(all!), count = rows.reduce((a, o) => a + o.n, 0), part = shown.reduce((a, o) => a + o.n, 0), some = !!(v.cat || v.colors.length || v.foil || q.trim());
+  // The page stands in the light of the card worth the most.
+  const best = rows.reduce<Owned | null>((b, o) => (o.pick.image && (prices.one(cardOf(o)) ?? 0) > (b ? prices.one(cardOf(b)) ?? 0 : 0) ? o : b), null);
   return (
     <main className="page cards-page collection-page owned-page">
+      <Light src={best?.pick.image} colors={best?.colors} />
       <Parts at="cards" worth={{ figure: w.usd || !w.open ? money(w.usd) : null, of: `in ${count.toLocaleString()} card${count === 1 ? '' : 's'}` }} />
       <div className="lead-acts two"><Link className="btn primary" to="/magic/collection/add" onClick={wakeKeyboard}><i className="ink" data-ico="plus" aria-hidden />Add cards</Link><Link className="btn" to="/magic/collection/bring"><i className="ink" data-ico="list" aria-hidden />Bring a list</Link></div>
       <div className="find-row">
@@ -104,7 +108,7 @@ export function OwnedCards() {
       <div className="card-wall owned-wall">
         {shown.slice(0, n).map((o) => { const p = prices.one(cardOf(o)); return (
           <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n}${o.pick.foil ? ', foil' : ''}${p != null ? `, ${money(p)}` : ''}`}>
-            <span className="tile">{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span>
+            <span className={`tile ${o.pick.foil ? 'foiled' : ''}`}>{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span>
             <b>{p === undefined ? '…' : p === null ? 'No price' : money(p)}</b><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small>
           </button>
         ); })}
