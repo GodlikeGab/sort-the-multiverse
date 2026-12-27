@@ -22,6 +22,7 @@ From now on: refine what is there. Build something new only when the owner asks 
 
 - `apps/magic/`: the app. **Read `apps/magic/CLAUDE.md` before changing a page**: how each part works now, and the owner's decisions about it (nothing may sway a keep or cut decision).
 - `shared/`: what the four apps have in common. **Read `shared/CLAUDE.md` before changing the look, a sheet, storage or anything there**: the building blocks, the rules of the look, the traps. Its files are the same in the four repositories, so a change there belongs in all four.
+- `drawings/chest.py`: the chest on the empty shelf of the Collection, sculpted and lit in Blender (`pip install bpy`), saved as `apps/magic/chest.webp`.
 - `icons/magic/`: icons and logo (`node scripts/icons.mjs` draws them from `shared/logos.tsx`). `vite.config.ts`: the build, the manifest, the service worker. `scripts/deploy.mjs`: publishing.
 - `docs/add-ons.md`: everything set aside, and how to bring one back.
 - `GodlikeGab/multiverse-play` (a private repository): playing with the finished decks. Attach it and read its `CLAUDE.md` when the owner talks about that. **Nothing of it is copied into this repository**, which is public.

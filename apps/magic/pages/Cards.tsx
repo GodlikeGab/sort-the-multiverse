@@ -11,6 +11,7 @@ import { Light } from '../components/Deck';
 import type { Placed } from '../components/Rounds';
 import { moveCard, MoveButtons } from '../components/Shared';
 import { passKeyboard } from '../keyboard';
+import { ChipBar } from '../components/ChipBar';
 
 type List = Decision | 'undecided';
 /** The four places a card of a round can be. */
@@ -66,10 +67,10 @@ function Wall({ pid, number, list, version, onOpen }: { pid: number | string; nu
   return (
     <>
       {got.types.length > 1 && (
-        <div className="type-bar" role="group" aria-label="Only one card type">
+        <ChipBar label="Only one card type" at={cat}>
           <button type="button" className={`type-chip ${!cat ? 'on' : ''}`} aria-pressed={!cat} onClick={() => only(null)}>All</button>
           {got.types.map(([c, n]) => <button key={c} type="button" className={`type-chip ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} aria-label={`${c}, ${n}`} onClick={() => only(cat === c ? null : c)}>{c}<span>{n.toLocaleString()}</span></button>)}
-        </div>
+        </ChipBar>
       )}
       <div className="card-wall">
         {got.cards.map((c, i) => {

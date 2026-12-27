@@ -15,6 +15,7 @@ import { Marks, Medallion, RoundStone, Ruler } from '../components/TableTop';
 import { Threads } from '../components/Threads';
 import { NoProjects, StreakNow } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
+import { ChipBar } from '../components/ChipBar';
 
 type Phase = 'swipe' | 'maybe' | 'summary' | 'batchDone';
 /** Where the screen is. In shuffle mode, "swipe" means the batch still has cards. */
@@ -92,10 +93,19 @@ function savedFilter(pid: string): string | null {
   try { return localStorage.getItem(filterKey(pid)); } catch { return null; }
 }
 
-/** A round is decided: its ring in the stone closes, and what comes next stands under it. */
-function RoundEnd({ p, st, busy, onNext, onUndo, onLands, children }: { p: Project; st: ProjectState; busy: boolean; onNext: () => void; onUndo: () => void; onLands: () => void; children: ReactNode }) {
+/**
+ * A round is decided: its ring in the stone closes, and what comes next stands under it. Come from its
+ * last card (`fresh`) the stone is still red-hot and cools; once the cards fit in a deck it is quenched.
+ */
+function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p: Project; st: ProjectState; fresh: boolean; busy: boolean; onNext: () => void; onUndo: () => void; onLands: () => void; children: ReactNode }) {
   const [rounds, setRounds] = useState<RoundInfo[] | null>(null);
   useEffect(() => { let alive = true; api.rounds(p.id).then((r) => alive && setRounds(r)).catch(() => {}); return () => { alive = false; }; }, [p.id, st]);
+  useEffect(() => {
+    if (!fresh || !st.keep) return;
+    burst(['#ffb45e', '#ff7a2e', '#fff0cf']);
+    play('success');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const to = `/magic/projects/${p.id}`;
   const next = async () => {
     if (st.complete && !await ask(`Start round ${st.round + 1}?`, { yes: 'Start', body: `You go through the ${st.keep.toLocaleString()} kept cards once more. Round ${st.round} stays as it is.` })) return;
@@ -106,8 +116,11 @@ function RoundEnd({ p, st, busy, onNext, onUndo, onLands, children }: { p: Proje
     <main className="page round-end">
       <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
       <Link to={to} className="back-link">‹ Project</Link>
-      {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
-      <h1>Round {st.round} is done</h1>
+      <div className={fresh && st.keep ? `tempered ${st.complete ? 'quenched' : ''}` : 'tempered'}>
+        {rounds ? <RoundStone rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
+        {fresh && st.keep > 0 && <span className="heat" aria-hidden>{st.complete && <><i /><i /><i /><i /><i /></>}</span>}
+      </div>
+      <h1>{st.complete && st.keep ? 'The deck is forged' : `Round ${st.round} is done`}</h1>
       {children}
       {st.keep ? <p className="muted">{st.complete ? `That fits in a deck, with ${p.room - st.keep} basic land${p.room - st.keep === 1 ? '' : 's'}` : `${st.cut.toLocaleString()} of ${st.total.toLocaleString()} cards cut`}</p> : <None ico="cards">Nothing was kept. Bring cards back from the cut ones, or undo.</None>}
       {st.keep > 0 && !st.complete && <LandPlate p={p} onOpen={onLands} />}
@@ -157,6 +170,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   const [celebrate, setCelebrate] = useState(false);
   const [landed, setLanded] = useState<{ d: Decision; n: number } | null>(null); // the pile the last card went to
   const [back, setBack] = useState<{ id: string; from: Decision; n: number } | null>(null); // the card an undo brings back
+  const last = useRef(false); // the round was closed here, a moment ago
   const times = useRef<number[]>([]); // when each swipe of this session happened
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -217,6 +231,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
     }
+    last.current = !!st && (from ? st.maybe === 1 && !st.remaining : st.remaining === 1 && !st.maybe && d !== 'maybe');
     setSt((s) => s && applyLocal(s, card, from, d, shuffle && !from));
     setLanded((l) => ({ d, n: (l?.n ?? 0) + 1 }));
     done.current.add(card.id);
@@ -334,7 +349,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
   );
 
   if (phase === 'summary') {
-    return <>{landPlan}<RoundEnd p={project} st={st} busy={starting} onNext={nextRound} onUndo={undo} onLands={() => setPlan(true)}>{error && <p className="error small mid-line">{error}</p>}</RoundEnd></>;
+    return <>{landPlan}<RoundEnd p={project} st={st} fresh={last.current} busy={starting} onNext={nextRound} onUndo={undo} onLands={() => setPlan(true)}>{error && <p className="error small mid-line">{error}</p>}</RoundEnd></>;
   }
 
   if (phase === 'batchDone') {
@@ -362,13 +377,13 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     <main className="swipe-page">
       {header}
       {phase === 'swipe' && !shuffle && types.length > 1 && (
-        <div className="type-bar" role="group" aria-label="Only one card type">
+        <ChipBar label="Only one card type" at={cat}>
           <button type="button" className={`type-chip ${!cat ? 'on' : ''}`} aria-pressed={!cat} onClick={() => setCat(null)}>All</button>
           {types.map((c) => {
             const n = st.byType[c].total - st.byType[c].reviewed;
             return <button key={c} type="button" className={`type-chip ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} aria-label={`${c}, ${n} left`} onClick={() => setCat(cat === c ? null : c)}>{c}<span>{n || <i className="ink" data-ico="check" aria-hidden />}</span></button>;
           })}
-        </div>
+        </ChipBar>
       )}
       <div className="stage">
         {queue.length ? (

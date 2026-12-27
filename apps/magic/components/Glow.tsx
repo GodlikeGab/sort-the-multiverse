@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
  */
 const W = 288, H = 384, w = 40, h = 54;
 /** What a deck's colours light up as (the stones of the table are cut from the same). */
-const HUE: Record<string, string> = { W: '#e9d594', U: '#2f7dff', B: '#8450f2', R: '#f2461f', G: '#1fae4f' };
+const HUE: Record<string, string> = { W: '#e3a648', U: '#2f7dff', B: '#8450f2', R: '#f2461f', G: '#1fae4f' };
 const clouds = new Map<string, Promise<HTMLCanvasElement | null>>();
 
 function canvas(width: number, height: number) {

@@ -78,6 +78,8 @@ What you own, in four parts, each with its total worth in Canadian dollars: sing
 
 The lists of the official decks come from [magic-preconstructed-decks-data](https://github.com/taw/magic-preconstructed-decks-data).
 
+A deck's cards stand by type, or by name, mana value, price, color, rarity or set, as pictures or as a written list, each with its price and each group with its sum.
+
 ## News
 
 The next set with the days left, the Commander ban list with each change the app has seen (and a warning if a card you keep is banned), and headlines about Commander bans.

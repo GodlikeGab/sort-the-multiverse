@@ -4,33 +4,24 @@ import { Gone } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { ask, askText, say } from '../../../shared/say';
 import { PARTS, partTo, priced } from '../collection';
-import type { Card } from '../api';
-import { CATEGORIES } from '../cards';
 import { ArtPicker } from '../components/ArtPicker';
 import { useCopy } from '../components/Copy';
 import { Light, Stack } from '../components/Deck';
 import { DeckLands } from '../components/DeckLands';
+import { DeckCards } from '../components/DeckCards';
 import { DeckCardSheet } from '../components/DeckCardSheet';
 import { Disc } from '../components/Disc';
 import { doorTo } from '../components/Door';
-import { FEW, Ledge } from '../components/Rounds';
 import { OnTable } from '../components/TableTop';
 import { Themes, ThemeSheet } from '../components/Themes';
+import { Title } from '../components/Title';
 import { Turn } from '../components/Turn';
 import { RateNote } from '../components/Prints';
 import { Tools } from '../components/Offers';
-import { decks, faceOf, forging, isBasic, pictureOf, shelfOf, standing, type DeckCard, type Opened, type Shelf } from '../decks';
+import { decks, faceOf, forging, isBasic, pictureOf, shelfOf, standing, type Opened, type Shelf } from '../decks';
 import { wakeKeyboard } from '../keyboard';
 import { money, useRate } from '../money';
 import { usePrices } from '../prices';
-
-/** One type of card on its ledge, each as the printing in the deck. */
-function Kind({ name, x, cards, onOpen }: { name: string; x: Opened; cards: DeckCard[]; onOpen: (id: string) => void }) {
-  const [n, setN] = useState(FEW);
-  const shown = cards.slice(0, n).flatMap((c): Card[] => { const k = x.of.get(c.id); return k ? [{ ...k, images: { ...k.images, normal: pictureOf(x.deck, c.id, x.of) } }] : []; });
-  const many = new Map(cards.map((c) => [c.id, c.n]));
-  return <Ledge kind="deck-ledge" cards={shown} total={cards.length} n={cards.reduce((a, c) => a + c.n, 0)} name={name} badge={(c) => (many.get(c.id)! > 1 ? String(many.get(c.id)) : undefined)} more={() => setN(n + 36)} onOpen={(c) => onOpen(c.id)} />;
-}
 
 /** One of your decks: what it holds by type, more cards, its list, its name and picture. */
 export default function DeckPage() {
@@ -54,6 +45,10 @@ export default function DeckPage() {
   const place = shelfOf(deck), basics = deck.cards.filter(isBasic).reduce((n, c) => n + c.n, 0), worth = prices.worth(priced(x)), known = !worth.open || worth.usd > 0;
   const play = place !== 'other' && x.count === x.size && leader ? doorTo(`d${id}`) : null;
 
+  const whole = x.count > 0 && (place === 'decks' || deck.from ? x.count >= x.size : false);
+  const add = <Disc to={`/magic/collection/deck/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add" say={`Add cards to ${deck.name}`} />;
+  const copy = <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={list.copy} disabled={!x.count} />;
+
   const rename = async () => {
     const was = deck.name, name = (await askText('Rename the deck', { label: 'Deck name', value: was }))?.trim();
     if (!name || name === was) return;
@@ -69,7 +64,7 @@ export default function DeckPage() {
       <Link to={back} className="back-link">‹ {inForge ? 'Forge' : PARTS.find(([p]) => p === place)![1]}</Link>
       <section className="lead">
         <OnTable colors={x.colors} lit={Math.min(100, x.count)} done={x.count === x.size}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnTable>
-        <h1>{deck.name}</h1>
+        <Title of={deck.name}>{deck.name}</Title>
         <p className="muted">{[standing(x.count, x.size), known && x.count > 0 && money(worth.usd)].filter(Boolean).join(', ')}</p>
         <Themes tags={deck.tags} onOpen={() => setThemes(true)} />
         <Crown pic={face && <img src={face} alt="" />} name={deck.name} note={String(x.count)} />
@@ -78,24 +73,21 @@ export default function DeckPage() {
         <Tools x={x} />
         <div className="lead-acts"><button type="button" className="btn" onClick={() => setLands(true)}>{basics ? <><b className="land-n">{basics}</b>{basics === 1 ? 'basic land' : 'basic lands'}</> : 'Basic lands'}</button></div>
       </> : <div className="discs">
-        <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={list.copy} disabled={!x.count} />
+        {/* What comes next is in the middle: more cards, and once it is whole, to play it or to take it along. */}
+        {whole ? add : copy}
         {play ? <Disc big href={play} ico="play" name="Play" say={`Play ${deck.name}`} lit={1} tone="done" />
-          : <Disc big to={`/magic/collection/deck/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / Math.max(1, x.size))} tone={x.count === x.size ? 'done' : ''} />}
-        <Disc ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!x.count} />
+          : whole ? <Disc big ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} lit={1} tone="done" />
+            : <Disc big to={`/magic/collection/deck/${id}/add`} onClick={wakeKeyboard} ico="plus" name="Add cards" lit={Math.min(1, x.count / Math.max(1, x.size))} />}
+        {whole && !play ? copy : <Disc ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!x.count} />}
       </div>}
-      {play && <div className="lead-acts"><Link className="btn" to={`/magic/collection/deck/${id}/add`} onClick={wakeKeyboard}><i className="ink" data-ico="plus" aria-hidden />Add cards</Link></div>}
-      <div className="ledges">
-        {CATEGORIES.map((cat) => { const cs = deck.cards.filter((c) => c.cat === cat); return cs.length > 0 && <Kind key={cat} name={cs.length === 1 && cs[0].n === 1 ? ONE[cat] ?? cat.slice(0, -1).toLowerCase() : cat.toLowerCase()} x={x} cards={cs} onOpen={setOpen} />; })}
-      </div>
+      <DeckCards x={x} onOpen={setOpen} />
       <h2 className="sec-head">Settings</h2>
       <section className="settings">
         <div className="rows">
           <button type="button" className="opt-row" onClick={() => void rename()}><span>Name</span><em>{deck.name}</em><i className="go" aria-hidden /></button>
           <button type="button" className="opt-row" onClick={() => setArt(true)}><span>Picture</span><em>{deck.art ? deck.art.label : leader ? 'The commander' : 'None'}</em><i className="go" aria-hidden /></button>
-          {inForge && x.count > 0 && <>
-            <button type="button" className="opt-row" onClick={list.copy}><span>The list</span><em>{list.copied ? 'Copied' : 'Copy'}</em><i className="go" aria-hidden /></button>
-            <button type="button" className="opt-row" onClick={list.share}><span>ManaBox</span><em>Export</em><i className="go" aria-hidden /></button>
-          </>}
+          {(inForge || play) && x.count > 0 && <button type="button" className="opt-row" onClick={list.copy}><span>The list</span><em>{list.copied ? 'Copied' : 'Copy'}</em><i className="go" aria-hidden /></button>}
+          {inForge && x.count > 0 && <button type="button" className="opt-row" onClick={list.share}><span>ManaBox</span><em>Export</em><i className="go" aria-hidden /></button>}
           {!inForge && <label className="opt-row"><span>Stands with</span><select value={place} aria-label="Where it stands in your collection" onChange={(e) => void decks.stand(id, e.target.value as Shelf).then(load).then(() => say('Moved')).catch((e: Error) => say(e.message))}><option value="decks">Decks</option><option value="precons">Precons</option><option value="other">Other formats</option></select><i className="go" aria-hidden /></label>}
         </div>
         {deck.from && <p className="small muted mid-line">{deck.from.name === deck.name ? '' : `${deck.from.name}, `}{deck.from.set}{deck.from.kind ? `, ${deck.from.kind.toLowerCase().replace('dandân', 'Dandân')}` : ''}</p>}
@@ -109,4 +101,3 @@ export default function DeckPage() {
     </main>
   );
 }
-const ONE: Record<string, string> = { Sorceries: 'sorcery', Other: 'other' };

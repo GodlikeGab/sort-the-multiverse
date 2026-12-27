@@ -7,27 +7,12 @@ import { say } from '../../../shared/say';
 import type { Card } from '../api';
 import { CardTile } from '../components/CardModal';
 import { Light } from '../components/Deck';
-import { ManaCost } from '../components/Mana';
-import { CATEGORIES } from '../cards';
+import { DeckCards } from '../components/DeckCards';
 import { DeckCardSheet } from '../components/DeckCardSheet';
 import { decks, faceOf, shelfOf, standing, type Opened } from '../decks';
 import { passKeyboard } from '../keyboard';
 
-/** The deck written out by type, as a list in a book is: a tap opens a card. */
-function Written({ x, onOpen }: { x: Opened; onOpen: (id: string) => void }) {
-  return (
-    <div className="written">
-      {CATEGORIES.map((cat) => { const cs = x.deck.cards.filter((c) => c.cat === cat); return cs.length > 0 && (
-        <section key={cat} aria-label={cat}>
-          <h2>{cat}<span>{cs.reduce((n, c) => n + c.n, 0)}</span></h2>
-          <div className="rows">{cs.map((c) => <button key={c.id} type="button" className="line-row" onClick={() => onOpen(c.id)}><b>{c.n}</b><span>{c.name}</span><ManaCost cost={x.of.get(c.id)?.manaCost ?? null} /></button>)}</div>
-        </section>
-      ); })}
-    </div>
-  );
-}
-
-/** Any card by its name; a tap puts it into the deck, and one that is there opens. In the Forge this is the Anvil, with the deck written out under the field. */
+/** Any card by its name; a tap puts it into the deck, and one that is there opens. Until something is typed the deck itself stands under the field. In the Forge this is the Anvil. */
 export default function DeckAdd() {
   const id = useParams().id!, anvil = useLocation().pathname.endsWith('/anvil'), title = anvil ? 'Anvil' : 'Add cards';
   const [x, setX] = useState<Opened | null>(null);
@@ -69,7 +54,7 @@ export default function DeckAdd() {
             : <div className="card-wall found">
               {found.cards.map((c) => <CardTile key={c.id} card={c} badge={n.has(c.id) ? (n.get(c.id)! > 1 ? `${n.get(c.id)} in it` : 'In it') : undefined} kind={n.has(c.id) ? 'keep' : undefined} onClick={() => (n.has(c.id) ? setOpen(c.id) : add(c))} />)}
             </div>)}
-      {q.length < 2 && anvil && <Written x={x} onOpen={setOpen} />}
+      {q.length < 2 && <DeckCards x={x} onOpen={setOpen} />}
       {open && <DeckCardSheet x={x} id={open} onChanged={load} onClose={() => setOpen(null)} />}
     </main>
   );

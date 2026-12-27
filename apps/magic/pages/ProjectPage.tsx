@@ -10,11 +10,13 @@ import { ArtPicker } from '../components/ArtPicker';
 import { CardModal } from '../components/CardModal';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { Disc, Ways } from '../components/Disc';
+import { doorTo } from '../components/Door';
 import { LandPlan } from '../components/LandPlan';
 import { Rounds, useList, type Placed } from '../components/Rounds';
 import { moveCard, MoveButtons } from '../components/Shared';
 import { OnTable } from '../components/TableTop';
 import { Themes, ThemeSheet } from '../components/Themes';
+import { Title } from '../components/Title';
 import { Turn } from '../components/Turn';
 import { onProjectsChanged } from '../newcards';
 import { wakeKeyboard } from '../keyboard';
@@ -39,6 +41,12 @@ function ListRow({ p, n }: { p: Project; n: number }) {
   return <button type="button" className="opt-row" disabled={!list.data?.text} onClick={list.share}><span>Export</span><em>{list.data ? `${list.data.count} cards so far` : ''}</em><i className="go" aria-hidden /></button>;
 }
 
+/** A finished deck that can be played has no disc left for copying its list: it stands here. */
+function CopyRow({ p, version }: { p: Project; version: unknown }) {
+  const list = useList(p.id, version);
+  return <button type="button" className="opt-row" disabled={!list.data?.text} onClick={() => void list.copy()}><span>The list</span><em>{list.copied ? 'Copied' : 'Copy'}</em><i className="go" aria-hidden /></button>;
+}
+
 /** One project from its first round to its hundred cards: the way on, every round with its kept and cut cards, the finished deck with its lands, the new cards found for it, its settings. */
 export default function ProjectPage() {
   const { id } = useParams();
@@ -52,6 +60,7 @@ export default function ProjectPage() {
   const [sheet, setSheet] = useState<'leader' | 'art' | 'lands' | 'themes' | null>(null);
   const [open, setOpen] = useState<Placed | null>(null);
   const [version, setVersion] = useState(0); // a card moved to another list
+  const [landed, setLanded] = useState(0); // the basic lands of the finished deck were changed
   const [params, setParams] = useSearchParams();
   const closeSheet = useCallback(() => setSheet(null), []);
 
@@ -114,7 +123,7 @@ export default function ProjectPage() {
   const lead = (
     <section className="lead">
       <OnTable colors={p.commander?.colorIdentity} lit={marksOf(p)}><Turn className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} n={p.state?.keep} /></Turn></OnTable>
-      <h1>{p.name}</h1>
+      <Title of={p.name}>{p.name}</Title>
       {p.commander?.name !== p.name && <p className="muted">{underName(p)}</p>}
       <Themes tags={p.tags} onOpen={() => setSheet('themes')} />
       <Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={p.state?.remaining ? `${p.state.remaining.toLocaleString()} left` : undefined} />
@@ -164,7 +173,7 @@ export default function ProjectPage() {
       <Link to={part ? partTo(part) : '/magic/projects'} className="back-link">‹ {part ? 'Collection' : 'Projects'}</Link>
       {lead}
       {!finished && <Ways p={p} third={<Disc to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" name="Find" say="Find a card" />} />}
-      <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen} onLands={() => setSheet('lands')}
+      <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen} onLands={() => setSheet('lands')} onLanded={() => setLanded((n) => n + 1)}
         again={finished && s.keep > 1 ? (
           <div className="lead-acts two">
             <button type="button" className="btn" onClick={() => void again()}><i className="ink" data-ico="play" aria-hidden />Round {s.round + 1}</button>
@@ -189,6 +198,7 @@ export default function ProjectPage() {
           <label className="opt-row"><span>Swipe order</span>
             <select value={p.sort} aria-label="Order of the cards still to decide" onChange={(e) => void resort(e.target.value as SortKey)}>{ORDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select><i className="go" aria-hidden /></label>
           {!finished && s.keep > 0 && <ListRow p={p} n={s.keep} />}
+          {finished && p.commander && doorTo('') && <CopyRow p={p} version={`${version} ${landed}`} />}
         </div>
         <details className="fold">
           <summary>The search behind it</summary>

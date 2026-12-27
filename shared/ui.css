@@ -44,7 +44,7 @@
 
   font: 440 16px/1.42 Mona, -apple-system, system-ui, sans-serif; letter-spacing: -0.006em; font-synthesis: none; text-rendering: optimizeLegibility;
 }
-@media (display-mode: standalone) { :root { --top-pad: calc(env(safe-area-inset-top) + 10px); } }
+@media (display-mode: standalone) { :root { --top-pad: calc(env(safe-area-inset-top) + 14px); } }
 
 /* ---------- ground ---------- */
 *, ::before, ::after { box-sizing: border-box; }
@@ -58,7 +58,7 @@ body::before {
   -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); transition: opacity 0.4s;
 }
 /* The page dissolves behind the dock. */
-body::after { content: ''; position: fixed; z-index: 12; left: 0; right: 0; bottom: calc(-1 * var(--gap-fix, 0px)); height: calc(var(--dock-h) + var(--dock-b) + 40px); pointer-events: none; background: linear-gradient(transparent, rgb(0 0 0 / 0.72) 48%, #000 88%); }
+body::after { content: ''; position: fixed; z-index: 12; left: 0; right: 0; bottom: calc(-1 * var(--gap-fix, 0px)); height: calc(var(--dock-h) + var(--dock-b) + 40px); pointer-events: none; background: linear-gradient(transparent, rgb(0 0 0 / 0.72) 40%, #000 70%); }
 body:has(.swipe-page, .footer-bar)::after { display: none; }
 .app { min-height: 100%; display: flex; flex-direction: column; overflow-x: clip; }
 img, svg, canvas { display: block; }

@@ -9,6 +9,7 @@ import { Disc } from '../components/Disc';
 import { Parts } from '../components/Parts';
 import { RateNote } from '../components/Prints';
 import { Shelf } from '../components/Shelf';
+import { Title } from '../components/Title';
 import { OnTable } from '../components/TableTop';
 import { faceOf, standing, type Opened, type Shelf as Place } from '../decks';
 import { wakeKeyboard } from '../keyboard';
@@ -63,7 +64,7 @@ function Decks({ place, all }: { place: Place; all: Opened[] }) {
         decks={all.map((d) => ({ id: d.deck.id, name: d.deck.name, art: faceOf(d), n: d.count, colors: d.colors, lit: Math.min(100, Math.round((d.count / Math.max(1, d.size)) * 100)) }))} />
       <section className="lead" ref={words}>
         <Fragment key={deck.id}>
-          <h1><Link to={to} {...from}>{deck.name}</Link><Crown pic={faceOf(x) && <img src={faceOf(x)!} alt="" />} name={deck.name} note={said(x) ?? undefined} /></h1>
+          <Title of={deck.name}><Link to={to} {...from}>{deck.name}</Link><Crown pic={faceOf(x) && <img src={faceOf(x)!} alt="" />} name={deck.name} note={said(x) ?? undefined} /></Title>
           <p className="muted">{[standing(x.count, x.size), said(x)].filter(Boolean).join(', ')}</p>
           <div className="discs">
             {x.project ? <Disc to={`/magic/projects/${x.project}/printings`} ico="cards" name="Printings" say={`The printings of ${deck.name}`} />

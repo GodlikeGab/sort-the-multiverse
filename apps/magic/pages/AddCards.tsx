@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { None, Trouble, Wait } from '../../../shared/bits';
 import { useCollection } from '../../../shared/db';
 import { useDebounced } from '../../../shared/hooks';
+import { api } from '../api';
 import { partTo } from '../collection';
 import { CardTile } from '../components/CardModal';
 import { OwnedSheet } from '../components/OwnedSheet';
@@ -26,6 +27,8 @@ export default function AddCards() {
     return () => { alive = false; };
   }, [q, tries]);
   const mine = useMemo(() => { const m = new Map<string, number>(); for (const o of rows ?? []) m.set(o.card, (m.get(o.card) ?? 0) + o.n); return m; }, [rows]);
+  const last = useMemo(() => [...(rows ?? [])].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12), [rows]);
+  const read = async (o: Owned) => { const card = (await api.cardsById([o.card]))[0]; if (card) setOpen({ card, pick: o.pick, n: o.n }); };
   return (
     <main className="page cards-page deck-add">
       <Link to={partTo('cards')} className="back-link">‹ Your cards</Link>
@@ -37,6 +40,10 @@ export default function AddCards() {
             : <div className="card-wall found">
               {found.cards.map((x) => <CardTile key={x.card.id} card={x.card} badge={mine.has(x.card.id) ? `${mine.get(x.card.id)} yours` : undefined} kind={mine.has(x.card.id) ? 'keep' : undefined} onClick={() => setOpen(x)} />)}
             </div>)}
+      {q.length < 2 && last.length > 0 && <>
+        <h2 className="sec-head">Added last</h2>
+        <div className="card-wall owned-wall">{last.map((o) => <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n} yours`}><span className="tile">{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small></button>)}</div>
+      </>}
       {open && <OwnedSheet card={open.card} pick={open.pick} onClose={() => setOpen(null)} />}
     </main>
   );

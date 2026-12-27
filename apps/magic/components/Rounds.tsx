@@ -5,9 +5,12 @@ import { say } from '../../../shared/say';
 import { shareFile } from '../../../shared/share';
 import { api, type Card, type Decision, type Project, type RoundInfo } from '../api';
 import { BASICS } from '../lands';
+import { fromProject, isDone } from '../collection';
+import type { Opened } from '../decks';
 import { CardTile } from './CardModal';
+import { DeckCards, FEW } from './DeckCards';
 import { Disc } from './Disc';
-import { Door } from './Door';
+import { doorTo } from './Door';
 import { LandPlate } from './LandPlan';
 import { Gem, LAND_LIGHT, RoundStone, type StoneRing } from './TableTop';
 
@@ -57,8 +60,6 @@ export function Ledge({ kind, cards, total, name, to, more, onOpen, n = total, b
   );
 }
 
-/** So many cards are on a ledge at first: what is seen and a push further. Three ledges full of pictures made the page slow to open. */
-export const FEW = 9;
 
 /** The cards of a round, each list on its own ledge. A round nobody has begun shows what waits in it. */
 function RoundLedges({ pid, round, active, version, onOpen }: { pid: number; round: number; active: boolean; version: unknown; onOpen: (p: Placed) => void }) {
@@ -131,20 +132,23 @@ export function useList(pid: number, version: unknown) {
 
 /** The finished deck: its lands, what is left to do with it, and its cards. */
 function Finished({ p, deck, version, onSet, onOpen, again }: { p: Project; deck: Deck; version: unknown; onSet: (lands: Record<string, number> | null) => void; onOpen: (p: Placed) => void; /** Another round, where one can begin. */ again?: ReactNode }) {
-  const [cards, setCards] = useState<Card[] | null>(null);
-  const [n, setN] = useState(FEW);
+  const [x, setX] = useState<Opened | null>(null);
   const list = useList(p.id, `${version} ${JSON.stringify(deck.lands)}`);
-  useEffect(() => { let alive = true; api.deckCards(p.id).then((d) => alive && setCards(d.cards.filter((c) => c.id !== d.commanderId))).catch(() => {}); return () => { alive = false; }; }, [p.id, version]);
+  const whole = deck.total === deck.size, play = p.commander && whole ? doorTo(`p${p.id}`) : null;
+  useEffect(() => { let alive = true; fromProject(p).then((o) => alive && setX({ ...o, deck: { ...o.deck, cards: o.deck.cards.filter((c) => o.of.has(c.id) && !o.deck.leaders.includes(c.id)) } })).catch(() => {}); return () => { alive = false; }; }, [p.id, version]);
   return (
     <>
       <Lands deck={deck} onSet={onSet} />
       <div className="discs">
         <Disc to={`/magic/projects/${p.id}/printings`} ico="cards" name="Printings" say={`Printings, ${deck.picked} of ${deck.of} chosen`} lit={deck.of ? deck.picked / deck.of : 0} />
-        <Disc big ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!list.data?.text} lit={deck.total / deck.size} tone={deck.total === deck.size ? 'done' : ''} />
-        <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={() => void list.copy()} disabled={!list.data?.text} />
+        {/* As on a deck of the collection: a whole one is there to be played. The list is copied under Settings then. */}
+        {play ? <Disc big href={play} ico="play" name="Play" say={`Play ${p.name}`} lit={1} tone="done" />
+          : <Disc big ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!list.data?.text} lit={deck.total / deck.size} tone={whole ? 'done' : ''} />}
+        {play ? <Disc ico="upload" name="Export" say="Export to ManaBox" onClick={list.share} disabled={!list.data?.text} />
+          : <Disc ico="list" name={list.copied ? 'Copied' : 'Copy'} say="Copy the list" onClick={() => void list.copy()} disabled={!list.data?.text} />}
       </div>
-      {p.commander && deck.total === deck.size && <Door deck={`p${p.id}`} name={p.name} />}
-      <div className="ledges">{cards && <Ledge kind="deck-ledge" cards={cards.slice(0, n)} more={() => setN(n + 36)} total={cards.length} name="cards" to={`/magic/projects/${p.id}/rounds/${p.state!.round}?list=${p.state!.deckFromPool ? 'undecided' : 'keep'}`} onOpen={(card) => onOpen({ card, d: p.state!.deckFromPool ? null : 'keep', here: true })} />}</div>
+      {/* What they cost stands there only once nothing is left to decide. */}
+      {x && <DeckCards x={x} costs={isDone(p)} onOpen={(id) => onOpen({ card: x.of.get(id)!, d: p.state!.deckFromPool ? null : 'keep', here: true })} />}
       {again}
     </>
   );
@@ -155,7 +159,7 @@ function Finished({ p, deck, version, onSet, onOpen, again }: { p: Project; deck
  * under it the cards of the one looked at: kept, maybe and cut. `pick` is that one; without it, the deck
  * once it is finished, else the round under way.
  */
-export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, again }: { p: Project; rounds: RoundInfo[]; pick: string | null; setPick: (v: string) => void; version: unknown; onOpen: (p: Placed) => void; onLands: () => void; again?: ReactNode }) {
+export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, onLanded, again }: { p: Project; rounds: RoundInfo[]; pick: string | null; setPick: (v: string) => void; version: unknown; onOpen: (p: Placed) => void; onLands: () => void; /** The lands of the finished deck are saved. */ onLanded: () => void; again?: ReactNode }) {
   const s = p.state!;
   const [deck, setDeck] = useState<Deck | null>(null);
   useEffect(() => {
@@ -175,7 +179,7 @@ export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, aga
   const onSet = (lands: Record<string, number> | null) => {
     // Shown at once; saved after it, and if that fails the page shows what is.
     if (lands) setDeck((d) => d && { ...d, lands, own: true, total: d.commander + d.kept + Object.values(lands).reduce((a, b) => a + b, 0) });
-    void api.setBasics(p.id, lands).then(() => !!lands, (e: Error) => { say(e.message); return false; }).then(async (shown) => { if (!shown) setDeck(await api.deck(p.id)); }).catch(() => {});
+    void api.setBasics(p.id, lands).then(() => !!lands, (e: Error) => { say(e.message); return false; }).then(async (shown) => { onLanded(); if (!shown) setDeck(await api.deck(p.id)); }).catch(() => {});
   };
 
   const [n, word] = !r && deck ? [deck.total, deck.total === deck.size ? 'cards' : deck.total < deck.size ? `${deck.size - deck.total} to go` : `${deck.total - deck.size} too many`]

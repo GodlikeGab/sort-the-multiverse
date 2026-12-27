@@ -14,6 +14,7 @@ import { inForge } from '../collection';
 import { faceOf, standing, type Opened } from '../decks';
 import { Disc, RowStone, Ways } from '../components/Disc';
 import { NoProjects, Tally } from '../components/Shared';
+import { Title } from '../components/Title';
 import { onProjectsChanged } from '../newcards';
 
 /** One line that says whether progress is safely backed up, and shouts when it is not. */
@@ -117,12 +118,12 @@ export default function Home() {
         decks={[...projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) })), ...forged.map((x) => ({ id: x.deck.id, name: x.deck.name, art: faceOf(x), n: x.count, colors: x.colors, lit: Math.min(100, x.count) }))]} />
       <section className="lead" ref={words}>
         {deck ? <Fragment key={deck.id}>
-          <h1><Link to={`/magic/projects/deck/${deck.id}`}>{deck.name}</Link><Crown pic={faceOf(x!) && <img src={faceOf(x!)!} alt="" />} name={deck.name} note={String(x!.count)} /></h1>
+          <Title of={deck.name}><Link to={`/magic/projects/deck/${deck.id}`}>{deck.name}</Link><Crown pic={faceOf(x!) && <img src={faceOf(x!)!} alt="" />} name={deck.name} note={String(x!.count)} /></Title>
           <p className="muted about">{deck.tags?.length ? deck.tags.join(', ') : WAYS[deck.forge!].name}</p>
           <Tools x={x!} />
           <p className="small muted standing">{standing(x!.count, x!.size)}</p>
         </Fragment> : p && <Fragment key={p.id}>
-          <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></h1>
+          <Title of={p.name}><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></Title>
           <p className="muted about">{p.tags.length ? p.tags.join(', ') : underName(p)}</p>
           {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
           {p.status === 'error' && <p className="small error">{p.load.error}</p>}

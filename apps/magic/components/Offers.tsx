@@ -8,6 +8,7 @@ import { wakeKeyboard } from '../keyboard';
 import { CardModal } from './CardModal';
 import { DeckCardSheet } from './DeckCardSheet';
 import { Disc } from './Disc';
+import { ChipBar } from './ChipBar';
 
 /** The three tools of a deck in the Forge, the one it was begun with in the middle. */
 export const WAYS: Record<Way, { name: string; ico: string; note: string }> = {
@@ -118,8 +119,8 @@ export const byShare = (os: Offer[]) => [...os].sort((a, b) => (b.rec ? share(b.
 /** Chips in a row that scrolls sideways, each with a figure where it has one. */
 export function Chips<T extends string>({ label, all, at, onPick }: { label: string; all: { key: T; name: string; note?: ReactNode; full?: boolean }[]; at: T; onPick: (k: T) => void }) {
   return (
-    <div className="type-bar" role="group" aria-label={label}>
+    <ChipBar label={label} at={at}>
       {all.map((c) => <button key={c.key} type="button" className={`type-chip ${at === c.key ? 'on' : ''}`} aria-pressed={at === c.key} onClick={() => onPick(c.key)}>{c.full && <i className="ink" data-ico="check" aria-hidden />}{c.name}{c.note != null && <span>{c.note}</span>}</button>)}
-    </div>
+    </ChipBar>
   );
 }

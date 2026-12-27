@@ -127,9 +127,9 @@ export default function HelpPage() {
         <li><strong>Bring a list</strong> reads the file another app exports (ManaBox, Moxfield, Archidekt, Dragon Shield…) or a pasted list. What it did not find is named, and nothing is added before you say so.</li>
         <li><strong>The two arrows</strong> beside the search set the order (newest, name, price, mana value, set) and show one color or type only.</li>
         <li><strong>New deck</strong> takes a precon by its name, its set or its commander, a pasted list, or begins card by card. The list keeps its printings when it names them.</li>
-        <li><strong>On a deck’s page</strong> its cards stand on ledges by type. <em>Add cards</em> searches all of Magic; tap a card to change how many there are, take it out, make it the commander, or choose its printing. <em>Stands with</em> moves the deck to another part.</li>
+        <li><strong>On a deck’s page</strong> its cards stand on ledges by type. The slab above them orders them by name, mana value, price, color, rarity or set instead, the arrows beside it turn that round, and the button on the left writes them out as a list. Every card has its price under it, every group its sum. <em>Add cards</em> searches all of Magic; tap a card to change how many there are, take it out, make it the commander, or choose its printing. <em>Stands with</em> moves the deck to another part.</li>
         <li><strong>What it is worth</strong> is the sum of today’s prices, each card in your printing; without one chosen, in the printing Scryfall shows. Cards without a price are not counted.</li>
-        <li><strong>Copy and Export</strong> give the same list as for a finished project.</li>
+        <li><strong>Copy and Export</strong> give the same list as for a finished project. Where a round button has made room for another, <em>Copy</em> is under Settings.</li>
       </ul>
 
       <h2>New cards</h2>
