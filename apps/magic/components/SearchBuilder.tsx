@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Switch } from '../../../shared/bits';
 import { FORMATS, formatName } from '../api';
+import { toCad, toUsd } from '../money';
 import type { AnyAll, Builder, ColorMode, LegalityCrit, NumCrit, Op } from '../query';
 import { ColorPicker } from './Mana';
 
@@ -63,6 +64,15 @@ function Text({ value, onChange, placeholder }: { value: string; onChange: (v: s
     <input className="input" value={value} placeholder={placeholder} autoCapitalize="none" autoCorrect="off"
       spellCheck={false} onChange={(e) => onChange(e.target.value)} />
   );
+}
+
+/** A price typed in Canadian dollars; what is searched for is the same sum in the dollars Scryfall knows. */
+function Cad({ value, onChange }: { value: NumCrit; onChange: (v: NumCrit) => void }) {
+  const say = (usd: string) => (usd.trim() && Number(usd) >= 0 ? String(Math.round(toCad(Number(usd)) * 100) / 100) : usd);
+  const [typed, setTyped] = useState<NumCrit>(() => ({ op: value.op, a: say(value.a), b: say(value.b) }));
+  const usd = (cad: string) => { const n = Number(cad.replace(',', '.')); return cad.trim() && n >= 0 ? toUsd(n).toFixed(2) : ''; };
+  const shown = value.a || value.b ? typed : { ...typed, a: typed.a && !usd(typed.a) ? typed.a : '', b: typed.b && !usd(typed.b) ? typed.b : '' }; // cleared from outside
+  return <Num value={{ ...shown, op: value.op }} prefix="$" onChange={(v) => { setTyped(v); onChange({ op: v.op, a: usd(v.a), b: usd(v.b) }); }} />;
 }
 
 function Num({ value, onChange, text, prefix }: {
@@ -201,9 +211,9 @@ export function SearchBuilder({ value: b, onChange }: { value: Builder; onChange
       </Section>
 
       <Section title="Price" count={n(b.usd, b.eur)}>
-        <Field label="USD"><Num value={b.usd} onChange={(v) => set('usd', v)} prefix="$" /></Field>
-        <Field label="EUR"><Num value={b.eur} onChange={(v) => set('eur', v)} prefix="€" /></Field>
-        <span className="hint wide">Scryfall has no Canadian prices</span>
+        <Field label="Canadian dollars"><Cad value={b.usd} onChange={(v) => set('usd', v)} /></Field>
+        {n(b.eur) > 0 && <Field label="Euros"><Num value={b.eur} onChange={(v) => set('eur', v)} prefix="€" /></Field>}
+        <span className="hint wide">Scryfall’s US prices at today’s rate</span>
       </Section>
 
       <Section title="More" count={n(b.isCommander, b.games)}>

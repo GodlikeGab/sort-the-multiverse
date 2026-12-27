@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trouble, Wait } from '../../../shared/bits';
 import { api, type Card } from '../api';
+import { money, rateDay, useRate } from '../money';
 import { labelLine, type Printing } from '../scryfall';
 
-export const usd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** What the figures are: always beside them. */
+export function RateNote({ also }: { also?: string }) {
+  const r = useRate();
+  return <p className="small faint">Canadian dollars at the rate of {rateDay(r)} ({r.cad.toFixed(2)}), from US market prices on Scryfall. A shop here may ask something else.{also && ` ${also}`}</p>;
+}
+
 /** What a printing costs, the plain one first: "$3.10", "foil $5.00". Empty where the market has no price for it. */
 export function pricesOf({ prices: p }: Printing): string[] {
-  return [p.usd != null && usd(p.usd), p.usdFoil != null && `foil ${usd(p.usdFoil)}`, p.usdEtched != null && `etched ${usd(p.usdEtched)}`].filter((x): x is string => !!x);
+  return [p.usd != null && money(p.usd), p.usdFoil != null && `foil ${money(p.usdFoil)}`, p.usdEtched != null && `etched ${money(p.usdEtched)}`].filter((x): x is string => !!x);
 }
 const least = ({ prices: p }: Printing) => Math.min(...[p.usd, p.usdFoil, p.usdEtched].map((x) => x ?? Infinity));
 
@@ -19,6 +25,7 @@ export function Prints({ card, inHand, onShow }: { card: Card; /** The printing 
   const [list, setList] = useState<Printing[] | 'error' | null>(null);
   const [tries, setTries] = useState(0);
   const row = useRef<HTMLDivElement>(null);
+  useRate();
 
   useEffect(() => {
     let alive = true;
@@ -44,7 +51,7 @@ export function Prints({ card, inHand, onShow }: { card: Card; /** The printing 
       <h2>Printings</h2>
       {list === 'error' && <Trouble onRetry={() => setTries((n) => n + 1)}>The printings aren’t loading right now.</Trouble>}
       {list !== 'error' && <>
-        <p className="small muted">{list ? <>{list.length} printing{list.length === 1 ? '' : 's'}{low && list.length > 1 && <>, from <button type="button" className="link-btn" onClick={toLow} aria-label={`The cheapest, ${usd(least(low))}`}>{usd(least(low))}</button></>}</> : '\u00a0'}</p>
+        <p className="small muted">{list ? <>{list.length} printing{list.length === 1 ? '' : 's'}{low && list.length > 1 && <>, from <button type="button" className="link-btn" onClick={toLow} aria-label={`The cheapest, ${money(least(low))}`}>{money(least(low))}</button></>}</> : '\u00a0'}</p>
         <div className="ledge tagged">
           <div className="ledge-stone" aria-hidden />
           {!list ? <Wait as="cards" n={3} /> : <div className="ledge-cards" ref={row}>
@@ -62,7 +69,7 @@ export function Prints({ card, inHand, onShow }: { card: Card; /** The printing 
             })}
           </div>}
         </div>
-        <p className="small faint">Market prices in US dollars, from Scryfall</p>
+        <RateNote />
       </>}
     </section>
   );

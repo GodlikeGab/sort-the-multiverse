@@ -182,7 +182,7 @@ test('nothing on a page can sway a decision: prices stand on the printings of a 
   assert.ok(pages.length > 10);
   const uses = (re: RegExp) => pages.filter((f) => re.test(fs.readFileSync(root + f, 'utf8').replace(/>[^<>{}]*</g, '><'))).sort(); // what is used, not what is said
   // The sheet of a card (its printings), the printings of the finished deck; the builder's filter only says which cards to look for.
-  assert.deepEqual(uses(/\bprices\b|deckPrices|pricesOf|\busd\b|\.eur\b/), ['components/CardModal.tsx', 'components/Prints.tsx', 'components/SearchBuilder.tsx', 'pages/PrintingsPage.tsx']);
+  assert.deepEqual(uses(/\bprices\b|deckPrices|pricesOf|\bmoney\(|\busd\b|\.eur\b/), ['components/CardModal.tsx', 'components/Prints.tsx', 'components/SearchBuilder.tsx', 'pages/PrintingsPage.tsx']);
   assert.deepEqual(uses(/<Prints\b/), ['components/CardModal.tsx']);
   // Under the card the sheet opens on stands no price: only a printing taken from the ledge brings its own.
   assert.equal((fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8').match(/pricesOf\(/g) ?? []).length, 1);

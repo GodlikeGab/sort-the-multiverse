@@ -5,7 +5,8 @@ import { api, type Card, type PrintingPick } from '../api';
 import { categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light } from '../components/Deck';
-import { usd } from '../components/Prints';
+import { RateNote } from '../components/Prints';
+import { money, useRate } from '../money';
 import { ExportButtons, one } from '../components/Shared';
 import { Ruler } from '../components/TableTop';
 import { labelLine, toPick, type Printing } from '../scryfall';
@@ -33,6 +34,7 @@ export default function PrintingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<Card | null>(null);
   const advance = useRef(0);
+  useRate();
 
   useEffect(() => {
     api.deckCards(pid).then((d) => {
@@ -159,9 +161,9 @@ export default function PrintingsPage() {
         <section className="round-now">
           {allPicked ? (
             prices ? <>
-              <strong className="figure">{usd(prices.total)}</strong>
+              <strong className="figure">{money(prices.total)}</strong>
               <p className="muted">for the whole deck</p>
-              <p className="small faint">Scryfall’s prices today, in US dollars{prices.unpriced > 0 ? `. ${prices.unpriced} card${prices.unpriced === 1 ? ' has' : 's have'} no price` : ''}</p>
+              <RateNote also={prices.unpriced > 0 ? `${prices.unpriced} card${prices.unpriced === 1 ? ' has' : 's have'} no price.` : undefined} />
             </> : priceError ? <Trouble onRetry={() => setPriceGo((n) => n + 1)}>The prices aren’t loading right now.</Trouble> : <div className="spinner" />
           ) : <p className="muted mid-line">The deck’s price appears once every card has a printing</p>}
         </section>
@@ -174,7 +176,7 @@ export default function PrintingsPage() {
               <button key={c.id} type="button" className={`print ${pk ? '' : 'none-yet'}`} onClick={() => { if (pk) setViewing(c); else { setIndex(i); setTab('pick'); } }}
                 aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}` : 'no printing yet'}`}>
                 {pk?.image ?? c.images.normal ? <img src={(pk?.image ?? c.images.normal)!} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}
-                {price !== undefined && <strong>{price == null ? 'No price' : usd(price)}</strong>}
+                {price !== undefined && <strong>{price == null ? 'No price' : money(price)}</strong>}
                 <span>{pk ? `${pk.set.toUpperCase()} ${pk.number}${pk.foil ? ', foil' : ''}` : 'Choose one'}</span>
               </button>
             );
@@ -183,7 +185,7 @@ export default function PrintingsPage() {
       </>}
       {viewing && seen && (
         <CardModal card={viewing} pid={pid} prints={false} image={seen.image?.replace('/normal/', '/large/')} foil={seen.foil} onClose={() => setViewing(null)} actions={<>
-          <p className="mid-line small muted">{[seen.setName, seen.number, ...(seen.foil ? ['foil'] : []), ...(allPicked && prices?.lines[viewing.id] != null ? [usd(prices.lines[viewing.id]!)] : [])].join(', ')}</p>
+          <p className="mid-line small muted">{[seen.setName, seen.number, ...(seen.foil ? ['foil'] : []), ...(allPicked && prices?.lines[viewing.id] != null ? [money(prices.lines[viewing.id]!)] : [])].join(', ')}</p>
           {finish(viewing)}
           <button type="button" className="btn primary wide-btn" onClick={() => { setIndex(deck.cards.indexOf(viewing)); setTab('pick'); setViewing(null); }}>Another printing</button>
         </>} />

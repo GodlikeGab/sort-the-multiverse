@@ -65,7 +65,7 @@ export default function HelpPage() {
         <li><strong>In a card’s sheet</strong>, under its rules, every paper printing stands on a ledge, the newest first, with its market price on the tag, foil and etched too.</li>
         <li><strong>Tap one</strong> and it is the card in your hand: large, turned over with a finger, with its set, number and price.</li>
         <li><strong>The price after “from”</strong> leads to the cheapest one.</li>
-        <li><strong>US dollars, from Scryfall</strong>, which renews them once a day.</li>
+        <li><strong>Canadian dollars.</strong> Scryfall has US market prices, renewed once a day. They are shown at the Bank of Canada’s rate, which is kept for when you are offline. It is not what a shop in Canada asks.</li>
       </ul>
 
       <h2>Daily goal</h2>
