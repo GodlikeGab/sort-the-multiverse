@@ -9,6 +9,9 @@ import { Modal } from '../../../shared/Modal';
 import { say } from '../../../shared/say';
 import { Light, useBehind } from '../components/Deck';
 import { Shelf } from '../components/Shelf';
+import { Tools, WAYS } from '../components/Offers';
+import { inForge } from '../collection';
+import { faceOf, standing, type Opened } from '../decks';
 import { Disc, RowStone, Ways } from '../components/Disc';
 import { NoProjects, Tally } from '../components/Shared';
 import { onProjectsChanged } from '../newcards';
@@ -72,24 +75,28 @@ function Order({ projects, onChange, onClose }: { projects: Project[]; onChange:
 }
 
 /** The project the table stood at last: coming back to Projects finds it there again. */
-let stood: number | null = null;
+let stood: number | string | null = null;
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[] | null>(null);
+  const [forged, setForged] = useState<Opened[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [id, setId] = useState(stood);
   const words = useRef<HTMLElement>(null);
   const nav = useNavigate();
-  const at = Math.max(0, projects?.findIndex((x) => x.id === id) ?? 0);
+  // The projects first, in your order, then the decks begun with another tool.
+  const all = [...(projects ?? []).map((x) => x.id as number | string), ...forged.map((x) => x.deck.id)];
+  const at = Math.max(0, all.findIndex((x) => x === id));
   const lead = projects?.[at];
   const behind = useBehind(lead?.status === 'ready' ? lead.id : null);
 
   useEffect(() => {
     let timer = 0;
     const load = () =>
-      api.projects().then((ps) => {
+      Promise.all([api.projects(), inForge()]).then(([ps, own]) => {
         setProjects(ps);
+        setForged(own);
         if (ps.some((p) => p.status === 'loading')) timer = window.setTimeout(load, 1500);
       }).catch((e) => setError(e.message));
     load();
@@ -99,17 +106,22 @@ export default function Home() {
 
   if (error) return <main className="page"><Empty ico="cards" title="Your projects could not be read" text={error} /></main>;
   if (!projects) return <main className="page"><div className="spinner" /></main>;
-  if (!projects.length) return <NoProjects />;
+  if (!all.length) return <NoProjects />;
 
-  const p = projects[at];
-  const s = p.state;
+  const p = projects[at] as Project | undefined, x = p ? undefined : forged[at - projects.length];
+  const s = p?.state, deck = x?.deck;
   return (
     <main className="page projects-page">
-      <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
-      <Shelf at={at} setAt={(i) => { stood = projects[i].id; setId(stood); }} behind={behind} words={words} onOpen={() => nav(`/magic/projects/${p.id}`)}
-        decks={projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) }))} />
+      <Light src={p ? projectCardImage(p) : faceOf(x!)} colors={p ? p.commander?.colorIdentity : x!.colors} />
+      <Shelf at={at} setAt={(i) => { stood = all[i]; setId(stood); }} behind={behind} words={words} onOpen={() => nav(p ? `/magic/projects/${p.id}` : `/magic/projects/deck/${deck!.id}`)}
+        decks={[...projects.map((x) => ({ id: x.id, name: x.name, art: projectCardImage(x), n: x.state?.keep, colors: x.commander?.colorIdentity, lit: marksOf(x) })), ...forged.map((x) => ({ id: x.deck.id, name: x.deck.name, art: faceOf(x), n: x.count, colors: x.colors, lit: Math.min(100, x.count) }))]} />
       <section className="lead" ref={words}>
-        <Fragment key={p.id}>
+        {deck ? <Fragment key={deck.id}>
+          <h1><Link to={`/magic/projects/deck/${deck.id}`}>{deck.name}</Link><Crown pic={faceOf(x!) && <img src={faceOf(x!)!} alt="" />} name={deck.name} note={String(x!.count)} /></h1>
+          <p className="muted">{WAYS[deck.forge!].name}</p>
+          <Tools x={x!} />
+          <p className="small muted standing">{standing(x!.count, x!.size)}</p>
+        </Fragment> : p && <Fragment key={p.id}>
           <h1><Link to={`/magic/projects/${p.id}`}>{p.name}</Link><Crown pic={projectThumb(p) && <img src={projectThumb(p)!} alt="" />} name={p.name} note={s?.remaining ? `${s.remaining.toLocaleString()} left` : undefined} /></h1>
           <p className="muted">{underName(p)}</p>
           {p.status === 'loading' && <p className="small muted">Fetching its cards, {p.load.fetched.toLocaleString()} of {p.load.total ? p.load.total.toLocaleString() : '…'}</p>}
@@ -119,7 +131,7 @@ export default function Home() {
             <p className="small muted standing">Round {s.round}, {s.reviewed.toLocaleString()} of {s.total.toLocaleString()} decided{s.newCount > 0 ? `, ${s.newCount} new` : ''}</p>
             <Tally projectId={p.id} s={s} />
           </>}
-        </Fragment>
+        </Fragment>}
       </section>
       <div className="lead-acts two shelf-acts">
         <Link className="btn" to="/magic/new"><i className="ink" data-ico="plus" aria-hidden />New project</Link>

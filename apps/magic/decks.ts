@@ -11,6 +11,8 @@ import { fail, getDb, now, steady } from '../../shared/store';
 import type { Card, PrintingPick } from './api';
 import { CATEGORIES, categoryOf, categoryRank, type Category } from './cards';
 import type { DeckList, Line } from './decklist';
+import type { Idea } from './ideas';
+import { BASICS, shareLands } from './lands';
 import { fetchAny, isRealCard, searchFirstPage, toCard, toPick, toPrinting, type Asked } from './scryfall';
 
 export const DECKS = 'decks';
@@ -29,7 +31,15 @@ export interface OwnDeck {
   from?: { name: string; set: string; kind?: string };
   /** Where it stands in the collection; older decks have none written (`shelfOf`). */
   shelf?: Shelf;
+  /** Begun in the Forge, and how: it stands there until it is a deck of a hundred. */
+  forge?: Way;
+  /** What the Apprentice was told. */
+  idea?: Idea | null;
 }
+/** The ways to forge a deck beside the swiping (the Hammer, which is a project). */
+export type Way = 'blueprint' | 'anvil' | 'apprentice';
+/** Still in the Forge: not a hundred cards yet, or too many. */
+export const forging = (d: OwnDeck) => !!d.forge && countOf(d) !== SIZE;
 /** The three places a deck can stand in: your own Commander decks, precons, decks for other ways to play. */
 export type Shelf = 'decks' | 'precons' | 'other';
 /** A deck from before there were three: a precon says so itself, and one with no commander, long complete but no hundred, is for another way to play. */
@@ -41,6 +51,8 @@ export function shelfOf(d: OwnDeck): Shelf {
 /** A deck with what is known of its cards. */
 export interface Opened { deck: OwnDeck; of: Map<string, Card>; count: number; size: number; colors: string[]; /** A project that is finished: it lives in the Forge, and is only shown here. */ project?: number }
 
+const LANDS = new Set(Object.values(BASICS));
+export const isBasic = (c: Pick<DeckCard, 'name'>) => LANDS.has(c.name);
 export const countOf = (d: Pick<OwnDeck, 'cards'>) => d.cards.reduce((n, c) => n + c.n, 0);
 export const standing = (count: number, size = SIZE) => (size !== SIZE ? `${count} card${count === 1 ? '' : 's'}` : count === SIZE ? `${SIZE} cards` : count < SIZE ? `${count} card${count === 1 ? '' : 's'}, ${SIZE - count} to go` : `${count} cards, ${count - SIZE} too many`);
 
@@ -199,8 +211,8 @@ export const decks = {
     return opened(d, await known(d.cards.map((c) => c.id)));
   },
   /** A new deck, saved at once. */
-  async create(x: { name: string; leaders?: string[]; cards?: DeckCard[]; from?: OwnDeck['from']; shelf?: Shelf }): Promise<string> {
-    const d: OwnDeck = { id: uid(), name: x.name, createdAt: now(), leaders: x.leaders ?? [], cards: x.cards ?? [], ...(x.from ? { from: x.from } : {}), shelf: x.shelf ?? (x.from ? 'precons' : 'decks') };
+  async create(x: { name: string; leaders?: string[]; cards?: DeckCard[]; from?: OwnDeck['from']; shelf?: Shelf; forge?: Way }): Promise<string> {
+    const d: OwnDeck = { id: uid(), name: x.name, createdAt: now(), leaders: x.leaders ?? [], cards: x.cards ?? [], ...(x.from ? { from: x.from } : {}), shelf: x.shelf ?? (x.from ? 'precons' : 'decks'), ...(x.forge ? { forge: x.forge } : {}) };
     await put(DECKS, d);
     return d.id;
   },
@@ -208,6 +220,33 @@ export const decks = {
     await learn([card]);
     await edit(id, (d) => (d.cards.some((c) => c.id === card.id) ? withN(d, card.id, d.cards.find((c) => c.id === card.id)!.n + n) : { ...d, cards: [...d.cards, { id: card.id, name: card.name, cat: categoryOf(card.typeLine), n }].sort(byName) }));
   },
+  /** Several at once, those that are there already left as they are. Gives back what puts it all right again. */
+  async addAll(id: string, cards: Card[], basics = 0) {
+    await learn(cards);
+    let was: DeckCard[] = [];
+    await edit(id, (d) => {
+      was = d.cards;
+      const there = new Set(d.cards.map((c) => c.id));
+      return { ...d, cards: [...d.cards, ...cards.filter((c) => !there.has(c.id)).map((c) => ({ id: c.id, name: c.name, cat: categoryOf(c.typeLine), n: 1 }))].sort(byName) };
+    });
+    if (basics) await decks.setLands(id, basics + was.filter(isBasic).reduce((n, c) => n + c.n, 0));
+    return () => edit(id, (d) => ({ ...d, cards: was }));
+  },
+  /** So many basic lands in all, shared among the deck's colors by what its cards cost. */
+  async setLands(id: string, n: number) {
+    const { deck, of, colors } = await decks.open(id), own = colors.length ? colors : ['C'];
+    const costs = deck.cards.filter((c) => !isBasic(c)).flatMap((c) => Array.from({ length: c.n }, () => of.get(c.id)?.manaCost ?? null));
+    const want = shareLands(own, costs, n), had = new Map(deck.cards.filter(isBasic).map((c) => [c.name, c]));
+    const missing = Object.keys(want).filter((name) => want[name] && !had.has(name));
+    const fresh = missing.length ? (await fetchAny(missing.map((name) => ({ name })))).map(toCard) : [];
+    if (fresh.length < missing.length) fail('The basic lands aren’t loading right now');
+    await learn(fresh);
+    await edit(id, (d) => ({ ...d, cards: [...d.cards.filter((c) => !isBasic(c)), ...Object.entries(want).flatMap(([name, k]): DeckCard[] => {
+      const c = had.get(name), f = fresh.find((x) => x.name === name);
+      return !k ? [] : c ? [{ ...c, n: k }] : f ? [{ id: f.id, name, cat: 'Lands', n: k }] : [];
+    })].sort(byName) }));
+  },
+  setIdea: (id: string, idea: Idea | null) => edit(id, (d) => ({ ...d, idea })),
   /** One more or less of a card as it stands in storage; the last one gone takes the card out. */
   step: (id: string, cardId: string, by: number) => edit(id, (d) => withN(d, cardId, Math.max(0, (d.cards.find((c) => c.id === cardId)?.n ?? 0) + by))),
   /** Puts a card back as it was before it was taken out. */

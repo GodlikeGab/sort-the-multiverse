@@ -3,9 +3,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, FORMATS, formatName, type Card, type Project, type SortKey } from '../api';
 import { CommanderPicker } from '../components/CommanderPicker';
 import { Light } from '../components/Deck';
+import { toolTo, WAYS } from '../components/Offers';
 import { SearchBuilder } from '../components/SearchBuilder';
 import { Switch } from '../../../shared/bits';
 import { useDebounced } from '../../../shared/hooks';
+import { decks, learn, type Way } from '../decks';
+import { wakeKeyboard } from '../keyboard';
+import { categoryOf } from '../cards';
 import { buildQuery, emptyBuilder, type Builder } from '../query';
 
 const SORTS: { v: SortKey; label: string }[] = [
@@ -34,6 +38,7 @@ export default function NewProject() {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [way, setWay] = useState<Way | 'hammer'>('hammer');
   const [error, setError] = useState<string | null>(null);
 
   const query = useMemo(
@@ -76,6 +81,13 @@ export default function NewProject() {
     if (!called) return setError('Give the project a name.');
     setSaving(true);
     try {
+      if (tool && commander) {
+        await learn([commander]);
+        const id = await decks.create({ name: called, forge: tool, leaders: [commander.id], cards: [{ id: commander.id, name: commander.name, cat: categoryOf(commander.typeLine), n: 1 }] });
+        navigate(`/magic/projects/deck/${id}`, { replace: true });
+        navigate(toolTo(id, tool)); // back leads to the deck
+        return;
+      }
       const p = await api.createProject({
         name: called, query, builder, format: format || null,
         commanderId: commander?.id ?? null, sort,
@@ -89,7 +101,9 @@ export default function NewProject() {
 
   const total = preview?.total ?? 0;
   const pages = Math.ceil(total / 175);
-  const canCreate = !saving && !stale && !checking && !!preview && total > 0;
+  // The other tools work on one deck around a commander; without one there is only the Hammer.
+  const tool: Way | null = way !== 'hammer' && commander && (format || 'commander') === 'commander' ? way : null;
+  const canCreate = !saving && (!!tool || (!stale && !checking && !!preview && total > 0));
 
   const wait = stale || checking || !preview;
   return (
@@ -97,21 +111,29 @@ export default function NewProject() {
       <Light src={commander?.images.large ?? commander?.images.normal} colors={commander?.colorIdentity} />
       {!format || COMMANDER_FORMATS.includes(format) ? <CommanderPicker value={commander} lit={preview && all ? Math.max(1, Math.min(100, (total / all) * 100)) : null} onChange={setCommander} /> : <h1>New project</h1>}
 
-      <section className="round-now" aria-live="polite">
+      {commander && (format || 'commander') === 'commander' && (
+        <div className="smiths" role="radiogroup" aria-label="How to forge it">
+          {([['hammer', { name: 'Hammer', ico: 'hammer', note: 'Swipe every card' }], ...Object.entries(WAYS)] as [Way | 'hammer', (typeof WAYS)[Way]][]).map(([k, w]) => (
+            <button key={k} type="button" role="radio" aria-checked={way === k} className={`smith ${way === k ? 'on' : ''}`} onClick={() => setWay(k)}><i className="ink" data-ico={w.ico} aria-hidden /><b>{w.name}</b><small>{w.note}</small></button>
+          ))}
+        </div>
+      )}
+
+      {!tool && <section className="round-now" aria-live="polite">
         {previewError ? <p className="error mid-line">{previewError}</p> : <>
           <strong className={`figure ${wait ? 'wait' : ''}`}>{preview ? total.toLocaleString() : '…'}</strong>
           <p className="muted">card{total === 1 ? '' : 's'} to go through</p>
           {pages > 8 && !wait && <p className="small faint">Fetching them takes about {pages > 90 ? `${Math.round(pages / 100)} minute${Math.round(pages / 100) === 1 ? '' : 's'}` : `${Math.ceil(pages * 0.6)} seconds`}</p>}
         </>}
         {preview?.warnings.map((w, i) => <p key={i} className="notice small mid-line">{w}</p>)}
-      </section>
+      </section>}
 
       <div className="field new-name">
         <label className="label" htmlFor="p-name">Project name</label>
         <input id="p-name" className="input" value={name} placeholder={commander?.name ?? 'Superfriends'} onChange={(e) => setName(e.target.value)} />
       </div>
 
-      <div className="folds">
+      {!tool && <div className="folds">
         <details className="fold">
           <summary>{format ? formatName(format) : 'Any format'}, by {SORTS.find((x) => x.v === sort)!.label.toLowerCase()}</summary>
           <div className="fold-body stack">
@@ -136,12 +158,12 @@ export default function NewProject() {
           <div className="fold-body"><SearchBuilder value={builder} onChange={setBuilder} />
             <div className="field"><span className="label">What Scryfall is asked</span><code className="query">{query}</code></div></div>
         </details>
-      </div>
+      </div>}
 
       <div className="footer-bar">
         <div className="footer-inner">
           {error && <p className="error small mid-line">{error}</p>}
-          <button type="button" className="btn primary wide-btn" disabled={!canCreate} onClick={create}>{saving ? 'Creating…' : 'Create project'}</button>
+          <button type="button" className="btn primary wide-btn" disabled={!canCreate} onClick={() => { if (tool === 'anvil') wakeKeyboard(); void create(); }}>{saving ? 'Creating…' : 'Create project'}</button>
         </div>
       </div>
     </main>

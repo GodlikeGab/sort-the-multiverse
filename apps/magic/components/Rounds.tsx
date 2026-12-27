@@ -4,7 +4,7 @@ import { copyText } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
 import { shareFile } from '../../../shared/share';
 import { api, type Card, type Decision, type Project, type RoundInfo } from '../api';
-import { BASICS } from '../store';
+import { BASICS } from '../lands';
 import { CardTile } from './CardModal';
 import { Disc } from './Disc';
 import { Door } from './Door';

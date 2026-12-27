@@ -13,6 +13,17 @@ It is a web app put on the home screen: no account, no server, and everything yo
 
 The card you decide on shows neither what it costs nor how popular it is, and the app cannot sort by either. Every card is judged on what it does. Prices are there when you ask for them: behind the *i* of a card, where every printing stands with its market price, at the very end, once you have chosen a printing for every card of the finished deck, and in the collection, where everything is decided already.
 
+## Four ways to forge a deck
+
+Choose the commander, then how:
+
+- **Hammer:** go through every card it can play, one swipe at a time (below).
+- **Blueprint:** its page at [EDHREC](https://edhrec.com), to pick from: every part of it, with how many decks play a card, its synergy, lift and trend, for all decks or one theme.
+- **Anvil:** type the cards in.
+- **Apprentice:** say what the deck should be about (mini-games, dragons, chaos…) and get cards for it, with what every deck needs beside them; it can also finish the deck.
+
+The last three work on the same deck, which moves to your collection at a hundred cards. What EDHREC says is never shown while you swipe.
+
 ## Sorting
 
 **New project:** pick a commander and the pool is limited to its color identity. Narrow it with filters (text, types, colors, mana, stats, printing, legality…) or any [Scryfall syntax](https://scryfall.com/docs/syntax); the live count says how many cards match.

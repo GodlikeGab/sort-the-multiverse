@@ -12,7 +12,7 @@ export default function HelpPage() {
 
       <h2>The five places</h2>
       <ul>
-        <li><strong>Forge</strong>: your projects, where decks are made.</li>
+        <li><strong>Forge</strong>: where decks are made, in four ways.</li>
         <li><strong>Collection</strong>: what you own, with what it is worth. Cards, decks, precons and other formats.</li>
         <li><strong>Search</strong>, the magnifier in the middle, is still empty.</li>
         <li><strong>Play</strong> opens with a code, asked for once.</li>
@@ -31,11 +31,22 @@ export default function HelpPage() {
       <ul>
         <li><strong>New project</strong> is in the Forge.</li>
         <li><strong>Who leads the deck?</strong> Search your commander by name (you can also leave it out); the pool is limited to its color identity. Every deck is 100 cards.</li>
+        <li><strong>Four ways to forge it</strong> stand under the commander. The <strong>Hammer</strong> is the swiping: every card there is, one at a time. The other three are below, under <em>Forge without swiping</em>.</li>
         <li><strong>Count before you commit.</strong> The large number is how many cards you would go through; the table shows what part that is of all the format allows.</li>
         <li><strong>Name.</strong> Left empty, the project takes its commander’s name.</li>
         <li><strong>Format and order</strong> are the first line to open: card type then name, name, mana value, color or random. You can change the order later.</li>
         <li><strong>Search filters</strong> are the second. Combine text, types, colors, mana, stats, printing, legality, price and flags; the raw box takes any Scryfall syntax. The exact question asked stands at the end.</li>
         <li><strong>Creating it</strong> downloads every matching card, and the table’s marks light up as they come. Keep the app open until it finishes. It then checks that it saved as many cards as Scryfall reported.</li>
+      </ul>
+
+      <h2>Forge without swiping</h2>
+      <ul>
+        <li><strong>Blueprint</strong> is the commander’s page at EDHREC, with its parts in EDHREC’s order. Under each card: how many of the decks that could play it do, its <em>synergy</em> (how much more often this commander plays it than others of its colors) and its <em>lift</em> (how many times as often). A tap reads the card and shows its trend. <em>Theme</em> keeps to one kind of deck, <em>Order</em> sorts.</li>
+        <li><strong>Anvil</strong> is the free way: type a name, tap the card, and it is in. With nothing typed, the deck stands there written out.</li>
+        <li><strong>Apprentice</strong> starts from an idea in a few words, such as mini-games, dragons or chaos. It shows cards for it, part by part, and under <em>The foundation</em> what every deck needs. <em>Fill the other …</em> finishes the deck for you with well-played cards that cost little, its lands included. You can undo it, or change any card. It knows EDHREC’s themes and searches Scryfall; words it does not know, it looks for on the cards.</li>
+        <li><strong>The stone on a card’s edge</strong> puts it into the deck, and takes it out again.</li>
+        <li><strong>All three work on the same deck.</strong> Change from one to the other on its page, where <em>Basic lands</em> shares lands among its colors by what the cards cost.</li>
+        <li><strong>At a hundred cards</strong> the deck moves from the Forge to your collection by itself.</li>
       </ul>
 
       <h2>Swipe</h2>
@@ -126,7 +137,7 @@ export default function HelpPage() {
 
       <h2>Manage projects</h2>
       <ul>
-        <li><strong>The Forge.</strong> Your projects stand round the table: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
+        <li><strong>The Forge.</strong> Your projects stand round the table, and after them the decks forged without swiping: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
         <li><strong>Settings</strong>, at the end of a project’s page: its name, its picture, the order of the cards left, the search behind it, <em>New project from this search</em> and <em>Delete project</em>.</li>
       </ul>
 

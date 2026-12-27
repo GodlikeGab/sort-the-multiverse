@@ -2,11 +2,12 @@ import type { Fresh } from '../../shared/Fresh';
 
 /** What the latest large update changed (shared/Fresh.tsx). A new list needs a new `id`. */
 export const magicFresh: Fresh = {
-  id: 'collection-2026-12',
-  line: 'Your collection is open',
+  id: 'forge-2026-12',
+  line: 'Four ways to forge a deck',
   items: [
-    { ico: 'cards', title: 'The collection', text: 'Your cards, decks, precons and other formats, each with what it is worth. Your decks moved here from the Forge, and a finished project joins them by itself.', to: '/magic/collection?of=decks' },
-    { ico: 'list', title: 'Bring your cards along', text: 'The file ManaBox or another app exports, or a pasted list, becomes your cards at once.', to: '/magic/collection/bring' },
-    { ico: 'check', title: 'Canadian dollars', text: 'Every price is turned over at the Bank of Canada’s rate of the day.' },
+    { ico: 'blueprint', title: 'Blueprint', text: 'Your commander’s EDHREC page to pick from, with how many decks play each card, its synergy and its lift.', to: '/magic/new' },
+    { ico: 'anvil', title: 'Anvil', text: 'Type the cards in yourself, one name after the other.', to: '/magic/new' },
+    { ico: 'bulb', title: 'Apprentice', text: 'Say what the deck should be about, such as mini-games. It finds the cards, and can finish the deck for you.', to: '/magic/new' },
+    { ico: 'cards', title: 'The collection', text: 'What you own, with what it is worth. A deck you finish joins it by itself.', to: '/magic/collection?of=decks' },
   ],
 };

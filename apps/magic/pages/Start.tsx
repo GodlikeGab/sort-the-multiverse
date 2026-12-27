@@ -7,11 +7,13 @@ import { useBanned } from '../bans';
 import { Light, Stack, useBehind } from '../components/Deck';
 import { Disc, RowStone, Ways } from '../components/Disc';
 import { Goal, NoProjects, Week } from '../components/Shared';
-import { OnTable } from '../components/TableTop';
+import { Marks, OnTable } from '../components/TableTop';
 import { Turn } from '../components/Turn';
 import { onProjectsChanged } from '../newcards';
 import { banList, type BanState } from '../news';
-import { BackupLine } from './Home';
+import { inForge } from '../collection';
+import { faceOf, standing, type Opened } from '../decks';
+import Home, { BackupLine } from './Home';
 
 /**
  * Home (owner request, December 2026: open on a useful page, not straight on a tab): the first
@@ -20,10 +22,12 @@ import { BackupLine } from './Home';
  */
 export default function Start() {
   const [projects, setProjects] = useState<Project[] | null>(null);
+  const [forged, setForged] = useState<Opened[]>([]);
   const [bans, setBans] = useState<BanState | null>(null);
   useEffect(() => {
     let timer = 0;
-    const load = () => api.projects().then((ps) => {
+    const load = () => Promise.all([api.projects(), inForge()]).then(([ps, own]) => {
+      setForged(own);
       setProjects(ps);
       if (ps.some((p) => p.status === 'loading')) timer = window.setTimeout(load, 1500);
     }).catch(() => setProjects([]));
@@ -41,7 +45,7 @@ export default function Start() {
   const behind = useBehind(top?.status === 'ready' ? top.id : null);
   const nav = useNavigate();
   if (!projects) return <main className="page"><div className="spinner" /></main>;
-  if (!top) return <NoProjects />;
+  if (!top) return forged.length ? <Home /> : <NoProjects />;
   const rest = projects.slice(1);
   const s = top.state;
   const art = projectCardImage(top);
@@ -68,13 +72,20 @@ export default function Start() {
 
       {s && <><h2 className="sec-head">This week</h2><Week s={s} /></>}
 
-      {rest.length > 0 && <>
+      {rest.length + forged.length > 0 && <>
         <h2 className="sec-head"><Link to="/magic/projects">Other projects</Link></h2>
         <div className="rows">
           {rest.slice(0, 4).map((p) => (
             <Link key={p.id} className="deck-row" to={`/magic/projects/${p.id}`}>
               <RowStone p={p} />
               <span><strong>{p.name}</strong><span className="small muted">{p.state ? `Round ${p.state.round}, ${p.state.keep.toLocaleString()} of ${p.state.total.toLocaleString()} kept` : formatName(p.format)}</span></span>
+              <i className="go" aria-hidden />
+            </Link>
+          ))}
+          {forged.slice(0, 4).map((x) => (
+            <Link key={x.deck.id} className="deck-row" to={`/magic/projects/deck/${x.deck.id}`}>
+              <span className="row-stone" aria-hidden><Marks p={x.count / x.size} n={40} thick={10} />{faceOf(x) ? <img src={faceOf(x)!} alt="" loading="lazy" /> : <span className="thumb-empty" />}</span>
+              <span><strong>{x.deck.name}</strong><span className="small muted">{standing(x.count, x.size)}</span></span>
               <i className="go" aria-hidden />
             </Link>
           ))}

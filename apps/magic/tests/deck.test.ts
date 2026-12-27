@@ -189,5 +189,8 @@ test('nothing on a page can sway a decision: prices stand on the printings of a 
   // Under the card the sheet opens on stands no price: only a printing taken from the ledge brings its own.
   assert.equal((fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8').match(/pricesOf\(/g) ?? []).length, 1);
   assert.match(fs.readFileSync(`${root}components/CardModal.tsx`, 'utf8'), /\{held && !onHold && <p className="held-line".*pricesOf\(held\)/);
-  assert.deepEqual(uses(/edhrec/i), []);
+  // What others play is only where one asks for it: the Blueprint, the Apprentice and what the two are made of. Never near a card to swipe.
+  assert.deepEqual(uses(/from '\.\.\/(edhrec|ideas)'/), ['components/Offers.tsx', 'pages/Apprentice.tsx', 'pages/Blueprint.tsx']);
+  assert.deepEqual(uses(/edhrecRank|<Offers\b|\binDecks\b|\bsynergy\b/), ['components/Offers.tsx', 'pages/Apprentice.tsx', 'pages/Blueprint.tsx']);
+  assert.deepEqual(uses(/components\/Offers'|\.\/Offers'/), ['pages/Apprentice.tsx', 'pages/Blueprint.tsx', 'pages/DeckPage.tsx', 'pages/Home.tsx', 'pages/NewProject.tsx']); // the last three: only the tools' names
 });
