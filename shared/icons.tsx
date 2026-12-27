@@ -26,7 +26,8 @@ const ICONS: Record<string, ReactElement> = {
   anvil: <><path d="M8 12.5h12.5v1.8c-2.6.1-4.3 1.2-4.6 3.2h.6A1.5 1.5 0 0 1 18 19v2H8.5v-2A1.5 1.5 0 0 1 10 17.5h.7c-.2-1.3-1-2-2.7-2.2-2.8-.3-4.9-1.2-5.7-2.8z" /><path d="M9.7 2.8l3.7 1.6-2 4.7-3.7-1.6z" fill="currentColor" /><path d="M12.7 6.5l7.5 3.2" /><g className="hot"><path d="M5.4 9.3L3.7 8.6M5.9 6.3L5 5" /></g></>,
   chest: <><path d="M2.5 13.6l10 2.4v5.4l-8.5-2a2 2 0 0 1-1.5-2z" /><path d="M12.5 16l7.3-3.3v4a2 2 0 0 1-1.2 1.8l-6.1 2.9" /><path d="M8.5 9.3L9 3.8a1.5 1.5 0 0 1 1.8-1.3l9.2 2.1c2 .5 2.4 2.4 1.9 4.6-.4 1.7-1.1 2.9-2.1 3.5l.5-6" /><g className="riches" fill="currentColor" stroke="none"><path d="M3.7 12.8c0-1.6 1.3-2.7 2.8-2.4.5-1.5 1.9-2.3 3.3-1.9 1.5-.2 2.6.4 3.1 1.7 1.5-.2 2.7.4 3.1 1.6l1.7.5-5.3 2.4-3.4-.8a1.6 1.6 0 1 1-3.1-.7z" /><circle cx="7.9" cy="16.3" r="1.35" /></g><g className="jewel" fill="currentColor" stroke="none"><path d="M14.8 6.3l1.9 1.6-1.9 2.5-1.9-2.5z" /></g></>,
   search: <><circle cx="10.6" cy="10.6" r="6.1" /><path d="M15.2 15.2l5 5" /></>,
-  play: <><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" /></>,
+  swords: <><g transform="translate(0 1.2)"><g transform="rotate(45 12 12)"><path d="M10.6 9.6v-7L12 0l1.4 2.6v7zM10.6 14.2h2.8V16h-2.8z" fill="currentColor" stroke="none" /><path d="M9.1 16h5.8M12 16.4v3.8" /><circle cx="12" cy="21.6" r="1.25" fill="currentColor" stroke="none" /></g><g transform="rotate(-45 12 12)"><path d="M10.6 15.8V2.6L12 0l1.4 2.6v13.2z" fill="currentColor" stroke="none" /><path d="M9.1 16h5.8M12 16.4v3.8" /><circle cx="12" cy="21.6" r="1.25" fill="currentColor" stroke="none" /></g></g><g className="hot"><path d="M12 6.8V3.6M9.6 6l-.8-1.8M14.4 6l.8-1.8" /></g></>,
+  brazier: <><path d="M3.8 14h16.4c-.5 2.7-2.6 4.3-5.4 4.3H9.2c-2.8 0-4.9-1.6-5.4-4.3zM12 18.5v2.7M8.2 21.4h7.6" /><g className="hot" fill="currentColor" stroke="none"><path d="M8.3 12.6c-1.5-3.6 1.7-4.6 2.4-8 2.9 1.5 3 3.3 2.9 4.8.8-.4 1.3-1.1 1.4-2 1.5 1.6 1.8 3.5 1 5.2z" /><circle cx="6" cy="7.4" r="1" /><circle cx="18" cy="5.2" r="1.1" /><circle cx="14.3" cy="2.3" r=".9" /></g></>,
   shuffle: <><path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.5 0 2.5-1.4 3.3-3.2M13.2 10.2C14 8.4 15 7 16.5 7H20" /><path d="M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5" /></>,
 };
 
@@ -36,7 +37,7 @@ const TAB_ICONS: Record<string, string> = {
   Library: 'library', Calendar: 'calendar', News: 'news', Setup: 'setup',
   Teams: 'shield', Stats: 'bars', Bets: 'ticket',
   Projects: 'cards', Shuffle: 'shuffle', Kept: 'kept',
-  Forge: 'anvil', Collection: 'chest', Search: 'search', 'Proving Ground': 'play', Sparks: 'news',
+  Forge: 'anvil', Collection: 'chest', Search: 'search', 'Proving Ground': 'swords', Sparks: 'brazier',
 };
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {

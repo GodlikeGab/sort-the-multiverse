@@ -280,3 +280,5 @@ One list for the whole app, read back to them and approved: "Yep, you can build 
 **The review of everything, part two.** The page for playing got the same stone table, ledges and slabs as the app. The list of what is new tells of both parts.
 
 **Names from the forge, and lists that stay fresh.** "Change the names. That’s fine. Tempers can replace rounds as well … the only thing I want is for the information to be as recent and updated as possible." Rounds became tempers, Play the Proving Ground, News Sparks. New sets and sales the app already read by itself within half a day; what lagged behind were the printings in a drop and the official decks. They are looked at once a week now, without anybody.
+
+**Two signs from the forge.** "Can you update the icons for the proving grounds and for the news as well? Something that’s more fitting for the rest of the app." Two crossed swords that strike a spark, and a brazier throwing sparks; what glows in them (`.hot`) turns orange when their tab is open, as the anvil’s does.
