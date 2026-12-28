@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type PointerEvent, type RefObject }
 import { follow, speed, trailOf, type Trail } from '../finger';
 import { Stack } from './Deck';
 import { calm } from '../molten';
-import { Burning, flamesOf, Mold } from './Mold';
+import { Burning, FAR, flamesOf, Mold } from './Mold';
 
 export interface OnShelf { id: number | string; name: string; art: string | null; /** Cards it holds: how thick it is. */ n?: number; colors?: string[]; /** How far its mold is poured. */ pour?: number[] }
 
@@ -176,7 +176,7 @@ export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpe
       <div className="on-mold recede shelf" ref={root} role="group" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(e) => { if (s.current.dragged) { s.current.dragged = false; e.preventDefault(); e.stopPropagation(); } }}
         onKeyDown={(e) => { const by = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (by && at + by >= 0 && at + by < n) { e.preventDefault(); settle(at + by); root.current?.querySelectorAll<HTMLElement>('.shelf-item')[at + by]?.focus({ preventScroll: true }); } }}>
-        <Burning className="flames" kind="fire" hues={flamesOf(decks[at]?.colors)} high={0.65} />
+        <Burning className="flames" kind="fire" hues={flamesOf(decks[at]?.colors)} high={0.65} lift={FAR} />
         <div className="shelf-row">
           {decks.map((d, i) => (
             <button key={d.id} type="button" className={`shelf-item ${i === at ? 'on' : ''}`} aria-label={i === at ? `Open ${d.name}` : `Show ${d.name}`} onClick={() => (i === at ? onOpen(i) : settle(i))}>

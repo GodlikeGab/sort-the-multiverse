@@ -167,7 +167,7 @@ span.lead-card { cursor: default; }
 .dock-row a.active, .dock-row a.active:not(.dock-home) .tab-ico { color: #edeff0; }
 .dock-row a[data-pressed] { transform: none; opacity: 0.6; }
 .dock-row .dock-home, .dock-row .dock-home.active { width: 58px; background: none; box-shadow: none; }
-body::after { height: calc(var(--dock-h) + var(--dock-b) + 34px); background: linear-gradient(transparent, #000 82%); }
+body::after { height: calc(var(--dock-h) + var(--dock-b) + 20px); background: linear-gradient(transparent, #000 20px); }
 
 /* ---------- buttons ---------- */
 /* A bar of black iron; the one that leads the page is ground bright. No lines round it: the light on its upper edge and the dark under it are what makes it stand out. A finger pushes it in by a hair. */
@@ -239,7 +239,7 @@ body::after { height: calc(var(--dock-h) + var(--dock-b) + 34px); background: li
 .goal > span:first-child { font-size: 1.06rem; }
 .goal b { margin-right: 9px; color: var(--text); font-family: var(--nf); font-size: 2.9rem; font-weight: 340; letter-spacing: -0.035em; line-height: 1; }
 .goal > span + span { font-size: 0.94rem; }
-.goal > span + span b { margin-right: 0.3em; color: inherit; font: inherit; letter-spacing: inherit; }
+.goal > span + span b { margin-right: 0; color: inherit; font: inherit; letter-spacing: inherit; }
 .goal.met > :first-child b { color: var(--heat-hi); }
 
 /* What cards stand on: a mold (Mold.tsx). The picture is made for the eye a page has, its middle stands at the origin of `.mold`,
@@ -247,7 +247,7 @@ body::after { height: calc(var(--dock-h) + var(--dock-b) + 34px); background: li
 /* On a shorter phone it gives way a little, so that the way on stands above the dock: --rest is all of the screen that is not the table. */
 .on-mold { --wide: 90vw; --rest: 366px; --size: max(var(--least, 250px), min(var(--wide), 420px, (100svh - var(--top-pad, 0px) - env(safe-area-inset-bottom, 0px) - var(--rest)) / 1.112)); --tt: calc(var(--size) * 0.4); --w: calc(var(--size) * 0.51); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; padding-bottom: var(--tt); }
 .home-page .on-mold { --rest: 398px; }
-.new-page .on-mold { --rest: 420px; }
+.new-page .on-mold { --rest: 470px; --least: 190px; }
 .on-mold > .lead-card { margin: 12px auto 0; }
 .deck-block > .mirror { --m: 0.2; top: 100%; }
 .mold { position: absolute; z-index: -1; left: 50%; bottom: calc(var(--tt) + 2px); width: 0; height: 0; pointer-events: none; }
@@ -812,7 +812,8 @@ img[src*='.svg'][data-wait] { background: none; }
 /* ---------- your own decks ---------- */
 .parts { margin-top: -10px; }
 .parts button { font-size: 0.94rem; }
-.collection-page .on-mold { --rest: 508px; --least: 200px; }
+.collection-page .on-mold { --rest: 528px; --least: 150px; }
+.collection-page .shelf-acts { margin-top: 20px; }
 /* What a part of the collection is worth: a figure cut under its tracks. */
 .worth { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 18px 0 0; color: rgb(228 234 236 / 0.78); font-size: 0.94rem; }
 .worth b { color: var(--text); font-family: var(--nf); font-size: 1.62rem; font-weight: var(--nw); letter-spacing: -0.04em; line-height: 1; }

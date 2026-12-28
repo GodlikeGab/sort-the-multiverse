@@ -28,8 +28,10 @@ const full = ({ pour, lit }: Poured) => pour ?? inFour(lit);
 
 /** What the cards of a page stand on: a mold of black iron with four channels, and the metal in them. */
 export const Mold = ({ still, ...x }: Poured & { still?: boolean }) => <span className="mold" aria-hidden><img src={mold} alt="" draggable={false} /><Burning className="molten" kind="mold" pour={full(x)} still={still} /></span>;
+/** How far up behind it the fire begins (molten.ts). */
+export const FAR = 0.17;
 /** Something standing on it: a deck, the sign of a set. `burn` are the flames behind it, and how high they stand. */
-export const OnMold = ({ children, burn, high = 0.5, ...x }: Poured & { burn?: Rgb[]; high?: number; children: ReactNode }) => <div className="on-mold recede">{burn && <Burning className="flames" kind="fire" hues={burn} high={high} />}<Mold {...x} />{children}</div>;
+export const OnMold = ({ children, burn, high = 0.5, ...x }: Poured & { burn?: Rgb[]; high?: number; children: ReactNode }) => <div className="on-mold recede">{burn && <Burning className="flames" kind="fire" hues={burn} high={high} lift={FAR} />}<Mold {...x} />{children}</div>;
 /** A card lying in a mold of its own shape. */
 export const InMold = ({ children, burn, high = 0.5, ...x }: Poured & { burn?: Rgb[]; high?: number; children: ReactNode }) => (
   <div className="in-mold recede">

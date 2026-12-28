@@ -1,5 +1,6 @@
 import basinMap from './iron/basin-map.webp';
 import cardMap from './iron/card-map.webp';
+import film from './iron/flames.webp';
 import moldMap from './iron/mold-map.webp';
 
 /**
@@ -24,6 +25,8 @@ export interface Fire {
   back?: number; hue?: Rgb; backHue?: Rgb;
   /** The flames: their colours from left to right, and how high they stand (0 to 1). */
   hues?: Rgb[]; high?: number;
+  /** Behind a mold that leans back: how much higher its far edge lies than its sides. */
+  lift?: number;
   /** Drawn once and left. */
   still?: boolean;
 }
@@ -78,30 +81,56 @@ void main(){
   float g = glow * (.92 + .16 * no(vec2(len * .03 - t * .7, t * .6))); vec3 l = (hue * reach + backHue * reachB * (1. - reach)) * g * .85;
   float la = max(l.r, max(l.g, l.b)); gl_FragColor = vec4(mix(l, c, m), mix(la, 1., m));
 }`;
-/** Flames, from the foot of the picture up. */
-const FLAMES = HEAD + `uniform vec3 hues[5]; uniform float high, fold;
+/**
+ * Flames. What burns is a fire that was once worked out as gas (drawings/fire.py) and is played from its pictures: 112 of them in
+ * `flames.webp`, 14 in a row. A pass takes 96 and the next is lit under it; each lies elsewhere and half of them are mirrored, so the
+ * same fire is never seen twice, nor on both sides at once. The colours are given here, the glow and the sparks.
+ */
+const FLAMES = HEAD + `uniform vec3 hues[5]; uniform float high, fold, lift; uniform sampler2D map;
+float one(float n, vec2 p){ float r = floor((n + .5) / 14.); return texture2D(map, vec2((n - r * 14. + (2. + fract(p.x) * 256.) / 260.) / 14., 1. - (r + 1. - clamp(p.y, .004, .996)) / 8.)).r; }
+float film(float n, vec2 p){ float i = floor(n), x = mix(one(i, p), one(min(i + 1., 111.), p), n - i); return x * x * 1.05; }
+float burn(float t, vec2 p, float seed){
+  if (p.y > .996) return 0.;
+  float n = t * 26. / 96. + seed * 7.31, k = floor(n), at = (n - k) * 96., a = h1(vec2(k, seed)), b = h1(vec2(k - 1., seed));
+  float x = film(at, vec2((a > .5 ? p.x : -p.x) + a * 9., p.y));
+  if (at < 16.) { float w = clamp(at / 16. * 1.7 - p.y * .7, 0., 1.); x = x * w + film(at + 96., vec2((b > .5 ? p.x : -p.x) + b * 9., p.y)) * (1. - w); }
+  return x * smoothstep(1., .84, p.y); }
+float spark(vec2 p, float k){
+  vec2 g = vec2(p.x * 9. + k * 3.7, p.y * 6. - t * (.8 + .5 * k)), id = floor(g); float h = h1(id + k * 17.);
+  if (h < .78) return 0.;
+  vec2 o = vec2(.5 + .34 * sin(t * (1.2 + h * 2.) + h * 60.), .25 + .5 * h1(id.yx + 3.)); float d = length((g - id - o) * vec2(1., .74));
+  return (smoothstep(.02, .008, d) + .22 * smoothstep(.07, 0., d)) * (.65 + .35 * sin(t * 19. + h * 90.)); }
 void main(){
   // A fire that stands still (reduced motion) stands the same on both sides.
-  vec2 p = vec2(mix(q.x - .5, .62 - abs(q.x - .5), fold) * size.x / size.y, q.y); float off = abs(q.x - .5) * 2., y = p.y / (.34 + .6 * high);
+  float sx = fold > .5 ? .5 - abs(q.x - .5) : q.x, off = abs(q.x - .5) * 2., rim = smoothstep(1., .45, off), tall = .36 + .6 * high;
+  // It burns behind the mold and follows its far edge, which lies higher in the middle (lift).
+  float foot = q.y - lift * (.25 + sqrt(max(0., 1. - off * off * 1.1)));
   // Each colour has its own part of the fire, and they lick into each other.
-  float at = clamp(q.x + (no(vec2(q.x * 3., q.y * 2.4 - t * .5)) - .5) * .34, 0., 1.) * 4.; vec3 c = mix(mix(hues[0], hues[1], clamp(at, 0., 1.)), mix(mix(hues[2], hues[3], clamp(at - 2., 0., 1.)), hues[4], clamp(at - 3., 0., 1.)), 0.);
-  c = at < 1. ? mix(hues[0], hues[1], at) : at < 2. ? mix(hues[1], hues[2], at - 1.) : at < 3. ? mix(hues[2], hues[3], at - 2.) : mix(hues[3], hues[4], at - 3.);
-  // Fire is torn upwards: what rises faster drags the rest along, and every tongue ends in a point.
-  float sway = (fb(vec2(p.x * 1.3, p.y * .9 - t * .5)) - .5) * y * .9; vec2 s = vec2(p.x + sway, p.y);
-  float big = fb(vec2(s.x * 2.9, s.y * 1. - t * .8)), warp = fb(vec2(s.x * 5.4 + big * 1.6, s.y * 1.9 - t * 1.5));
-  float lick = fb(vec2(s.x * 7.5 + warp * 2.4, s.y * 1.9 - t * 2.1 + big * 1.6)), vein = 1. - abs(2. * lick - 1.);
-  float rim = smoothstep(1., .62, off), foot = smoothstep(.02, .3, q.y - .07 * big);
-  float body = big * .95 + lick * .85 - .36 - y * (.42 + .5 * y) - (1. - rim) * .7;
-  float f = smoothstep(.0, .5, body), core = smoothstep(.22, .85, body) * vein * vein, haze = smoothstep(-.35, .5, body) * rim;
-  vec3 o = c * haze * .16 + c * f * (.38 + .55 * vein) + mix(c, vec3(1.), .5) * core * .5;
-  o *= foot * rim;
-  float a = clamp(max(o.r, max(o.g, o.b)), 0., 1.); gl_FragColor = vec4(min(o, vec3(1.)), a);
+  float at = clamp(q.x + (no(vec2(q.x * 3., q.y * 2.4 - t * .5)) - .5) * .34, 0., 1.) * 4.;
+  vec3 c = at < 1. ? mix(hues[0], hues[1], at) : at < 2. ? mix(hues[1], hues[2], at - 1.) : at < 3. ? mix(hues[2], hues[3], at - 2.) : mix(hues[3], hues[4], at - 3.);
+  float up = max(0., foot) / tall, wide = size.x / size.y / (1.185 * mix(tall, .8, .3)); vec2 p = vec2((sx - .5) * wide, up);
+  float right = fold > .5 ? 0. : smoothstep(.42, .58, q.x), x = 0.;
+  if (right < 1.) x += burn(t, p, 1.) * (1. - right);
+  if (right > 0.) x += burn(t + 1.7, p, 2.) * right;
+  // Towards the edges only what burns low is left.
+  float gone = 1. - smoothstep(0., .85, rim * 1.4 - up * .5 + (no(vec2(q.x * 11., up * 5. - t * 2.2)) - .5) * .5), base = smoothstep(-.01, .05 + .13 * step(lift, .001), foot);
+  x = max(0., x - gone * 1.1) * base;
+  float back = max(0., burn(t * .8, vec2(p.x * .7, up * .82), 3.) - gone * 1.1) * base;
+  // Cold where it tears off, the colour itself, and nearly white where it is hottest. A second fire burns darker behind it.
+  vec3 deep = c * c * .16, o = mix(deep, c * .46, smoothstep(.03, .36, x)); o = mix(o, c, smoothstep(.32, .64, x)); o = mix(o, mix(c, vec3(1.), .82), smoothstep(.58, .96, x)); o *= smoothstep(0., .07, x);
+  vec3 far = mix(deep, c * .42, smoothstep(.08, .8, back)) * smoothstep(0., .12, back); o += far * (1. - o);
+  // Its light in the air, and what flies up out of it.
+  o += c * (.12 + .03 * no(vec2(t * 2.3, 3.))) * rim * rim * smoothstep(1.25, 0., q.y / tall) * smoothstep(-.02, .2, foot);
+  if (fold < .5) o += mix(c, vec3(1.), .6) * (spark(vec2(q.x * size.x / size.y, q.y), 0.) + spark(vec2(q.x * size.x / size.y, q.y), 1.)) * smoothstep(1., .4, foot / (tall + .1)) * smoothstep(.06, .3, foot) * rim;
+  // What stands above it can be read.
+  o *= mix(1., .3, smoothstep(.62, .94, q.y));
+  gl_FragColor = vec4(min(o, vec3(1.)), clamp(max(o.r, max(o.g, o.b)), 0., 1.));
 }`;
 
 type Prog = { p: WebGLProgram; at: (n: string) => WebGLUniformLocation | null };
 interface Gl { c: HTMLCanvasElement; gl: WebGLRenderingContext; metal: Prog; flames: Prog; maps: Partial<Record<Kind, WebGLTexture>> }
 let g: Gl | null | undefined;
-const MAPS = { mold: moldMap, card: cardMap, basin: basinMap };
+const MAPS: Record<Kind, string> = { mold: moldMap, card: cardMap, basin: basinMap, fire: film };
 /** Cyan, the colour everything hot has here unless it is told otherwise. */
 export const CYAN: Rgb = [0.05, 0.72, 0.93];
 
@@ -130,7 +159,7 @@ function make(): Gl | null {
   } catch (e) { console.warn('No fire here:', e); return null; }
 }
 const loading = new Set<Kind>();
-function mapOf(it: Gl, kind: 'mold' | 'card' | 'basin') {
+function mapOf(it: Gl, kind: Kind) {
   if (it.maps[kind]) return it.maps[kind];
   if (loading.has(kind)) return null;
   loading.add(kind);
@@ -148,7 +177,7 @@ function mapOf(it: Gl, kind: 'mold' | 'card' | 'basin') {
 interface Lit { el: HTMLCanvasElement; fire: Fire; seen: boolean; drawn: boolean; now: number[]; hues: number[]; t: number }
 const fires = new Set<Lit>();
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const START = Math.random() * 60;
+const START = Math.random() * 60, /** The moment at which a fire that stands still looks best. */ STANDS = 2;
 
 const five = (f: Fire) => { const own = f.hues?.length ? f.hues : [CYAN]; return Array.from({ length: 5 }, (_, i) => own[Math.round((i / 4) * (own.length - 1))]).flat(); };
 
@@ -157,17 +186,17 @@ function draw(f: Lit): boolean {
   if (!g) return true;
   const { fire, el } = f, { gl } = g, flames = fire.kind === 'fire', b = el.clientWidth, h = el.clientHeight;
   if (!b || !h) return false;
-  // Flames are soft anyway: a third of the points is enough for them.
-  const k = Math.min(flames ? 0.6 : sharp(), g.c.width / b, g.c.height / h), W = Math.floor(b * k), H = Math.floor(h * k);
-  const map = flames ? null : mapOf(g, fire.kind as 'mold');
-  if (!flames && !map) return false;
+  // Flames are soft anyway: half the points of a phone are enough for them.
+  const k = Math.min(flames ? Math.min(1.5, sharp()) : sharp(), g.c.width / b, g.c.height / h), W = Math.floor(b * k), H = Math.floor(h * k);
+  const map = mapOf(g, fire.kind);
+  if (!map) return false;
   if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
   const { p, at } = flames ? g.flames : g.metal;
-  gl.viewport(0, 0, W, H); gl.useProgram(p); gl.uniform1f(at('t'), START + f.t); gl.uniform2f(at('size'), W, H);
+  gl.viewport(0, 0, W, H); gl.useProgram(p); gl.bindTexture(gl.TEXTURE_2D, map); gl.uniform1f(at('t'), flames && still() ? STANDS : START + f.t); gl.uniform2f(at('size'), W, H);
   if (flames) {
-    gl.uniform3fv(at('hues[0]'), f.hues); gl.uniform1f(at('high'), f.now[0]); gl.uniform1f(at('fold'), still() ? 1 : 0);
+    gl.uniform3fv(at('hues[0]'), f.hues); gl.uniform1f(at('high'), f.now[0]); gl.uniform1f(at('fold'), still() ? 1 : 0); gl.uniform1f(at('lift'), fire.lift ?? 0);
   } else {
-    gl.bindTexture(gl.TEXTURE_2D, map!); gl.uniform1f(at('kind'), fire.kind === 'mold' ? 0 : fire.kind === 'card' ? 1 : 2);
+    gl.uniform1f(at('kind'), fire.kind === 'mold' ? 0 : fire.kind === 'card' ? 1 : 2);
     gl.uniform4f(at('pour'), f.now[0], f.now[1], f.now[2], f.now[3]); gl.uniform1f(at('back'), f.now[4]);
     gl.uniform3fv(at('hue'), fire.hue ?? CYAN); gl.uniform3fv(at('backHue'), fire.backHue ?? CYAN);
   }
