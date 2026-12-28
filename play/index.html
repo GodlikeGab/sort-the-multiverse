@@ -9,21 +9,21 @@
     <meta name="robots" content="noindex" />
     <title>Sort the Multiverse</title>
     <style>
-      html, body { height: 100%; margin: 0; background: #000; color: #e9f3f6; font: 17px/1.4 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+      html, body { height: 100%; margin: 0; background: #000; color: #e6e8e9; font: 17px/1.4 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
       [hidden] { display: none !important; }
-      #door { box-sizing: border-box; position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 18px; padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); text-align: center; background: radial-gradient(110% 56% at 50% 40%, #1d282d, #0a0f11 62%, #000); }
+      #door { box-sizing: border-box; position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 18px; padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.82) 70%, #000), url('./assets/tile-DaQkg5by.webp') 50% 50% / 260px; }
       #form { display: grid; gap: 14px; width: min(100%, 340px); }
       label { font-weight: 600; }
-      input { box-sizing: border-box; width: 100%; height: 58px; border: 0; border-radius: 20px; outline: none; color: #fff; font: 600 22px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; text-align: center; background: #0a0f11; box-shadow: inset 0 1.5px 3px #000, inset 0 0 0 1px #000, 0 1px 0 rgb(219 233 237 / 0.17); }
-      input:focus { box-shadow: inset 0 1.5px 3px #000, 0 0 0 1.5px rgb(34 227 255 / 0.75); }
-      button { box-sizing: border-box; width: 100%; height: 54px; border: 1px solid transparent; border-radius: 27px; color: #e2fbff; font: 600 17px/1 -apple-system, system-ui, sans-serif; background: radial-gradient(130% 150% at 36% -6%, #3a474d, #1e282c 42%, #0e1416) padding-box, linear-gradient(168deg, rgb(219 233 237 / 0.52), rgb(219 233 237 / 0.1) 50%, rgb(219 233 237 / 0.26)) border-box; box-shadow: 0 3px 0 -0.5px #05090a, 0 18px 26px -14px #000; }
-      button:disabled { color: #6d7b80; }
+      input { box-sizing: border-box; width: 100%; height: 58px; border: 0; border-radius: 14px; outline: none; color: #fff; font: 600 22px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; text-align: center; background: #0d0f10; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(222 234 238 / 0.1); }
+      input:focus { background: linear-gradient(transparent 42%, rgb(20 150 190 / 0.26)), #0d0f10; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -2px 0 rgb(94 224 250 / 0.9), inset 0 -16px 22px -16px rgb(47 211 242 / 0.6); }
+      button { box-sizing: border-box; width: 100%; height: 54px; border: 0; border-radius: 14px; color: #0a0d0f; font: 640 17px/1 -apple-system, system-ui, sans-serif; background: linear-gradient(rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.16)), url('./assets/bright-C_sduNN5.webp') 50% 50% / 230px; box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.62), inset 0 -2px 1px rgb(0 0 0 / 0.42), 0 12px 22px -10px #000; }
+      button:disabled { color: #74787b; background: linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.5)), url('./assets/tile-DaQkg5by.webp') 50% 50% / 260px; box-shadow: inset 0 1px 0 rgb(222 234 238 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.6); }
       button:active { transform: translateY(2px); }
-      #back { width: auto; padding: 0 18px; color: #93a4aa; background: none; border: 0; box-shadow: none; font-weight: 500; }
+      #back { width: auto; padding: 0 18px; color: #999d9f; background: none; box-shadow: none; font-weight: 500; }
       #again { width: min(100%, 340px); }
-      #say { min-height: 1.4em; margin: 0; color: #b9c6ca; }
-      #bar { width: min(70%, 260px); height: 6px; overflow: hidden; border-radius: 6px; background: #000; box-shadow: 0 1px 0 rgb(219 233 237 / 0.2); }
-      #fill { display: block; height: 100%; background: #22e3ff; transform: scaleX(0); transform-origin: 0 50%; }
+      #say { min-height: 1.4em; margin: 0; color: #c3c8ca; }
+      #bar { width: min(70%, 260px); height: 8px; overflow: hidden; border-radius: 4px; background: #07090a; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgb(222 234 238 / 0.16); }
+      #fill { display: block; height: 100%; border-radius: 4px; background: url('./assets/flow-BT6O0YnL.webp') 0 50% / 420px 100%, #4fdcf2; transform: scaleX(0); transform-origin: 0 50%; }
     </style>
     <script type="module" crossorigin src="./door.js"></script>
   </head>
