@@ -10,7 +10,7 @@ const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/nfl-8QDDqN_O.webp","./assets/nhl-l39zzXAt.webp","./assets/nba-CY5qIq7F.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-abZK6d8P.css","./assets/index-CuWed7Mx.js","./assets/BackupPage-PkuaiKgm.js","./assets/Bets-CILsX6-c.js","./assets/Stats-DHcMR9Gb.js","./assets/Help-BHo-GXog.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/board-CLsVPDhJ.webp","./assets/board-nfl-DYgK_tGj.webp","./assets/nhl-DaPVxHrW.webp","./assets/beam-BvrOFBLM.webp","./assets/nhl-crowd-CUUroG9W.webp","./assets/nhl-goals-g-Of42x8.webp","./assets/nfl-Cuc-zc6U.webp","./assets/nfl-crowd-D6uJ7zfm.webp","./assets/nfl-goals-DTo4X9D8.webp","./assets/nba-crowd-B9PEYnV_.webp","./assets/nba-DGYNvr3F.webp","./assets/nba-goals-CNrOvVH4.webp","./assets/screen-BlBCPhXP.webp","./assets/podium-B13_78oZ.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DigH1E_e.css","./assets/index-DAcOGnv9.js","./assets/BackupPage-Cff-QBsM.js","./assets/Bets-D1TY477J.js","./assets/Stats-DXVu_907.js","./assets/Help-BF9Yauox.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
