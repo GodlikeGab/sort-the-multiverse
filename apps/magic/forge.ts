@@ -1,16 +1,14 @@
 import type { Decision } from './api';
-import { STEP } from './components/TableTop';
+import { ring } from './ring';
 
 /**
- * What the stone answers to a card swiped (owner, December 27, 2026: "a little animation whenever I swipe a
- * card, since it's sitting on a stone. If it could rotate to the next card … something to do with a forge"):
- * it turns on by a step, the way the card went, and as the next card comes to rest it is struck: it gives
- * a little, its marks glow like iron and sparks jump from the foot of the card. The same for every decision.
- * Only moves, turns and fades, in frames prepared beforehand, so that nothing here can make a card stutter.
+ * What the forge answers to a card swiped (owner, December 27, 2026: "a little animation whenever I
+ * swipe a card … something to do with, again, a forge"): a blow of the hammer. It is heard as the card leaves the
+ * finger, sparks in the colour of what was decided jump from the foot of the pile, the metal in the mold
+ * flares up and the whole gives a little. Only moves, turns and fades, in frames prepared beforehand, so
+ * that nothing here can make a card stutter.
  */
-export const SPARKS = 10;
-/** Where the stone has got to, in degrees: it goes on from there, also when cards follow quickly. */
-let at = 0, from = 0, way = 1;
+export const SPARKS = 12;
 const running = new Map<Element, Animation>();
 /** One movement at a time for each thing: the next takes over from where the last one is. */
 function go(el: Element | null | undefined, frames: Keyframe[], how: KeyframeAnimationOptions) {
@@ -21,32 +19,19 @@ function go(el: Element | null | undefined, frames: Keyframe[], how: KeyframeAni
   a.onfinish = () => { if (running.get(el) === a) running.delete(el); };
 }
 
-/** The stone turns with a card: `back` for one that returns. `room` is the page of the pile. */
-export function turnStone(room: Element | null | undefined, d: Decision, back = false) {
-  const cut = room?.querySelector<HTMLElement>('.swipe-stone .tt-cut');
-  if (!cut || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // Its front goes along with the card; one thrown to the back lets it run on as it did.
-  if (d !== 'maybe') way = d === 'keep' ? -1 : 1;
-  // How far the last turn has come is reckoned, not read from the page: reading it would make the page lay itself out in the middle of a throw.
-  const part = running.get(cut)?.effect?.getComputedTiming().progress ?? 1;
-  from += (at - from) * part;
-  at += STEP * way * (back ? -1 : 1);
-  cut.style.transform = `rotate(${at}deg)`;
-  go(cut, [{ transform: `rotate(${from.toFixed(2)}deg)` }, { transform: `rotate(${at + way * (back ? -1 : 1) * 0.9}deg)`, offset: 0.8 }, { transform: `rotate(${at}deg)` }], { duration: 620, easing: 'cubic-bezier(0.22, 0.7, 0.25, 1)' });
-}
-
 const some = (a: number, b: number) => a + Math.random() * (b - a);
-/** The blow, once the next card lies free. */
 let blow = 0;
-export function strike(room: Element | null | undefined, wait: number) {
+/** The blow for a card that leaves: heard at once, seen a moment later, when its flight has begun. */
+export function strike(room: Element | null | undefined, d: Decision) {
+  ring(d);
   window.clearTimeout(blow);
-  // Begun only then: the flight of the card has the first moments for itself.
-  blow = window.setTimeout(() => { if (room?.isConnected) hit(room); }, wait);
+  if (room) blow = window.setTimeout(() => { if (room.isConnected) hit(room, d); }, 50);
 }
-function hit(room: Element) {
+function hit(room: Element, d: Decision) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of room.querySelectorAll<HTMLElement>('.sparks, .swipe-stone')) el.dataset.d = d;
   go(room.querySelector('.swipe-stone'), [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, 6px, 0)', offset: 0.22, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' }, { transform: 'translate3d(0, -1px, 0)', offset: 0.7 }, { transform: 'translate3d(0, 0, 0)' }], { duration: 340 });
-  go(room.querySelector('.tt-hot'), [{ opacity: 0 }, { opacity: 1, offset: 0.1, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' }, { opacity: 0 }], { duration: 900 });
+  go(room.querySelector('.flare'), [{ opacity: 0 }, { opacity: 1, offset: 0.1, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' }, { opacity: 0 }], { duration: 900 });
   go(room.querySelector('.struck'), [{ opacity: 0, transform: 'scale(0.5, 0.5)' }, { opacity: 1, transform: 'scale(1, 1)', offset: 0.16 }, { opacity: 0, transform: 'scale(1.12, 0.8)' }], { duration: 420 });
   const wide = room.clientWidth;
   room.querySelectorAll('.sparks > i').forEach((el, i) => {

@@ -22,7 +22,8 @@ From now on: refine what is there. Build something new only when the owner asks 
 
 - `apps/magic/`: the app. **Read `apps/magic/CLAUDE.md` before changing a page**: how each part works now, and the owner's decisions about it (nothing may sway a keep or cut decision).
 - `shared/`: what the four apps have in common. **Read `shared/CLAUDE.md` before changing the look, a sheet, storage or anything there**: the building blocks, the rules of the look, the traps. Its files are the same in the four repositories, so a change there belongs in all four.
-- `drawings/chest.py`: the chest on the empty shelf of the Collection, sculpted and lit in Blender (`pip install bpy`), saved as `apps/magic/chest.webp`.
+- `drawings/iron.py`: the iron of the app (molds, plates, ledges), modeled and lit in Blender (`pip install bpy`); `iron.sh` draws all of it, `maps.py` and `flow.mjs` make the files in `apps/magic/iron/`.
+- `drawings/chest.py`: the chest on the empty shelf of the Collection, made in the same way, saved as `apps/magic/chest.webp`.
 - `icons/magic/`: icons and logo (`node scripts/icons.mjs` draws them from `shared/logos.tsx`). `vite.config.ts`: the build, the manifest, the service worker. `scripts/deploy.mjs`: publishing. `scripts/lists.mjs` (`npm run lists`): brings the sets, Secret Lair sales and official decks up to today; it runs once a week by itself and commits to `main`, so pull before starting.
 - `docs/add-ons.md`: everything set aside, and how to bring one back.
 - `GodlikeGab/multiverse-play` (a private repository): playing with the finished decks. Attach it and read its `CLAUDE.md` when the owner talks about that. **Nothing of it is copied into this repository**, which is public.
@@ -32,8 +33,8 @@ From now on: refine what is there. Build something new only when the owner asks 
 ## Rules that always hold
 
 - **This repository is public.** Nothing about the owner's life goes in it; what concerns the other apps stays in their own, private repositories. Commits use the GitHub noreply address set in the repository's git config.
-- **A forge** (owner, December 27, 2026): "for the whole app I just like the vibe of blacksmithing and forging. That can apply to names, animations, effects, whatever. Without being forced … it fits nicely with the idea of wanting the decks to be perfectly crafted, tempered and so on." So a name, a movement or an effect that is being made anyway leans that way when it fits by itself; a plain word that is clearer stays.
-- True black, cyan and neon; one centre line; simple screens with one main action (details in `shared/CLAUDE.md`).
+- **A forge** (owner, December 27, 2026): "for the whole app I just like the vibe of blacksmithing and forging. That can apply to names, animations, effects, whatever. Without being forced … it fits nicely with the idea of wanting the decks to be perfectly crafted, tempered and so on." So a name, a movement or an effect that is being made anyway leans that way when it fits by itself; a plain word that is clearer stays. Since December 28, 2026 the whole look is one: "present like throughout the entirety of the app".
+- True black, black iron, and cyan for what is hot (`apps/magic/CLAUDE.md`, *Its look*); no dials, no lines round buttons; one centre line; simple screens with one main action (details in `shared/CLAUDE.md`).
 - The owner's data comes first: the installed app keeps its data only at its address (database `sort-the-multiverse`, localStorage `stm.*`, manifest id `./?app=magic`, gist file `sort-the-multiverse-backup.txt`). Never suggest reinstalling it. Changing the shape of stored data needs a database version bump with a migration in `getDb()`; a new optional field needs none; a new collection must be listed in `shared/app.ts` or it is not backed up.
 - Everything runs in the browser; there is no server, no account and no tracking. What is sent out is only what a search or a page needs, never anything about the owner.
 - When something changes, the guide (`apps/magic/pages/HelpPage.tsx`), `README.md`, `apps/magic/CLAUDE.md` and, for a large update, `apps/magic/fresh.ts` (with a new `id`) change with it.

@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { Modal } from '../../../shared/Modal';
 import { say } from '../../../shared/say';
 import { api, type Project } from '../api';
-import { LAND_LIGHT, RoundStone } from './TableTop';
+import { Basin, metalOf } from './Mold';
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -32,16 +32,16 @@ export function LandPlan({ p, onSaved, onClose }: { p: Project; onSaved: (p: Pro
     <Modal onClose={onClose} narrow>
       <div className="land-plan">
         <h2>Basic lands</h2>
-        <RoundStone at={0} rings={[{ key: 'plan', front: [[100 - p.room, '#fff'], [Math.min(kept, aim), 'var(--accent)']], back: [[n, LAND_LIGHT[own.length === 1 ? own[0] : 'C']]] }]}>
+        <Basin lit={100 - p.room + Math.min(kept, aim)} back={n} backHue={metalOf(own.length === 1 ? own[0] : 'C')}>
           <b>{aim}</b><small>{aim === 1 ? 'card to keep' : 'cards to keep'}</small>
-        </RoundStone>
+        </Basin>
         <p className="muted mid-line" aria-live="polite">{over > 0 ? `${kept.toLocaleString()} kept, ${over.toLocaleString()} more than that` : `${kept} kept in temper ${p.state?.round ?? 1}`}</p>
         <div className="land in-plan" role="group" aria-label="Basic lands">
           <button type="button" className="pebble less" aria-label="One basic land less" disabled={!n} onClick={() => set(n - 1)} />
           <p><b>{n}</b>{n === 1 ? 'basic land' : 'basic lands'}</p>
           <button type="button" className="pebble more" aria-label="One basic land more" disabled={n >= p.room} onClick={() => set(n + 1)} />
         </div>
-        <input type="range" className="slide" min={0} max={p.room} value={n} aria-label="How many basic lands" aria-valuetext={count(n, 'basic land')} onChange={(e) => set(Number(e.target.value))} />
+        <input type="range" className="slide" style={{ '--p': n / Math.max(1, p.room) } as CSSProperties} min={0} max={p.room} value={n} aria-label="How many basic lands" aria-valuetext={count(n, 'basic land')} onChange={(e) => set(Number(e.target.value))} />
       </div>
     </Modal>
   );

@@ -5,8 +5,7 @@ import { usePull } from '../../../shared/pull';
 import { api } from '../api';
 import { useBanned } from '../bans';
 import { moveCard } from '../components/Shared';
-import { Embers } from '../components/Embers';
-import { OnTable, SetSign } from '../components/TableTop';
+import { OnMold, SetSign } from '../components/Mold';
 import { Timeline, useLine } from '../components/Timeline';
 import { useLoad } from '../load';
 import { banList, banNews, localToday, sets, type BanState, type Headline, type MtgSet } from '../news';
@@ -16,12 +15,12 @@ const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDat
 /** A set's name that needs two lines breaks after its colon ("Nauctis:" / "The Sunken Realm"). */
 export const atColon = (name: string) => { const i = name.indexOf(': '); return i < 0 ? name : <>{name.slice(0, i + 1)} <span>{name.slice(i + 2)}</span></>; };
 
-/** The next set: its sign on the table, a mark lit for each day until it is out, and what is revealed so far. */
+/** The next set: its sign on the table, the mold filling over the last hundred days until it is out, and what is revealed so far. */
 function NextSet({ s }: { s: MtgSet }) {
   const n = daysTo(s.date);
   return (
     <header className="set-hero">
-      {s.icon && <OnTable lit={n}><SetSign src={s.icon} /></OnTable>}
+      {s.icon && <OnMold lit={100 - n} burn={[]} high={0.3}><SetSign src={s.icon} /></OnMold>}
       <h1>{atColon(s.name)}</h1>
       <span className="set-wait"><b className="figure">{n}</b>day{n === 1 ? '' : 's'}</span>
       <p className="muted">{new Date(`${s.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', ...(s.date.slice(0, 4) === localToday().slice(0, 4) ? {} : { year: 'numeric' }) })}</p>
@@ -52,7 +51,6 @@ export default function MagicNews() {
 
   return (
     <main className="page news-page">
-      <Embers />
       {first && <NextSet s={first} />}
 
       <h2 className="sec-head">Timeline</h2>

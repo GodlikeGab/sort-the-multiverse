@@ -7,7 +7,7 @@ import { CardTile } from '../components/CardModal';
 import { Light, Stack } from '../components/Deck';
 import { Found, useHunt } from '../components/Found';
 import { LookSheet } from '../components/LookSheet';
-import { OnTable, SetSign } from '../components/TableTop';
+import { OnMold, SetSign } from '../components/Mold';
 import { useLine } from '../components/Timeline';
 import { useLoad } from '../load';
 import { money, rateDay, useRate } from '../money';
@@ -41,7 +41,7 @@ export function SetPage() {
   return (
     <main className="page cards-page set-page">
       <header className="set-hero">
-        {set.icon && <OnTable lit={null}><SetSign src={set.icon} /></OnTable>}
+        {set.icon && <OnMold lit={null}><SetSign src={set.icon} /></OnMold>}
         <h1>{atColon(set.name)}</h1>
         <p className="muted">{long(set.date)}</p>
         <CountPill date={set.date} />
@@ -75,7 +75,7 @@ function Drops({ sale }: { sale: Sale }) {
     <main className="page cards-page drop-page">
       {face && lead?.raw && <Light src={face} colors={lead.raw.color_identity ?? []} />}
       <header className="set-hero">
-        <OnTable lit={null} colors={lead?.raw?.color_identity ?? []}><span className="lead-card"><Stack art={face ?? null} /></span></OnTable>
+        <OnMold lit={null}><span className="lead-card"><Stack art={face ?? null} /></span></OnMold>
         <h1>{sale.title}</h1>
         <p className="muted">{sale.date > today ? 'Opens' : sale.date === today ? 'Opens today,' : 'Opened'} {long(sale.date)}</p>
         <CountPill date={sale.date} />

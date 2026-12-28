@@ -209,7 +209,7 @@ def gem(k, x, y, r, rot, dz=.08, z=None):
     o = mesh('gem', v, f); o.data.materials.append(GEMS[k]); o.location = (x, y, (top(x, y) if z is None else z) + dz); o.rotation_euler = rot
 gem('U', -.66, -.36, .2, (.5, .25, .2), .13); gem('R', .55, -.4, .19, (.45, -.3, .5), .12); gem('G', -.05, -.3, .18, (.55, .1, .9), .12); gem('W', 1.02, -.12, .16, (.4, .4, .2), .11); gem('B', -1.12, -.02, .16, (.35, -.35, .4), .11)
 gem('U', .98, -1.5, .15, (.45, .3, .4), .1, -.02)
-# cards: the app's own back, a plain field with rings, never a real one
+# cards: the app's own back, a plain field with an anvil, never a real one
 def card(x, y, z, rot, s=1.0):
     w, h, t, rad = .5 * s, .7 * s, .012, .035 * s
     def rr(w, h, r, k=8): return [(sx * (w - r) + math.cos(a) * r, sy * (h - r) + math.sin(a) * r) for sx, sy, b in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in [math.radians(b + 90 * i / k) for i in range(k + 1)]]
@@ -217,9 +217,9 @@ def card(x, y, z, rot, s=1.0):
     o = mesh('card', v, [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]); o.data.materials.append(EDGE)
     parts = [o]
     q = rr(w * .9, h * .925, rad * .6); o = mesh('field', [(a, -t / 2 - .001, b) for a, b in q], [tuple(range(len(q)))]); o.data.materials.append(BACK); parts.append(o)
-    for r, th in ((.80, .010), (.62, .006), (.44, .006), (.2, .010)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=r * w, minor_radius=th * s, major_segments=64, minor_segments=8, rotation=(math.pi / 2, 0, 0), location=(0, -t / 2, 0)); o = bpy.context.object; o.data.materials.append(LINE); parts.append(o)
-        for pg in o.data.polygons: pg.use_smooth = True
+    # the anvil of the app, hot
+    a = [(-28, 13), (-12, 13), (-12, 16), (28, 16), (28, 10), (19, 8), (13, 4), (10, -2), (11, -8), (20, -13), (20, -18), (-19, -18), (-19, -13), (-10, -8), (-9, -2), (-12, 2), (-20, 7)]
+    o = mesh('anvil', [(x_ * w / 50, -t / 2 - .003, y_ * w / 50) for x_, y_ in a], [tuple(range(len(a)))]); o.data.materials.append(LINE); parts.append(o)
     bpy.context.view_layer.update(); M = Matrix.Translation((x, y, z)) @ Euler(rot).to_matrix().to_4x4()
     for o in parts: o.matrix_world = M @ o.matrix_world
 BACK = mat('back', (.012, .035, .042), .35)[0]; LINE = mat('line', (.12, .75, .9), .3, 0, **{'Emission Color': (.05, .75, 1, 1), 'Emission Strength': 1.6})[0]

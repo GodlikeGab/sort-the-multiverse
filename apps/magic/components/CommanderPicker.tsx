@@ -3,7 +3,7 @@ import { useDebounced } from '../../../shared/hooks';
 import { api, type Card } from '../api';
 import { Stack } from './Deck';
 import { ManaCost } from './Mana';
-import { OnTable } from './TableTop';
+import { flamesOf, OnMold } from './Mold';
 
 /** Who leads: a name typed, the commander on the table once it is chosen. `plain` says nothing about the cards its colors allow. */
 export function CommanderPicker({ value, lit, onChange, plain }: { value: Card | null; /** Marks lit on the table, of a hundred. */ lit: number | null; onChange: (c: Card | null) => void; plain?: boolean }) {
@@ -26,7 +26,7 @@ export function CommanderPicker({ value, lit, onChange, plain }: { value: Card |
   if (value) {
     return (
       <section className="lead">
-        <OnTable colors={value.colorIdentity} lit={lit}><span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span></OnTable>
+        <OnMold lit={lit} burn={flamesOf(value.colorIdentity)}><span className="lead-card"><Stack art={value.images.large ?? value.images.normal} /></span></OnMold>
         <h1>{value.name}</h1>
         {!plain && <p className="muted identity">Every card in its colors <ManaCost cost={value.colorIdentity.length ? value.colorIdentity.map((c) => `{${c}}`).join('') : '{C}'} /></p>}
         <button type="button" className="btn ghost sm" onClick={() => onChange(null)}>Another commander</button>
@@ -35,7 +35,7 @@ export function CommanderPicker({ value, lit, onChange, plain }: { value: Card |
   }
   return (
     <section className={`lead first ${results ? 'found' : ''}`}>
-      {!results && <OnTable lit={lit}><span className="lead-card"><Stack art={null} /></span></OnTable>}
+      {!results && <OnMold lit={lit}><span className="lead-card"><Stack art={null} /></span></OnMold>}
       <h1>Who leads the deck?</h1>
       <div className="suggest">
         <label className="find-box"><i className="ink" data-ico="search" aria-hidden /><input className="input" type="search" value={q} placeholder="A commander’s name" aria-label="A commander’s name" autoCorrect="off" enterKeyHint="search"

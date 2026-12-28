@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Crown } from '../../../shared/Crown';
 import { usePull } from '../../../shared/pull';
-import { api, formatName, marksOf, projectCardImage, projectThumb, underName, type Project } from '../api';
+import { api, formatName, projectCardImage, projectThumb, underName, type Project } from '../api';
 import { useBanned } from '../bans';
 import { Light, Stack, useBehind } from '../components/Deck';
-import { Disc, RowStone, Ways } from '../components/Disc';
+import { Quiet, RowCard, RowStone, Ways } from '../components/Disc';
 import { Goal, NoProjects, Week } from '../components/Shared';
-import { Marks, OnTable } from '../components/TableTop';
+import { flamesOf, OnMold } from '../components/Mold';
+import { pourOf } from '../pour';
 import { Turn } from '../components/Turn';
 import { onProjectsChanged } from '../newcards';
 import { banList, type BanState } from '../news';
@@ -61,12 +62,12 @@ export default function Start() {
       ))}
 
       <section className="lead">
-        <OnTable colors={top.commander?.colorIdentity} lit={s ? (s.today.n / Math.max(1, s.today.goal)) * 100 : marksOf(top)} done={s?.today.done}><Turn className="lead-card" enter={-38} label={`Open ${top.name}`} onTap={() => nav(`/magic/projects/${top.id}`)}><Stack art={art} behind={behind} n={s?.keep} /></Turn></OnTable>
+        <OnMold pour={pourOf(top)} burn={flamesOf(top.commander?.colorIdentity)} high={0.3 + 0.7 * (s ? Math.min(1, s.today.n / Math.max(1, s.today.goal)) : 0)}><Turn className="lead-card" enter={-38} label={`Open ${top.name}`} onTap={() => nav(`/magic/projects/${top.id}`)}><Stack art={art} behind={behind} n={s?.keep} /></Turn></OnMold>
         <h1>{top.name}</h1>
         {!s && <p className="muted">{underName(top)}</p>}
         {top.status === 'loading' && <p className="small muted">Fetching its cards, {top.load.fetched.toLocaleString()} of {top.load.total ? top.load.total.toLocaleString() : '…'}</p>}
         {top.status === 'error' && <><p className="small error">{top.load.error}</p><div className="lead-acts"><Link className="btn primary" to={`/magic/projects/${top.id}`}>Try again</Link></div></>}
-        {s && <><Goal s={s} /><Ways p={top} third={<Disc to={`/magic/projects/${top.id}`} ico="list" name="Tempers" say={`The tempers of ${top.name}`} />} /></>}
+        {s && <><Goal s={s} /><Ways p={top} third={<Quiet to={`/magic/projects/${top.id}`} ico="list" say={`The tempers of ${top.name}`}>Tempers</Quiet>} /></>}
         <Crown pic={projectThumb(top) && <img src={projectThumb(top)!} alt="" />} name={top.name} note={s ? `${s.today.n.toLocaleString()} today` : undefined} />
       </section>
 
@@ -84,7 +85,7 @@ export default function Start() {
           ))}
           {forged.slice(0, 4).map((x) => (
             <Link key={x.deck.id} className="deck-row" to={`/magic/projects/deck/${x.deck.id}`}>
-              <span className="row-stone" aria-hidden><Marks p={x.count / x.size} n={40} thick={10} />{faceOf(x) ? <img src={faceOf(x)!} alt="" loading="lazy" /> : <span className="thumb-empty" />}</span>
+              <RowCard art={faceOf(x)} p={Math.min(1, x.count / x.size)} />
               <span><strong>{x.deck.name}</strong><span className="small muted">{standing(x.count, x.size)}</span></span>
               <i className="go" aria-hidden />
             </Link>

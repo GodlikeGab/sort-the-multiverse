@@ -22,8 +22,8 @@ export default function HelpPage() {
 
       <h2>Home</h2>
       <ul>
-        <li><strong>Your first project</strong> stands on the stone table as a deck, as thick as what it keeps. Turn it with a finger, tap it to open the project. The hundred marks around the table light up with today’s decisions; the stones set in it are your deck’s colors.</li>
-        <li><strong>Three round buttons</strong> stand under it: the daily shuffle, the temper in order, and the project’s tempers. Their rings fill up too.</li>
+        <li><strong>Your first project</strong> stands on its iron mold as a deck, as thick as what it keeps. Turn it with a finger, tap it to open the project. The mold has a channel for each temper, the first one outside, and metal runs in as you decide. The flames behind it burn in your deck’s colors, and higher as the day’s hundred cards come nearer.</li>
+        <li><strong>Continue</strong> goes on where you stopped. <strong>Shuffle</strong> deals the day’s hundred, <strong>Tempers</strong> opens the project.</li>
         <li><strong>Further down</strong>, this week’s goal days and your other projects. A card you keep that has been banned shows at the top.</li>
       </ul>
 
@@ -32,11 +32,11 @@ export default function HelpPage() {
         <li><strong>New project</strong> is in the Forge.</li>
         <li><strong>Who leads the deck?</strong> Search your commander by name (you can also leave it out); the pool is limited to its color identity. Every deck is 100 cards.</li>
         <li><strong>Four ways to forge it</strong> stand under the commander. The <strong>Hammer</strong> is the swiping: every card there is, one at a time. The other three are below, under <em>Forge without swiping</em>.</li>
-        <li><strong>Count before you commit.</strong> The large number is how many cards you would go through; the table shows what part that is of all the format allows.</li>
+        <li><strong>Count before you commit.</strong> The large number is how many cards you would go through; the metal in the mold shows what part that is of all the format allows.</li>
         <li><strong>Name.</strong> Left empty, the project takes its commander’s name.</li>
         <li><strong>Format and order</strong> are the first line to open: card type then name, name, mana value, color or random. You can change the order later.</li>
         <li><strong>Search filters</strong> are the second. The same ones the Search tab has: colors, types, mana, what a card does, words, stats, sets, legality, price, and Scryfall’s own words. The exact question asked stands at the end.</li>
-        <li><strong>Creating it</strong> downloads every matching card, and the table’s marks light up as they come. Keep the app open until it finishes. It then checks that it saved as many cards as Scryfall reported.</li>
+        <li><strong>Creating it</strong> downloads every matching card, and the first metal is poured. Keep the app open until it finishes. It then checks that it saved as many cards as Scryfall reported.</li>
       </ul>
 
       <h2>Forge without swiping</h2>
@@ -44,7 +44,7 @@ export default function HelpPage() {
         <li><strong>Blueprint</strong> is the commander’s page at EDHREC, with its parts in EDHREC’s order. Under each card: how many of the decks that could play it do, its <em>synergy</em> (how much more often this commander plays it than others of its colors) and its <em>lift</em> (how many times as often). A tap reads the card and shows its trend. <em>Theme</em> keeps to one kind of deck, <em>Order</em> sorts.</li>
         <li><strong>Anvil</strong> is the free way: type a name, tap the card, and it is in. With nothing typed, the deck stands there written out.</li>
         <li><strong>Apprentice</strong> starts from an idea in a few words, such as mini-games, dragons or chaos. It shows cards for it, part by part, and under <em>The foundation</em> what every deck needs. <em>Fill the other …</em> finishes the deck for you with well-played cards that cost little, its lands included. You can undo it, or change any card. It knows EDHREC’s themes and searches Scryfall; words it does not know, it looks for on the cards.</li>
-        <li><strong>The stone on a card’s edge</strong> puts it into the deck, and takes it out again.</li>
+        <li><strong>The iron button on a card’s edge</strong> puts it into the deck, and takes it out again.</li>
         <li><strong>All three work on the same deck.</strong> Change from one to the other on its page, where <em>Basic lands</em> shares lands among its colors by what the cards cost.</li>
         <li><strong>At a hundred cards</strong> the deck moves from the Forge to your collection by itself.</li>
       </ul>
@@ -57,7 +57,7 @@ export default function HelpPage() {
         <li><strong>Show</strong> turns each card into every artwork or every printing, with prices. <strong>Best match</strong> puts the card you typed first, then what is played most in Commander.</li>
         <li><strong>A card</strong> opens with its price, how many are yours, where it is legal, its rulings and every printing. From there it goes into your collection or a deck, or the search goes on with its artist, its set or its type.</li>
         <li><strong>Spelled wrong?</strong> The nearest name is offered. Scryfall’s own words, such as <em>t:goblin pow&gt;3</em>, work in the field as well.</li>
-        <li><strong>The stone</strong> turns up a random card. Your last eight searches stand under it.</li>
+        <li><strong>The card on the mold</strong> turns up a random one. Your last eight searches stand under it.</li>
       </ul>
 
       <h2>Swipe</h2>
@@ -75,7 +75,8 @@ export default function HelpPage() {
       <ul style={{ marginTop: 10 }}>
         <li><strong>In order</strong> goes through the temper by card type and name (or the order you chose). The chips above the card say how many of each type are left; tap one to swipe that type only.</li>
         <li><strong>Shuffle</strong> deals 100 random cards you have not decided. Close the app and the same batch resumes.</li>
-        <li><strong>On the page:</strong> what is left and about how long it takes, the temper laid out in a hundred marks, today’s count in the ring, and how many cards each pile holds. The edge of the stone grows hot as the day’s goal comes near, whatever you decide.</li>
+        <li><strong>On the page:</strong> what is left and about how long it takes, a channel of metal for the temper, today’s count in the ring, and how many cards each pile holds.</li>
+        <li><strong>The hammer.</strong> Each decision has its own blow and its own sparks: a kept card rings on the anvil, a maybe is a light tap, a cut the heavy blow. Sounds can be turned off under <em>Backup</em>, behind the cloud.</li>
         <li><strong>A quick flick</strong> decides as well as a long swipe. Let go early and slowly, and the card comes back.</li>
         <li><strong>Low Power Mode</strong> (the yellow battery) halves the frame rate of every web app on an iPhone. If the cards do not move smoothly, look there first.</li>
         <li><strong>One progress.</strong> A card decided in either way is done in both, saved at once. Undo has no limit within the temper.</li>
@@ -93,7 +94,7 @@ export default function HelpPage() {
 
       <h2>Daily goal</h2>
       <ul>
-        <li><strong>100 new decisions a day</strong> on your first project, in order or shuffled. A day you made it gets a green seal in the week, Monday to Sunday.</li>
+        <li><strong>100 new decisions a day</strong> on your first project, in order or shuffled. A day you made it gets a seal of hot metal in the week, Monday to Sunday.</li>
         <li><strong>Goal days count from Monday, January 4, 2027.</strong> Before then today’s count runs, but no day is ticked.</li>
         <li><strong>The streak</strong> under the week counts goal days in a row, and the longest so far. It goes on when another project becomes the first, and today counts as missed only once it is over.</li>
       </ul>
@@ -101,7 +102,7 @@ export default function HelpPage() {
       <h2>Tempers</h2>
       <ul>
         <li><strong>A temper</strong> is once through all your cards; what you keep goes into the next one. Steel gets tougher the same way.</li>
-        <li><strong>The stone on a project’s page</strong> holds all its tempers, a ring of a hundred marks for each, the first one at the rim. Green is kept, yellow maybe, red cut; what is dark is still to decide. Tap a ring, or its number under the stone, to see that temper. Its rim takes the color steel takes at that heat: straw, bronze, purple, blue, one more for each temper, and all the way round once the deck is done.</li>
+        <li><strong>The mold on a project’s page</strong> holds all its tempers: a channel for each, the first one outside, full of metal once that temper is done. A finished deck fills the whole mold. The names under it choose which temper you look at.</li>
         <li><strong>Its cards</strong> stand on ledges under it: kept, maybe and cut, the last decided first. The plate in front of a ledge opens the whole list, by card type.</li>
         <li><strong>Tap a card</strong> to read it, turn it over, or change your mind: Cut, Maybe or Keep. An earlier temper can be looked at, not changed.</li>
         <li><strong>Themes</strong>, under the commander: what the deck is about, in your own words, such as <em>landfall</em> or <em>creature tokens</em>. Several go in at once between commas. The ideas come from the text on the commander. A tap on the line changes it, and decks in the Collection have it too.</li>
@@ -143,7 +144,7 @@ export default function HelpPage() {
       <h2>Sparks</h2>
       <ul>
         <li><strong>The next set</strong> opens the page with the days left. One button shows each card revealed so far, the last one first; the other shows every print of them.</li>
-        <li><strong>The timeline</strong> is a whole year of Magic along one line, lit up to today. Large stones are sets, small ones are Secret Lair sales. A question mark is a set nobody has seen a card of, or one Wizards have only said there will be. The arrows lead to other years.</li>
+        <li><strong>The timeline</strong> is a whole year of Magic along one line, lit up to today. Large plates are sets, small ones are Secret Lair sales. A question mark is a set nobody has seen a card of, or one Wizards have only said there will be. The arrows lead to other years.</li>
         <li><strong>A tap on a set</strong> shows its cards, and those of its Commander decks. <strong>A tap on a sale</strong> shows every drop in it with its own art and what it costs. A card opens as in Search.</li>
         <li><strong>Ban list</strong>, read twice a day. The page tells you if a card you keep is banned, with a button to cut it.</li>
         <li><strong>Headlines</strong> are about Commander bans only, from the last four months. Price stories are left out.</li>
@@ -152,7 +153,7 @@ export default function HelpPage() {
 
       <h2>Manage projects</h2>
       <ul>
-        <li><strong>The Forge.</strong> Your projects stand round the table, and after them the decks forged without swiping: one swipe turns it by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
+        <li><strong>The Forge.</strong> Your projects stand side by side, each on its mold with its deck’s flames behind it, and after them the decks forged without swiping: one swipe moves on by one deck, which always comes to rest in the middle. <em>Order</em> sets which comes first: that one has the daily goal and stands on Home.</li>
         <li><strong>Settings</strong>, at the end of a project’s page: its name, its picture, the order of the cards left, the search behind it, <em>New project from this search</em> and <em>Delete project</em>.</li>
       </ul>
 

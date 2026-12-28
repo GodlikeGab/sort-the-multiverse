@@ -40,14 +40,23 @@ function tone(freq: number, at: number, dur: number, gain: number, type: Oscilla
   o.stop(t + dur + 0.02);
 }
 
+/** An app can have a sound of its own for any of these: true when it has played it. */
+let voice: ((s: Sound, ctx: AudioContext) => boolean) | null = null;
+export const setVoice = (v: typeof voice) => { voice = v; };
+/** For an app's further sounds: the context, if anything may be heard now. */
+export function hearing(): AudioContext | null {
+  last = performance.now();
+  if (!soundsOn()) return null;
+  unlockAudio();
+  return ctx && ctx.state === 'running' ? ctx : null;
+}
+
 let last = 0;
 /** Whether a sound was asked for a moment ago (boot.tsx: the usual tap stays quiet then). */
 export const justPlayed = () => performance.now() - last < 250;
 export function play(s: Sound) {
-  last = performance.now();
-  if (!soundsOn()) return;
-  unlockAudio();
-  if (!ctx || ctx.state !== 'running') return;
+  const on = hearing();
+  if (!on || voice?.(s, on)) return;
   switch (s) {
     case 'tap': tone(1650, 0, 0.035, 0.035, 'sine', 1100); break;
     case 'toggle': tone(880, 0, 0.05, 0.04); tone(1320, 0.045, 0.07, 0.04); break;

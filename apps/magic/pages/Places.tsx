@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { doorTo } from '../components/Door';
-import { OnTable } from '../components/TableTop';
+import { OnMold } from '../components/Mold';
 import { Stack } from '../components/Deck';
 
 /** The page beside this app (Door.tsx) has a tab: this one only leads there, and is not left behind in the way back. */
@@ -17,7 +17,7 @@ export function PlayPage() {
     <main className="page projects-page" aria-busy={!off}>
       {off ? (
         <section className="lead first">
-          <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
+          <OnMold><span className="lead-card"><Stack art={null} /></span></OnMold>
           <h1>Proving Ground</h1>
           <p className="muted">The first time needs a connection.</p>
         </section>

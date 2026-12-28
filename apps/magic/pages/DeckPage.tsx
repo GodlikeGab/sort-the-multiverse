@@ -13,7 +13,7 @@ import { DeckCards } from '../components/DeckCards';
 import { DeckCardSheet } from '../components/DeckCardSheet';
 import { Disc } from '../components/Disc';
 import { doorTo } from '../components/Door';
-import { OnTable } from '../components/TableTop';
+import { flamesOf, OnMold } from '../components/Mold';
 import { Themes, ThemeSheet } from '../components/Themes';
 import { Title } from '../components/Title';
 import { Turn } from '../components/Turn';
@@ -64,7 +64,7 @@ export default function DeckPage() {
       <Light src={face} colors={x.colors} />
       <Link to={back} className="back-link">‹ {inForge ? 'Forge' : PARTS.find(([p]) => p === place)![1]}</Link>
       <section className="lead">
-        <OnTable colors={x.colors} lit={Math.min(100, x.count)} done={x.count === x.size}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnTable>
+        <OnMold lit={Math.min(100, x.count)} burn={flamesOf(x.colors)}><Turn className="lead-card" enter={-38} label={leader ? `Read ${leader.name}` : 'Choose a picture'} onTap={() => (leader ? setOpen(leader.id) : setArt(true))}><Stack art={face} behind={deck.leaders.slice(1).map((l) => pictureOf(deck, l, x.of))} n={x.count} /></Turn></OnMold>
         <Title of={deck.name}>{deck.name}</Title>
         <p className="muted">{[standing(x.count, x.size), known && x.count > 0 && money(worth.usd)].filter(Boolean).join(', ')}</p>
         <Themes tags={deck.tags} onOpen={() => setThemes(true)} />

@@ -8,7 +8,7 @@ import { Light } from '../components/Deck';
 import { RateNote } from '../components/Prints';
 import { money, useRate } from '../money';
 import { ExportButtons, one } from '../components/Shared';
-import { Ruler } from '../components/TableTop';
+import { Channel } from '../components/Mold';
 import { labelLine, toPick, type Printing } from '../scryfall';
 
 type Deck = Awaited<ReturnType<typeof api.deckCards>>;
@@ -121,7 +121,7 @@ export default function PrintingsPage() {
       <h1>Printings</h1>
       <div className="chosen">
         <p className={`goal ${allPicked ? 'met' : ''}`}><span><b>{done}</b>of {deck.cards.length} chosen</span><span>{allPicked ? 'All set' : <><b>{deck.cards.length - done}</b>to go</>}</span></p>
-        <Ruler p={deck.cards.length ? done / deck.cards.length : 0} />
+        <Channel p={deck.cards.length ? done / deck.cards.length : 0} />
       </div>
       <div className="seg views" role="group" aria-label="Show">
         <button type="button" className={tab === 'pick' ? 'on' : ''} aria-pressed={tab === 'pick'} onClick={() => setTab('pick')}>Card by card</button>

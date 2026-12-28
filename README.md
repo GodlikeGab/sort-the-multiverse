@@ -1,6 +1,6 @@
 # Sort the Multiverse
 
-A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, temper after temper, until only your deck is left. Your deck stands on an engraved stone table, as thick as the cards you kept, and you can turn it in your hand; the table’s hundred marks light up with the day’s decisions.
+A Commander deck builder for your phone. It shows every card your commander could play, one at a time; you keep or cut it, temper after temper, until only your deck is left. The app is a forge: your deck stands on a black iron mold, as thick as the cards you kept, liquid metal fills one channel of it for each time you went through the cards, and flames burn behind it in the deck’s colors.
 
 **Open it:** https://godlikegab.github.io/sort-the-multiverse/
 
@@ -38,8 +38,8 @@ The last three work on the same deck, which moves to your collection at a hundre
 | Read the card, its printings and prices | hold, or the *i* button | `I` |
 
 - **In order** goes by card type and A–Z, or the order you choose. **Daily shuffle** deals 100 random cards you have not decided. A card decided in one is decided in the other.
-- **Daily goal:** 100 new decisions on your first project, a mark of the table for each, a green seal for the day, and a streak of days in a row.
-- **Tempers** (a temper is once through all the cards): once every card is decided and every Maybe resolved, the kept cards become the next temper's pool. A project's page shows all its tempers in one stone, a ring of a hundred marks for each, and under it what the temper kept, left as a maybe and cut. A tap changes your mind.
+- **Daily goal:** 100 new decisions on your first project, flames that rise with them, a seal of hot metal for the day, and a streak of days in a row.
+- **Tempers** (a temper is once through all the cards): once every card is decided and every Maybe resolved, the kept cards become the next temper's pool. A project's page shows all its tempers in one mold, a channel of metal for each, and under it what the temper kept, left as a maybe and cut. A tap changes your mind.
 - **Themes** under the commander say what the deck is about, in your own words (landfall, land recursion, creature tokens…).
 - **Find** any card of the project by a part of its name, even one cut a temper ago.
 - **New cards join by themselves.** On opening (at most twice a day) the app asks Scryfall for newly revealed cards that match each project, previews included. Cards that come off the ban list join too.
@@ -114,6 +114,6 @@ npm run deploy    # tests, builds and publishes the site (gh-pages)
 
 `apps/magic/` is the app, `shared/` the layer it has in common with three other apps of the same family. Those live in their own private repositories and are published into their own folders of this site; publishing this one leaves them alone. Start with `CLAUDE.md`, then the one in the folder you are changing.
 
-Letters: [Mona Sans](https://github.com/github/mona-sans) by GitHub and [Marcellus](https://fonts.google.com/specimen/Marcellus) by Astigmatic, both under the SIL Open Font License (their licences stand beside the files).
+Letters: [Mona Sans](https://github.com/github/mona-sans) by GitHub and [Newsreader](https://github.com/productiontype/Newsreader) by Production Type, both under the SIL Open Font License (their licences stand beside the files).
 
 Card data and pictures come from Scryfall, whose [API guidelines](https://scryfall.com/docs/api) the app follows. Sort the Multiverse is unofficial fan content, not approved or endorsed by Wizards of the Coast. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

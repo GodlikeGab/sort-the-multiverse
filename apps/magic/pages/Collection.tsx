@@ -5,12 +5,12 @@ import { Crown } from '../../../shared/Crown';
 import { priced, PARTS, shelves, type Part } from '../collection';
 import { useCopy } from '../components/Copy';
 import { Light, Stack } from '../components/Deck';
-import { Disc } from '../components/Disc';
+import { Disc, RowCard } from '../components/Disc';
 import { Parts } from '../components/Parts';
 import { RateNote } from '../components/Prints';
 import { Shelf } from '../components/Shelf';
 import { Title } from '../components/Title';
-import { OnTable } from '../components/TableTop';
+import { OnMold } from '../components/Mold';
 import { faceOf, standing, type Opened, type Shelf as Place } from '../decks';
 import { wakeKeyboard } from '../keyboard';
 import { money, useRate } from '../money';
@@ -48,7 +48,7 @@ function Decks({ place, all }: { place: Place; all: Opened[] }) {
     <main className="page projects-page collection-page">
       <Parts at={place} />
       <section className="lead first">
-        <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
+        <OnMold><span className="lead-card"><Stack art={null} /></span></OnMold>
         <h1>{none.title}</h1>
         <p className="muted">{none.text}</p>
         <div className="lead-acts"><Link className="btn primary" to={none.to}>{none.add}</Link></div>
@@ -80,7 +80,7 @@ function Decks({ place, all }: { place: Place; all: Opened[] }) {
         <div className="rows">
           {all.map((d) => (
             <Link key={d.deck.id} className="deck-row" to={toDeck(d)} {...from}>
-              <span className="row-stone still" aria-hidden>{faceOf(d) ? <img src={faceOf(d)!} alt="" loading="lazy" /> : <span className="thumb-empty" />}</span>
+              <RowCard art={faceOf(d)} />
               <span><strong>{d.deck.name}</strong><span className="small muted">{d.project ? 'Made in the Forge' : standing(d.count, d.size)}</span></span>
               <b className="price">{said(d) ?? ''}</b>
             </Link>

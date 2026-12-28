@@ -4,18 +4,19 @@ import { Gone } from '../../../shared/bits';
 import { when } from '../../../shared/BackupPage';
 import { Crown } from '../../../shared/Crown';
 import { ask, askText, say } from '../../../shared/say';
-import { api, marksOf, projectCardImage, projectThumb, underName, type Decision, type Project, type RoundInfo, type SortKey } from '../api';
+import { api, projectCardImage, projectThumb, underName, type Decision, type Project, type RoundInfo, type SortKey } from '../api';
 import { partTo, type Part } from '../collection';
 import { ArtPicker } from '../components/ArtPicker';
 import { CardModal } from '../components/CardModal';
-import { Light, Stack, useBehind } from '../components/Deck';
-import { Disc, Ways } from '../components/Disc';
+import { Light, Stack } from '../components/Deck';
+import { Quiet, Ways } from '../components/Disc';
 import { doorTo } from '../components/Door';
 import { sparkle } from '../components/Forged';
 import { LandPlan } from '../components/LandPlan';
 import { Rounds, useList, type Placed } from '../components/Rounds';
 import { moveCard, MoveButtons } from '../components/Shared';
-import { OnTable } from '../components/TableTop';
+import { flamesOf, InMold } from '../components/Mold';
+import { pourOf } from '../pour';
 import { Themes, ThemeSheet } from '../components/Themes';
 import { Title } from '../components/Title';
 import { Turn } from '../components/Turn';
@@ -90,8 +91,6 @@ export default function ProjectPage() {
     return () => clearInterval(t);
   }, [p?.status, load]);
 
-  const behind = useBehind(p?.status === 'ready' ? p.id : null, p?.state?.keep);
-
   if (error) return <Gone to="/magic/projects" back="Projects" ico="cards">{error}</Gone>;
   if (!p) return <main className="page"><div className="spinner" /></main>;
 
@@ -130,7 +129,7 @@ export default function ProjectPage() {
   const art = projectCardImage(p);
   const lead = (
     <section className="lead">
-      <OnTable colors={p.commander?.colorIdentity} lit={marksOf(p)}><Turn className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} behind={behind} n={p.state?.keep} /></Turn></OnTable>
+      <InMold pour={pourOf(p)} high={0.7} burn={flamesOf(p.commander?.colorIdentity)}><Turn className="lead-card" enter={-38} label={p.commander ? `Read ${p.commander.name}` : 'Choose a picture'} onTap={() => setSheet(p.commander ? 'leader' : 'art')}><Stack art={art} n={p.state?.keep} /></Turn></InMold>
       <Title of={p.name}>{p.name}</Title>
       {p.commander?.name !== p.name && <p className="muted">{underName(p)}</p>}
       <Themes tags={p.tags} onOpen={() => setSheet('themes')} />
@@ -180,7 +179,7 @@ export default function ProjectPage() {
       <Light src={art} colors={p.commander?.colorIdentity} />
       <Link to={part ? partTo(part) : '/magic/projects'} className="back-link">‹ {part ? 'Collection' : 'Projects'}</Link>
       {lead}
-      {!finished && <Ways p={p} third={<Disc to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" name="Find" say="Find a card" />} />}
+      {!finished && <Ways p={p} third={<Quiet to={`${lists}?find=1`} onClick={wakeKeyboard} ico="search" say="Find a card">Find</Quiet>} />}
       <Rounds p={p} rounds={rounds} pick={params.get('round')} setPick={(v) => setParams({ round: v }, { replace: true })} version={version} onOpen={setOpen} onLands={() => setSheet('lands')} onLanded={() => setLanded((n) => n + 1)}
         again={finished && s.keep > 1 ? (
           <div className="lead-acts two">

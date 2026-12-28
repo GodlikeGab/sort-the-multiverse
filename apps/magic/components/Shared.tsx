@@ -8,7 +8,7 @@ import { localToday } from '../news';
 import { GOAL_FROM } from '../store';
 import type { Streak } from '../streak';
 import { Stack } from './Deck';
-import { Marks, OnTable } from './TableTop';
+import { OnMold, Ring } from './Mold';
 
 /** Moves a card of the current round to another list, and says so with an Undo. `changed` runs both times. */
 export async function moveCard(projectId: number | string, card: Card, d: Decision, changed: () => void) {
@@ -21,7 +21,7 @@ export async function moveCard(projectId: number | string, card: Card, d: Decisi
 export const NoProjects = () => (
   <main className="page home-page">
     <section className="lead first">
-      <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
+      <OnMold><span className="lead-card"><Stack art={null} /></span></OnMold>
       <h1>Start sorting a deck</h1>
       <p className="muted">Choose a commander, then go through every card it can play, one swipe at a time.</p>
       <div className="lead-acts"><Link className="btn primary" to="/magic/new">New project</Link></div>
@@ -47,7 +47,7 @@ export function Goal({ s }: { s: ProjectState }) {
   const { n, goal, done } = s.today;
   return (
     <p className={`goal ${done ? 'met' : ''}`}>
-      <span><b>{n.toLocaleString()}</b>{done ? 'today, goal met' : `of ${goal} today`}</span><span><b>{(s.remaining || !s.maybe ? s.remaining : s.maybe).toLocaleString()}</b>{s.remaining || !s.maybe ? 'left' : 'maybe'}</span>
+      <span><b>{n.toLocaleString()}</b>{done ? 'today, goal met' : `of ${goal} today`}</span><span><b>{(s.remaining || !s.maybe ? s.remaining : s.maybe).toLocaleString()}</b> {s.remaining || !s.maybe ? 'left' : 'maybe'} in temper {s.round}</span>
     </p>
   );
 }
@@ -66,7 +66,7 @@ export function Week({ s }: { s: ProjectState }) {
       <div className="week-days" role="img" aria-label={`Daily goal met on ${met} day${met === 1 ? '' : 's'} this week`}>
         {week.map((w) => (
           <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`}>
-            <i><Marks p={w.done ? 1 : Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))} n={30} thick={13} /></i>{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
+            <i><Ring p={w.done ? 1 : Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))}  />{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}</i>
           </span>
         ))}
       </div>

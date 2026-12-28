@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
@@ -12,7 +12,7 @@ import { DeckCards, FEW } from './DeckCards';
 import { Disc } from './Disc';
 import { doorTo } from './Door';
 import { LandPlate } from './LandPlan';
-import { Gem, LAND_LIGHT, RoundStone, temperOf, type StoneRing } from './TableTop';
+import { Gem, LAND_LIGHT, Split } from './Mold';
 
 type List = Decision | 'undecided';
 type Piles = Awaited<ReturnType<typeof api.piles>>;
@@ -31,14 +31,16 @@ export function hundred(r: Pick<RoundInfo, 'pool' | 'keep' | 'maybe' | 'cut'>): 
   if (over > 0 || decided) n[n.indexOf(Math.max(...n))] -= over;
   return n as [number, number, number];
 }
-export const ringOf = (r: RoundInfo): StoneRing => { const [k, m, c] = hundred(r); return { key: `r${r.number}`, front: [[k, LIGHT.keep], [m, LIGHT.maybe]], back: [[c, LIGHT.cut]] }; };
-const ringOfDeck = (d: Deck): StoneRing => {
+type Parts = [number, string][];
+/** What is still to be decided stays empty, between what may stay and what is cut. */
+const partsOf = (r: RoundInfo): Parts => { const [k, m, c] = hundred(r); return [[k, LIGHT.keep], [m, LIGHT.maybe], [100 - k - m - c, 'transparent'], [c, LIGHT.cut]]; };
+const partsOfDeck = (d: Deck): Parts => {
   let room = d.size;
   const take = (n: number) => { const k = Math.min(room, n); room -= k; return k; };
-  return { key: 'deck', front: [[take(d.commander), '#fff'], [take(d.kept), 'var(--accent)'], ...d.colors.map((c): [number, string] => [take(d.lands[BASICS[c]] ?? 0), LAND_LIGHT[c]])] };
+  return [[take(d.commander), '#fff'], [take(d.kept), 'var(--heat)'], ...d.colors.map((c): [number, string] => [take(d.lands[BASICS[c]] ?? 0), LAND_LIGHT[c]]), [room, 'transparent']];
 };
 
-/** Cards standing on a ledge of the same stone, to flick through; what they are is cut in its front, and leads to all of them. `more` brings the next ones as the end comes near. */
+/** Cards standing on a ledge of iron, to flick through; what they are is cut in its front, and leads to all of them. `more` brings the next ones as the end comes near. */
 export function Ledge({ kind, cards, total, name, to, more, onOpen, n = total, badge }: { kind?: Decision | 'deck-ledge'; cards: Card[]; total: number; name: string; to?: string; more?: () => void; onOpen: (c: Card) => void; /** The figure in its front, where some stand for several. */ n?: number; badge?: (c: Card) => string | undefined }) {
   const near = useRef(more);
   near.current = more;
@@ -155,8 +157,8 @@ function Finished({ p, deck, version, onSet, onOpen, again }: { p: Project; deck
 }
 
 /**
- * Every round of a project in one stone, from the first at the rim to the finished hundred inside, and
- * under it the cards of the one looked at: kept, maybe and cut. `pick` is that one; without it, the deck
+ * Every temper of a project by name, and the finished hundred; of the one looked at its figure, how it is
+ * split, and its cards: kept, maybe and cut. `pick` is that one; without it, the deck
  * once it is finished, else the round under way.
  */
 export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, onLanded, again }: { p: Project; rounds: RoundInfo[]; pick: string | null; setPick: (v: string) => void; version: unknown; onOpen: (p: Placed) => void; onLands: () => void; /** The lands of the finished deck are saved. */ onLanded: () => void; again?: ReactNode }) {
@@ -169,12 +171,12 @@ export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, onL
     return () => { alive = false; };
   }, [p.id, s.complete, version]);
 
-  if (!rounds.length || (s.complete && !deck)) return <section className="rounds"><span className="round-stone" /></section>;
+  if (!rounds.length || (s.complete && !deck)) return <section className="rounds wait-ledges" />;
   const finished = s.complete && !s.remaining;
   const asked = pick === 'deck' && deck ? 'deck' : rounds.find((r) => String(r.number) === pick)?.number;
   const at = asked ?? (finished ? 'deck' : s.round);
   const r = rounds.find((x) => x.number === at);
-  const rings = [...rounds.map(ringOf), ...(deck ? [ringOfDeck(deck)] : [])];
+  const parts = r ? partsOf(r) : partsOfDeck(deck!), several = rounds.length > 1 || !!deck;
 
   const onSet = (lands: Record<string, number> | null) => {
     // Shown at once; saved after it, and if that fails the page shows what is.
@@ -187,16 +189,14 @@ export function Rounds({ p, rounds, pick, setPick, version, onOpen, onLands, onL
   const lands = deck ? deck.total - deck.commander - deck.kept : 0;
   return (
     <section className="rounds">
-      <RoundStone rings={rings} heat={rounds.length} done={finished} at={r ? rounds.indexOf(r) : rings.length - 1} onPick={rings.length > 1 ? (i) => setPick(i < rounds.length ? String(rounds[i].number) : 'deck') : undefined}>
-        <b key={at}>{n.toLocaleString()}</b><small>{word}</small>
-      </RoundStone>
-      {rings.length > 1 && (
-        <div className="pebbles" role="group" aria-label="Tempers">
-          {rounds.map((x) => <button key={x.number} type="button" className={`pebble tinted ${at === x.number ? 'on' : ''}`} style={{ '--t': temperOf(x.number) } as CSSProperties} aria-pressed={at === x.number} aria-label={`Temper ${x.number}`} onClick={() => setPick(String(x.number))}>{x.number}</button>)}
-          {deck && <button type="button" className={`pebble ${at === 'deck' ? 'on' : ''}`} aria-pressed={at === 'deck'} aria-label="The deck" onClick={() => setPick('deck')}><i className="ink" data-ico="cards" aria-hidden /></button>}
+      {several ? (
+        <div className="temper-tabs" role="group" aria-label="Tempers">
+          {rounds.map((x) => <button key={x.number} type="button" className={at === x.number ? 'on' : ''} aria-pressed={at === x.number} onClick={() => setPick(String(x.number))}>Temper {x.number}</button>)}
+          {deck && <button type="button" className={at === 'deck' ? 'on' : ''} aria-pressed={at === 'deck'} onClick={() => setPick('deck')}>The deck</button>}
         </div>
-      )}
-      <h2>{r ? `Temper ${r.number}` : 'The deck'}</h2>
+      ) : <h2>Temper {r!.number}</h2>}
+      <p className="temper-count"><b key={at}>{n.toLocaleString()}</b><small>{word}</small></p>
+      <Split parts={parts} />
       <p className="muted mid-line">{r ? (r.undecided || r.maybe ? `${(r.keep + r.maybe + r.cut).toLocaleString()} of ${r.pool.toLocaleString()} decided` : `out of ${r.pool.toLocaleString()} cards`)
         : `${deck!.commander ? 'Your commander, ' : ''}${deck!.kept} card${deck!.kept === 1 ? '' : 's'} and ${lands} basic land${lands === 1 ? '' : 's'}`}</p>
       {!finished && r?.status === 'active' && <LandPlate p={p} onOpen={onLands} />}

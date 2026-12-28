@@ -4,15 +4,16 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ask } from '../../../shared/say';
 import { play } from '../../../shared/sound';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, DECISION_META, projectCardImage, type Card, type Decision, type Project, type ProjectState, type RoundInfo } from '../api';
+import { api, DECISION_META, projectCardImage, type Card, type Decision, type Project, type ProjectState } from '../api';
 import { CATEGORIES, categoryOf } from '../cards';
 import { CardModal } from '../components/CardModal';
 import { Light } from '../components/Deck';
 import { Disc } from '../components/Disc';
-import { Heat, sparkle } from '../components/Forged';
+import { Heat, SPARK_COLORS, sparkle } from '../components/Forged';
+import { ring } from '../ring';
 import { LandPlan, LandPlate } from '../components/LandPlan';
-import { ringOf } from '../components/Rounds';
-import { Marks, Medallion, RoundStone, Ruler } from '../components/TableTop';
+import { Basin, Channel, Ring } from '../components/Mold';
+import { pourOf } from '../pour';
 import { Threads } from '../components/Threads';
 import { NoProjects, StreakNow } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
@@ -84,7 +85,7 @@ function etaText(times: number[], remaining: number, pid: string): string | null
 function GoalRing({ today }: { today: ProjectState['today'] }) {
   return (
     <span className={`goal-ring ${today.done ? 'done' : ''}`} role="img" aria-label={today.done ? `Daily goal met, ${today.n} today` : `${today.n} of ${today.goal} today`}>
-      <Marks p={today.done ? 1 : today.n / Math.max(1, today.goal)} n={40} thick={13} /><b data-roll>{today.n}</b>
+      <Ring p={today.done ? 1 : today.n / Math.max(1, today.goal)} /><b data-roll>{today.n}</b>
     </span>
   );
 }
@@ -95,15 +96,14 @@ function savedFilter(pid: string): string | null {
 }
 
 /**
- * A round is decided: its ring in the stone closes, and what comes next stands under it. Come from its
- * last card (`fresh`) the stone is still red-hot and cools; once the cards fit in a deck it is quenched.
+ * A temper is done: its channel is full, and what comes next stands under it. Come from its last card
+ * (`fresh`) the iron still glows and cools; once the cards fit in a deck it is quenched.
  */
 function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p: Project; st: ProjectState; fresh: boolean; busy: boolean; onNext: () => void; onUndo: () => void; onLands: () => void; children: ReactNode }) {
-  const [rounds, setRounds] = useState<RoundInfo[] | null>(null);
-  useEffect(() => { let alive = true; api.rounds(p.id).then((r) => alive && setRounds(r)).catch(() => {}); return () => { alive = false; }; }, [p.id, st]);
   useEffect(() => {
     if (!fresh || !st.keep) return;
     sparkle();
+    ring('pour', 0.7); // its channel is full now
   }, []);
   const to = `/magic/projects/${p.id}`;
   const next = async () => {
@@ -116,7 +116,7 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
       <Light src={projectCardImage(p)} colors={p.commander?.colorIdentity} />
       <Link to={to} className="back-link">‹ Project</Link>
       <div className={fresh && st.keep ? `tempered ${st.complete ? 'quenched' : ''}` : 'tempered'}>
-        {rounds ? <RoundStone heat={rounds.length} rings={rounds.map(ringOf)} at={rounds.length - 1}><b>{st.keep.toLocaleString()}</b><small>kept</small></RoundStone> : <span className="round-stone" />}
+        <Basin><b>{st.keep.toLocaleString()}</b><small>kept</small></Basin>
         {fresh && st.keep > 0 && <Heat quench={st.complete} />}
       </div>
       <h1>{st.complete && st.keep ? 'The deck is forged' : `Temper ${st.round} is done`}</h1>
@@ -220,16 +220,12 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
     if (phase && (!loaded || loaded.phase !== phase || loaded.cat !== cat)) void loadQueue(phase, cat);
   }, [phase, cat, loaded, loadQueue]);
 
-  // The stone grows hot towards the day's goal. Straight on the element, once a card: nothing is drawn again.
-  const heat = project?.dailyGoal && st ? (st.today.done ? 1 : (st.today.n / Math.max(1, st.today.goal)) ** 1.3 * 0.9) : 0, pileThere = queue.length > 0;
-  useEffect(() => { const el = document.querySelector<SVGElement>('.swipe-stone .tt-heat'); if (el) el.style.opacity = heat.toFixed(3); }, [heat, pileThere]);
-
   const decide = useCallback((card: Card, d: Decision) => {
     const from: Decision | null = phase === 'maybe' ? 'maybe' : null;
     // The card that reaches today's goal gets a moment of celebration.
     if (!from && project?.dailyGoal && st && !st.today.done && st.today.n + 1 >= st.today.goal) {
       setCelebrate(true);
-      burst(['#46f08d', '#22e3ff', '#ffffff']);
+      burst(SPARK_COLORS);
       play('success');
       try { navigator.vibrate?.([30, 60, 30]); } catch { /* not supported */ }
       window.setTimeout(() => setCelebrate(false), 2600);
@@ -347,7 +343,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       <Link to={`/magic/projects/${pid}`} className="round" aria-label="Back to the project"><i className="back-arrow" aria-hidden /></Link>
       <h1><span>{title}</span><small>{under}</small></h1>
       {project.dailyGoal ? <GoalRing today={st.today} /> : <span className="goal-ring" />}
-      <Ruler p={kind ? kind.reviewed / Math.max(1, kind.total) : part} />
+      <Channel p={kind ? kind.reviewed / Math.max(1, kind.total) : part} />
     </header>
   );
 
@@ -361,7 +357,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
         {header}
         <div className="stage">
           <div className="batch-done">
-            <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>
+            <Basin><i className="ink" data-ico="check" aria-hidden /></Basin>
             <h2>{st.today.done && project.dailyGoal ? 'Today’s goal is met' : 'The batch is done'}</h2>
             <p className="muted">{st.remaining.toLocaleString()} left in temper {st.round}</p>
             <div className="lead-acts">
@@ -390,10 +386,10 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       )}
       <div className="stage">
         {queue.length ? (
-          <SwipeDeck ref={deck} cards={queue} waiting={(phase === 'maybe' ? st.maybe : batch ? batch.size - batch.done : kind ? kind.total - kind.reviewed : st.remaining) - 1} allowed={allowed} back={back} onDecide={decide} onInfo={setInfo} />
+          <SwipeDeck ref={deck} cards={queue} pour={pourOf({ ...project, state: st })} waiting={(phase === 'maybe' ? st.maybe : batch ? batch.size - batch.done : kind ? kind.total - kind.reviewed : st.remaining) - 1} allowed={allowed} back={back} onDecide={decide} onInfo={setInfo} />
         ) : typeDone ? (
           <div className="batch-done">
-            <Medallion lit={100} done><i className="ink" data-ico="check" aria-hidden /></Medallion>
+            <Basin><i className="ink" data-ico="check" aria-hidden /></Basin>
             <h2>{cat} are done</h2>
             <p className="muted">{st.remaining.toLocaleString()} of other types left this temper</p>
             <div className="lead-acts"><button type="button" className="btn primary" onClick={() => setCat(null)}>Continue with the rest</button></div>
@@ -422,7 +418,7 @@ function Swipe({ pid, shuffle }: { pid: string; shuffle: boolean }) {
       {info && <CardModal card={info} pid={pid} onClose={() => setInfo(null)} onNote={(note) => setQueue((q) => q.map((c) => (c.id === info.id ? { ...c, note: note || undefined } : c)))} />}
       {celebrate && (
         <div className="celebrate" role="status" onClick={() => setCelebrate(false)}>
-          <Medallion lit={100} done><b>{st.today.goal}</b></Medallion>
+          <Basin><b>{st.today.goal}</b></Basin>
           <strong>Today’s goal is met</strong>
           <StreakNow />
         </div>

@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import { follow, speed, trailOf, type Trail } from '../finger';
 import { Stack } from './Deck';
-import { STEP, TurnTable } from './TableTop';
+import { calm } from '../molten';
+import { Burning, flamesOf, Mold } from './Mold';
 
-export interface OnShelf { id: number | string; name: string; art: string | null; /** Cards it holds: how thick it is. */ n?: number; colors?: string[]; /** Marks of the table lit for it. */ lit?: number | null }
+export interface OnShelf { id: number | string; name: string; art: string | null; /** Cards it holds: how thick it is. */ n?: number; colors?: string[]; /** How far its mold is poured. */ pour?: number[] }
 
-/** The decks stand round the table: the next one is this far round it, on its far rim. */
-const ROUND = (62 * Math.PI) / 180;
 /** The spring that brings a deck to the middle (per millisecond), and how long it is given. */
 const PULL = 0.0145, REST = 560, FRAMES = 28;
 /** From this speed on (decks a millisecond, about a third of a pixel) a finger that lets go has flicked. */
@@ -16,8 +15,8 @@ type Look = { transform?: string; opacity?: string };
 type Part = [Element, (p: number) => Look];
 
 /**
- * The projects as decks round the engraved table, which turns under the finger. There is no scrolling
- * in it: `p` is where the table stands, a whole number for each deck, and everything is drawn from it.
+ * The projects as decks, each in its own mold, which pass under the finger. There is no scrolling
+ * in it: `p` is where the row stands, a whole number for each deck, and everything is drawn from it.
  * A finger that lets go always leaves it on its way to a whole number, so a deck cannot come to rest
  * beside the middle. On that way the browser moves things by itself (prepared frames, only `transform`
  * and `opacity`), so nothing the page does meanwhile can hold it up. `words` is what stands under the
@@ -37,16 +36,13 @@ export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpe
     const q = s.current, el = root.current!, out: Part[] = [];
     el.querySelectorAll<HTMLElement>('.shelf-item').forEach((item, i) => {
       const spot = (p: number) => {
-        const d = Math.max(-2, Math.min(2, i - p)), a = Math.abs(d), back = 1 - Math.cos(d * ROUND);
-        return { x: q.x * Math.sin(d * ROUND), y: -back * 0.17 * q.size, s: 1 / (1 + 1.5 * back), o: a < 1.1 ? 1 : Math.max(0, 1 - (a - 1.1) * 1.9), t: d * 26, dark: Math.min(0.62, a * 0.56) };
+        const d = Math.max(-2, Math.min(2, i - p)), a = Math.abs(d), back = Math.min(1, a);
+        return { x: q.x * d, y: -back * 0.1 * q.size, s: 1 - 0.36 * back, o: a < 1.1 ? 1 : Math.max(0, 1 - (a - 1.1) * 1.9), t: Math.max(-1, Math.min(1, d)) * 26, dark: Math.min(0.62, a * 0.55) };
       };
       out.push([item, (p) => { const k = spot(p); return { transform: `translate3d(${k.x.toFixed(2)}px, ${k.y.toFixed(2)}px, 0) scale(${k.s.toFixed(4)})`, opacity: k.o.toFixed(3) }; }]);
       item.querySelectorAll('.dusk').forEach((b) => out.push([b, (p) => ({ opacity: spot(p).dark.toFixed(3) })]));
       item.querySelectorAll('.solid-body').forEach((b) => out.push([b, (p) => ({ transform: `translateZ(calc(var(--z) / -2)) rotateY(${spot(p).t.toFixed(2)}deg)` })]));
     });
-    const cut = el.querySelector('.tt-cut');
-    if (cut) out.push([cut, (p) => ({ transform: `rotate(${(p * STEP).toFixed(2)}deg)` })]);
-    el.querySelectorAll<SVGElement>('.tt-own').forEach((own) => { const i = Number(own.dataset.i); out.push([own, (p) => ({ transform: `rotate(${((p - i) * STEP).toFixed(2)}deg)`, opacity: Math.max(0, 1 - 2 * Math.abs(p - i)).toFixed(3) })]); });
     return out;
   };
   const said = (p: number, whose: number) => Math.max(0, 1 - 2.3 * Math.abs(p - whose)).toFixed(3);
@@ -82,6 +78,7 @@ export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpe
     // The words change over when the deck that had them is half away.
     const was = q.shown, half = was === to ? -1 : ps.findIndex((p) => Math.abs(p - was) >= 0.5), turn = half < 0 ? 0 : half;
     const how = { duration: REST, easing: 'linear' };
+    calm(REST);
     const all = parts();
     draw(to);
     root.current!.querySelectorAll<HTMLElement>('.shelf-item').forEach((el, i) => { if (ps.some((p) => Math.abs(i - p) < 1.66)) el.style.visibility = ''; });
@@ -100,9 +97,8 @@ export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpe
     const q = s.current, el = root.current!;
     const measure = () => {
       const item = el.querySelector<HTMLElement>('.shelf-item'), wide = el.clientWidth;
-      q.w = item?.offsetWidth || 180; q.size = parseFloat(getComputedStyle(el).paddingBottom) / 0.4 || 340; // the table's own size, of which its foot is 0.4
-      const side = Math.min(wide * 0.375, q.w * 1.12);
-      q.x = side / Math.sin(ROUND); q.step = side * 1.16;
+      q.w = item?.offsetWidth || 180; q.size = parseFloat(getComputedStyle(el).paddingBottom) / 0.36 || 340; // the mold's own size, of which its foot is 0.36
+      q.x = Math.min(wide * 0.5, q.size * 0.62); q.step = q.x * 0.95;
       if (!q.go && !q.finger) draw(Math.round(q.p));
     };
     measure();
@@ -155,6 +151,7 @@ export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpe
       try { root.current!.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ }
     }
     follow(f.trail, e);
+    calm(120);
     let p = f.p - (e.clientX - f.x) / q.step;
     p = Math.max(f.base - 1, Math.min(f.base + 1, p)); // one swipe, one deck at the most
     if (p < 0) p *= 0.34; else if (p > n - 1) p = n - 1 + (p - n + 1) * 0.34;
@@ -176,13 +173,14 @@ export function Shelf({ label = 'Your projects', decks, at, setAt, behind, onOpe
 
   return (
     <>
-      <div className="on-table recede shelf" ref={root} role="group" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      <div className="on-mold recede shelf" ref={root} role="group" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(e) => { if (s.current.dragged) { s.current.dragged = false; e.preventDefault(); e.stopPropagation(); } }}
         onKeyDown={(e) => { const by = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (by && at + by >= 0 && at + by < n) { e.preventDefault(); settle(at + by); root.current?.querySelectorAll<HTMLElement>('.shelf-item')[at + by]?.focus({ preventScroll: true }); } }}>
-        <TurnTable near={at} decks={decks.map((d) => ({ key: d.id, colors: d.colors, lit: d.lit }))} />
+        <Burning className="flames" kind="fire" hues={flamesOf(decks[at]?.colors)} high={0.65} />
         <div className="shelf-row">
           {decks.map((d, i) => (
             <button key={d.id} type="button" className={`shelf-item ${i === at ? 'on' : ''}`} aria-label={i === at ? `Open ${d.name}` : `Show ${d.name}`} onClick={() => (i === at ? onOpen(i) : settle(i))}>
+              {Math.abs(i - at) < 3 && <Mold pour={d.pour} still={i !== at} />}
               <Stack art={d.art} behind={i === at ? behind : []} n={d.n} dusk />
             </button>
           ))}

@@ -4,10 +4,10 @@ import { DECISION_META, type Card, type Decision } from '../api';
 import { follow, speed, trailOf, type Trail } from '../finger';
 import { CardImage } from './CardModal';
 import { cloudOf, Glow } from './Glow';
-import { Marks, StruckTable } from './TableTop';
-import { SPARKS, strike, turnStone } from '../forge';
+import { calm as hold } from '../molten';
+import { Mold } from './Mold';
+import { SPARKS, strike } from '../forge';
 import { tick } from '../../../shared/boot';
-import { play } from '../../../shared/sound';
 
 /**
  * The pile you swipe. How it stays smooth on an iPhone (measured in Safari's engine, December 2026):
@@ -37,6 +37,8 @@ interface Props {
   cards: Card[]; // cards[0] is on top
   /** Cards waiting under the top one, for the thickness of the deck. */
   waiting: number;
+  /** How far the mold under it is poured (Mold.tsx). */
+  pour: number[];
   allowed: Decision[];
   /** A card that comes back: it returns from the side it left by. */
   back?: { id: string; from: Decision; n: number } | null;
@@ -44,8 +46,10 @@ interface Props {
   onInfo: (card: Card) => void;
 }
 
-/** The table the deck lies on, behind it and behind the names of the piles: made once. */
-const TABLE = <div className="deck-room floor" aria-hidden><span className="deck-stack"><span className="swipe-stone"><StruckTable /></span></span></div>;
+/** The mold the deck lies on, behind it and behind the names of the piles, poured as far as its tempers have come. */
+const Floor = memo(function Floor({ pour }: { pour: string }) {
+  return <div className="deck-room floor" aria-hidden><span className="deck-stack"><span className="swipe-stone"><Mold pour={JSON.parse(pour) as number[]} /><b className="flare" /></span></span></div>;
+});
 /** The sparks of the blow, over the foot of the pile: made once, and thrown anew each time. */
 const FIRE = <span className="sparks" aria-hidden><b className="struck" />{Array.from({ length: SPARKS }, (_, i) => <i key={i} />)}</span>;
 
@@ -91,17 +95,18 @@ const PileCard = memo(function PileCard({ card, at, turned }: { card: Card; at: 
   );
 });
 
-/** What a card says as it is carried: the ring of the table, small, whose marks light up until it counts. */
+/** What a card says as it is carried: a stamp of iron whose sign grows hot from its foot up, until it counts. */
 const Seal = ({ d }: { d: Decision }) => (
   <span className={`seal ${d}`}>
-    <span className="seal-stone"><Marks p={0} n={44} thick={7} /></span>
-    <span className="seal-lit"><span><Marks p={1} n={44} thick={7} /></span></span>
-    <i className="seal-sign" /><b className="seal-set"><Marks p={1} n={44} thick={7} /></b>
+    <span className="seal-stone" />
+    <i className="seal-sign" />
+    <span className="seal-lit"><span><i className="seal-sign" /></span></span>
+    <b className="seal-set" />
     <em>{DECISION_META[d].label}</em>
   </span>
 );
 
-export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({ cards, waiting, allowed, back, onDecide, onInfo }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({ cards, waiting, pour, allowed, back, onDecide, onInfo }, ref) {
   // Cards on their way out: the page is told at once, but they are still seen for a moment.
   const [leaving, setLeaving] = useState<{ card: Card; turned: boolean }[]>([]);
   const [turned, setTurned] = useState<string | null>(null);
@@ -150,7 +155,6 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
   useLayoutEffect(() => {
     if (!back || back.id !== topId || still()) return;
     const el = stack.current?.querySelector<HTMLElement>('[data-at="0"]');
-    turnStone(stack.current?.closest('.stage'), back.from, true);
     const x = back.from === 'keep' ? innerWidth : back.from === 'cut' ? -innerWidth : 0, y = back.from === 'maybe' ? -innerHeight * 0.8 : 0;
     el?.animate([{ transform: held(x, y, 0.8) }, { transform: held(0, 0, 0) }], { duration: 440, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.04)' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -215,7 +219,8 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
     const s = g.current, card = top, w = p.ways[d]!, last = pile.length < 2, calm = still(), mine = ++s.trips;
     // Sound and haptic the moment the card leaves the finger, not when it lands (owner: sounds felt late).
     tick();
-    play(d === 'keep' ? 'toggle' : d === 'cut' ? 'remove' : 'tap');
+    const stage = s.on ? null : stack.current?.closest('.stage');
+    strike(stage, d);
     const to = throwOf(d, x, y, vx, vy), was = getComputedStyle(p.el).transform, seal = { opacity: getComputedStyle(w.seal).opacity, transform: w.seal.style.transform || getComputedStyle(w.seal).transform };
     p.over.classList.add('away'); // what lies over the card goes with it, and is back at once when it has gone
     for (const a of p.over.getAnimations()) a.cancel();
@@ -231,10 +236,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
     const how: KeyframeAnimationOptions = { duration: calm ? 130 : to.ms, easing: calm ? 'linear' : to.easing, fill: 'forwards' };
     const trip = p.el.animate(way, how), along = p.over.animate(way, how);
     setLeaving((l) => [...l, { card, turned: over }]);
-    // The stone goes round with it, and is struck when the next card lies free.
-    const stage = s.on ? null : stack.current?.closest('.stage');
-    turnStone(stage, d);
-    if (!last) strike(stage, Math.round(to.ms * 0.62));
+    hold(to.ms);
     // The page hears of it once the card is under way: its work then falls in the flight, which the
     // graphics chip draws alone, and never in the next drag. The last card is seen out first.
     told.current.push(() => now.current.onDecide(card, d));
@@ -294,6 +296,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
     if (!s.on || s.held || !s.parts || e.pointerId !== s.id) return;
     if (!s.moved && Math.hypot(e.clientX - s.px, e.clientY - s.py) >= 8) { s.moved = true; window.clearTimeout(s.timer); }
     follow(s.trail, e);
+    hold(160);
     draw(s.parts, e.clientX - s.x0, e.clientY - s.y0);
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
@@ -334,7 +337,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, Props>(function SwipeDeck({
     <>
       {lit && <Glow className="deck-aura" round src={lit.large ?? lit.normal} />}
       {WAYS.map((d) => <i key={d} className={`deck-edge ${d}`} aria-hidden />)}
-      {TABLE}
+      <Floor pour={JSON.stringify(pour)} />
       <div className="deck-room">
         <div
           ref={stack}

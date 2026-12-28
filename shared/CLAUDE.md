@@ -47,10 +47,12 @@ Only what an app's essential pages need lives here (the cut back to the foundati
 
 ## The look
 
+(Sort the Multiverse has its own look since December 28, 2026, a forge: its grays at the top of `ui.css` differ, `sound.ts` takes an app's own voice there (`setVoice`), and where its `look.css` says otherwise, that holds. The other apps take over what fits when their turn comes.)
+
 True black, cyan, neon: **black is the material, light is the accent.** One file holds it, `ui.css`; the app's own `look.css` follows and holds everything that is only its own. The rules:
 
 - **One light a screen, one thing that glows: its hero.** The page stands in its tab's light (`--glow`, set in `look.css` from `html[data-tab='…']`) or in the light of its picture. Cyan (`--accent`, `--lit`) is for the main action, progress and the hero; green means done or kept, gold a record, red a cut or a loss. Nothing else is coloured.
-- **A hero stands on a ground of its own** instead of floating: the rink, field or court in Sports, the floor of the gallery in Games, the stone table in Sort the Multiverse, the instrument in Health. What a person could hold is a solid that turns in the hand; figures and things are sculpted, one light from the upper left, a faint reflection under them. One such thing a screen; in lists they are small and still.
+- **A hero stands on a ground of its own** instead of floating: the rink, field or court in Sports, the floor of the gallery in Games, the iron mold in Sort the Multiverse, the instrument in Health. What a person could hold is a solid that turns in the hand; figures and things are sculpted, one light from the upper left, a faint reflection under them. One such thing a screen; in lists they are small and still.
 - **The screen answers**: parts rise as they come into view, the hero sinks away as you scroll (`.recede`, inside it; both only where the browser can tie a movement to the scroll), numbers roll.
 - **Glass, one level deep.** A card is `.panel` (`--glass`, `--edge`), never a card in a card; what sits in one is parted by hairlines (`--line`). A track or a field is sunken (`--sunk`), what is chosen in it is a neutral lens (`--lens`), and any-of-many chips light up pale.
 - **Type makes the order, not boxes.** Each app has its cut of the same letters: `--df --dw --ds --dt` for titles, `--nf --nw --ns --nt` for large numbers, set at the top of `look.css`. Everything else is quiet. Sentence case; no capitals, no spaced-out letters, no icon or line beside a heading.
@@ -58,7 +60,7 @@ True black, cyan, neon: **black is the material, light is the accent.** One file
 - **Simple screens:** one main action (`.btn.primary`), which on a tab stands clear of the dock on what an iPhone shows of a page (390 × 763 of an iPhone of 844, 375 × 734 of a small one): what explains it comes after it, and what leads the page gives way there (`100svh` less the two safe areas, never `svh` alone). Details behind a tap, no titles or explanations on tabs (they live in the guide), no screen left mostly empty. Numbers go in one strip (`.stat-tiles`), choices of one in a `.seg` or `.pick-tiles`, folds are `.fold` (a section) or `.tuck` (a line in a card).
 - Controls are at least 38 px high, better 44, and each has a name: one that shows only an icon needs an `aria-label`. Reduced motion is respected everywhere. What moves for ever moves by `transform` or `opacity` only, one animation an element. Curly apostrophes and quotes in everything shown.
 
-**Fonts.** Mona Sans (`fonts/`, GitHub, SIL Open Font License, the licence beside it), one variable file with weight and width; `mona-sans-ext.woff2` holds the letters of other Latin alphabets and loads only where one appears. Sort the Multiverse adds Marcellus. `index.html` preloads the font and the service worker keeps every `woff2` with the scripts and styles.
+**Fonts.** Mona Sans (`fonts/`, GitHub, SIL Open Font License, the licence beside it), one variable file with weight and width; `mona-sans-ext.woff2` holds the letters of other Latin alphabets and loads only where one appears. Sort the Multiverse adds Newsreader. `index.html` preloads the font and the service worker keeps every `woff2` with the scripts and styles.
 
 ## Traps
 

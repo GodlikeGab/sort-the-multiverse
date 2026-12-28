@@ -1,0 +1,210 @@
+import basinMap from './iron/basin-map.webp';
+import cardMap from './iron/card-map.webp';
+import moldMap from './iron/mold-map.webp';
+
+/**
+ * The fire of the forge: liquid metal in the channels of the molds, one for each temper, and flames (owner,
+ * December 28, 2026: "flames representing the colors of the deck"). The graphics chip draws both, from two
+ * small programs.
+ * There is one drawing surface for the whole app; every place that shows fire has a plain canvas that
+ * gets a copy of it, so a page can hold many. The iron itself is a picture (drawings/iron.py), and
+ * `*-map.webp` says where the eye sees metal and where its light falls on the iron.
+ *
+ * It draws about 30 times a second, only what is on the screen, and not at all while `calm()` holds it
+ * (a card is under the finger or in the air). With reduced motion everything is drawn once and stands.
+ */
+export type Kind = 'mold' | 'card' | 'basin' | 'fire';
+export type Rgb = [number, number, number];
+/** Metal in a channel: from the front up both sides `front`, from the back down `back` (0 to 1). */
+export interface Fire {
+  kind: Kind;
+  /** How full each channel is, the outer first. */
+  pour?: number[];
+  /** The basin only: another metal, from the back down. */
+  back?: number; hue?: Rgb; backHue?: Rgb;
+  /** The flames: their colours from left to right, and how high they stand (0 to 1). */
+  hues?: Rgb[]; high?: number;
+  /** Drawn once and left. */
+  still?: boolean;
+}
+
+const HEAD = `precision highp float; varying vec2 q; uniform float t; uniform vec2 size;
+float h1(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float no(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * no(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s / .9375; }
+float f2(vec2 p){ return no(p) * .68 + no(mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3) * .32; }
+`;
+/** Metal. `kind`: 0 the round mold as the page leans it back, 1 the one round a card, 2 the basin from above. Measures as in drawings/shapes.py. */
+const METAL = HEAD + `uniform float kind; uniform vec4 pour; uniform float back; uniform vec3 hue, backHue; uniform sampler2D map;
+vec3 heat(float x, vec3 c){ // cold skin, the colour itself, white
+  vec3 deep = c * c * .16, a = mix(deep, c * .55, smoothstep(.05, .42, x)); a = mix(a, c, smoothstep(.38, .66, x)); return mix(a, mix(c, vec3(1.), .86), smoothstep(.66, 1.04, x)); }
+void main(){
+  float seen = texture2D(map, vec2(q.x, q.y * .5 + .5)).r, glow = texture2D(map, vec2(q.x, q.y * .5)).r;
+  if (seen + glow < .01) { gl_FragColor = vec4(0.); return; }
+  float r, len, whole, wide; vec4 at; // across the channels, along them, once along, and where they lie
+  if (kind < .5) {
+    vec3 c = vec3(0., .574, 2.24), p = vec3((q.x - .5) * 1.12, mix(-.5, .25, q.y), 0.), n = vec3(0., .93969, .34202);
+    vec3 e = p - c, o = c + e * ((-1.5 / 224. - dot(c, n)) / dot(e, n)); vec2 g = vec2(o.x, o.y * .34202 - o.z * .93969) * 224.;
+    r = length(g); float a = acos(clamp(-g.y / max(r, .01), -1., 1.)); at = vec4(94., 82., 70., 58.); len = a * r; whole = 3.14159 * r; wide = 3.5;
+  } else if (kind < 1.5) {
+    vec2 g = vec2((q.x - .5) * 184.4, (q.y - .5) * 224.2), b = vec2(45.2, 65.05), d = vec2(abs(g.x), g.y);
+    vec2 k = abs(g) - b; r = length(max(k, 0.)) + min(max(k.x, k.y), 0.) - 4.8; float R = max(r + 4.8, .01);
+    float turn = 1.5708 * R; whole = 2. * b.x + 2. * turn + 2. * b.y;
+    if (d.y < -b.y) len = d.x < b.x ? d.x : b.x + R * atan(d.x - b.x, -(d.y + b.y));
+    else if (d.y < b.y) len = b.x + turn + d.y + b.y;
+    else len = d.x > b.x ? b.x + turn + 2. * b.y + R * atan(d.y - b.y, d.x - b.x) : whole - d.x;
+    at = vec4(31.2, 23., 14.8, 6.6); wide = 2.3;
+  } else {
+    vec2 g = (q - .5) * 224.; r = length(g); float a = acos(clamp(-g.y / max(r, .01), -1., 1.)); at = vec4(86.); len = a * r; whole = 3.14159 * r; wide = 9.;
+  }
+  vec4 off = abs(r - at); float near = min(min(off.x, off.y), min(off.z, off.w));
+  float full = near == off.x ? pour.x : near == off.y ? pour.y : near == off.z ? pour.z : pour.w, y = near / wide;
+  // Its head is round and never quite still.
+  float swell = sin(t * .9 + r) * .5, head = full * (whole + wide * 2.) - wide * y * y * 1.5 + swell * step(full, .999), rear = back * (whole + wide * 2.) - wide * y * y * 1.5;
+  float a = step(.0005, full) * smoothstep(-.6, .6, head - len), b = step(.0005, back) * smoothstep(-.6, .6, rear - (whole - len)); b *= 1. - a;
+  float side = (r - at.x) / wide, u = (b > .5 ? whole - len : len) / wide;
+  // The stream: long threads that part and close, and a thin skin that forms on it and tears.
+  vec2 f = vec2(u * .16 - t * .34, side * .55); float w1 = f2(f + vec2(0., t * .05)), w2 = f2(f * vec2(1.9, 1.5) + vec2(-t * .25, w1 * 2.2));
+  float skin = f2(vec2(u * .42 - t * .5, side * 1.1) + 1.8 * vec2(w1, w2));
+  float x = .55 + (w2 - .5) * .85 + (skin - .5) * .8 - .36 * y * y * y;
+  float tip = exp(-max(0., head - len) / (wide * 1.6)) * step(full, .999); x += .22 * tip;
+  vec3 c = heat(x, b > .5 ? backHue : hue);
+  // The mouth of the furnace, thrown back by its ripples: one soft streak along the middle.
+  float sh = 1. - clamp(abs((skin - .5) * 3.4 + side * .9) * 2.1, 0., 1.); c += vec3(.72, .92, 1.) * sh * sh * smoothstep(.4, .8, x) * .42;
+  float m = seen * max(a, b);
+  // What it throws on the iron: only from where it has got to.
+  vec4 z = exp(-off * off / (wide * wide * 7.)) + 1e-5, on = smoothstep(-26., 14., pour * whole - len) * step(.0005, pour); float reach = dot(z, on) / dot(z, vec4(1.));
+  float reachB = smoothstep(-26., 14., back * whole - (whole - len)) * step(.0005, back);
+  float g = glow * (.92 + .16 * no(vec2(len * .03 - t * .7, t * .6))); vec3 l = (hue * reach + backHue * reachB * (1. - reach)) * g * .85;
+  float la = max(l.r, max(l.g, l.b)); gl_FragColor = vec4(mix(l, c, m), mix(la, 1., m));
+}`;
+/** Flames, from the foot of the picture up. */
+const FLAMES = HEAD + `uniform vec3 hues[5]; uniform float high;
+void main(){
+  vec2 p = vec2((q.x - .5) * size.x / size.y, q.y); float off = abs(q.x - .5) * 2., y = p.y / (.34 + .6 * high);
+  // Each colour has its own part of the fire, and they lick into each other.
+  float at = clamp(q.x + (no(vec2(q.x * 3., q.y * 2.4 - t * .5)) - .5) * .34, 0., 1.) * 4.; vec3 c = mix(mix(hues[0], hues[1], clamp(at, 0., 1.)), mix(mix(hues[2], hues[3], clamp(at - 2., 0., 1.)), hues[4], clamp(at - 3., 0., 1.)), 0.);
+  c = at < 1. ? mix(hues[0], hues[1], at) : at < 2. ? mix(hues[1], hues[2], at - 1.) : at < 3. ? mix(hues[2], hues[3], at - 2.) : mix(hues[3], hues[4], at - 3.);
+  // Fire is torn upwards: what rises faster drags the rest along, and every tongue ends in a point.
+  float sway = (fb(vec2(p.x * 1.3, p.y * .9 - t * .5)) - .5) * y * .9; vec2 s = vec2(p.x + sway, p.y);
+  float big = fb(vec2(s.x * 2.9, s.y * 1. - t * .8)), warp = fb(vec2(s.x * 5.4 + big * 1.6, s.y * 1.9 - t * 1.5));
+  float lick = fb(vec2(s.x * 7.5 + warp * 2.4, s.y * 1.9 - t * 2.1 + big * 1.6)), vein = 1. - abs(2. * lick - 1.);
+  float rim = smoothstep(1., .62, off), foot = smoothstep(.02, .3, q.y - .07 * big);
+  float body = big * .95 + lick * .85 - .36 - y * (.42 + .5 * y) - (1. - rim) * .7;
+  float f = smoothstep(.0, .5, body), core = smoothstep(.22, .85, body) * vein * vein, haze = smoothstep(-.35, .5, body) * rim;
+  vec3 o = c * haze * .16 + c * f * (.38 + .55 * vein) + mix(c, vec3(1.), .5) * core * .5;
+  o *= foot * rim;
+  float a = clamp(max(o.r, max(o.g, o.b)), 0., 1.); gl_FragColor = vec4(min(o, vec3(1.)), a);
+}`;
+
+type Prog = { p: WebGLProgram; at: (n: string) => WebGLUniformLocation | null };
+interface Gl { c: HTMLCanvasElement; gl: WebGLRenderingContext; metal: Prog; flames: Prog; maps: Partial<Record<Kind, WebGLTexture>> }
+let g: Gl | null | undefined;
+const MAPS = { mold: moldMap, card: cardMap, basin: basinMap };
+/** Cyan, the colour everything hot has here unless it is told otherwise. */
+export const CYAN: Rgb = [0.05, 0.72, 0.93];
+
+const SIDE = 1024;
+const sharp = () => Math.min(2, devicePixelRatio || 1);
+function make(): Gl | null {
+  // One size for good: to change it costs a frame. No phone shows a mold with more points than this, and a power
+  // of two is what every build of Safari's engine can copy (the one for Linux falls over any other).
+  const c = document.createElement('canvas'); c.width = c.height = SIDE;
+  const gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  if (!gl) return null;
+  const prog = (src: string): Prog => {
+    const p = gl.createProgram()!;
+    for (const [kind, s] of [[gl.VERTEX_SHADER, 'attribute vec2 v; varying vec2 q; void main(){ q = v * .5 + .5; gl_Position = vec4(v, 0., 1.); }'], [gl.FRAGMENT_SHADER, src]] as const) { const h = gl.createShader(kind)!; gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); }
+    gl.bindAttribLocation(p, 0, 'v'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || gl.getAttachedShaders(p)!.map((h) => gl.getShaderInfoLog(h)).join());
+    const had = new Map<string, WebGLUniformLocation | null>();
+    return { p, at: (n) => { if (!had.has(n)) had.set(n, gl.getUniformLocation(p, n)); return had.get(n)!; } };
+  };
+  try {
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const it: Gl = { c, gl, metal: prog(METAL), flames: prog(FLAMES), maps: {} };
+    // Taken away by the system (the app was long in the background): begun anew at the next picture.
+    c.addEventListener('webglcontextlost', () => { g = undefined; fires.forEach((f) => (f.drawn = false)); }, { once: true });
+    return it;
+  } catch (e) { console.warn('No fire here:', e); return null; }
+}
+const loading = new Set<Kind>();
+function mapOf(it: Gl, kind: 'mold' | 'card' | 'basin') {
+  if (it.maps[kind]) return it.maps[kind];
+  if (loading.has(kind)) return null;
+  loading.add(kind);
+  const img = new Image(); img.src = MAPS[kind];
+  void img.decode().then(() => {
+    const { gl } = it, x = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, img);
+    for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    it.maps[kind] = x; wake();
+  }).catch(() => undefined).finally(() => loading.delete(kind));
+  return null;
+}
+
+/** `now` is how full or high it is, `hues` its colours, `t` its own time: one that was held goes on where it stood. */
+interface Lit { el: HTMLCanvasElement; fire: Fire; seen: boolean; drawn: boolean; now: number[]; hues: number[]; t: number }
+const fires = new Set<Lit>();
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const START = Math.random() * 60;
+
+const five = (f: Fire) => { const own = f.hues?.length ? f.hues : [CYAN]; return Array.from({ length: 5 }, (_, i) => own[Math.round((i / 4) * (own.length - 1))]).flat(); };
+
+function draw(f: Lit): boolean {
+  g ??= g === undefined ? make() : null;
+  if (!g) return true;
+  const { fire, el } = f, { gl } = g, flames = fire.kind === 'fire', b = el.clientWidth, h = el.clientHeight;
+  if (!b || !h) return false;
+  // Flames are soft anyway: a third of the points is enough for them.
+  const k = Math.min(flames ? 0.6 : sharp(), g.c.width / b, g.c.height / h), W = Math.floor(b * k), H = Math.floor(h * k);
+  const map = flames ? null : mapOf(g, fire.kind as 'mold');
+  if (!flames && !map) return false;
+  if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
+  const { p, at } = flames ? g.flames : g.metal;
+  gl.viewport(0, 0, W, H); gl.useProgram(p); gl.uniform1f(at('t'), START + f.t); gl.uniform2f(at('size'), W, H);
+  if (flames) {
+    gl.uniform3fv(at('hues[0]'), f.hues); gl.uniform1f(at('high'), f.now[0]);
+  } else {
+    gl.bindTexture(gl.TEXTURE_2D, map!); gl.uniform1f(at('kind'), fire.kind === 'mold' ? 0 : fire.kind === 'card' ? 1 : 2);
+    gl.uniform4f(at('pour'), f.now[0], f.now[1], f.now[2], f.now[3]); gl.uniform1f(at('back'), f.now[4]);
+    gl.uniform3fv(at('hue'), fire.hue ?? CYAN); gl.uniform3fv(at('backHue'), fire.backHue ?? CYAN);
+  }
+  gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const x = el.getContext('2d');
+  if (x) { x.globalCompositeOperation = 'copy'; x.drawImage(g.c, 0, g.c.height - H, W, H, 0, 0, W, H); }
+  return true;
+}
+
+const aims = (f: Fire) => (f.kind === 'fire' ? [f.high ?? 0.5] : [...Array.from({ length: 4 }, (_, i) => Math.max(0, Math.min(1, f.pour?.[f.kind === 'basin' ? 0 : i] ?? 0))), f.back ?? 0]);
+let frame = 0, last = 0, until = 0;
+/** Holds the fire still for so long: what the finger moves goes first. */
+export const calm = (ms: number) => { until = Math.max(until, performance.now() + ms); };
+function turn(now: number) {
+  frame = 0;
+  if (document.hidden) return;
+  const due = now - last > 30 && now > until, quiet = still(); let more = false;
+  if (due) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    for (const f of fires) {
+      if (!f.seen || ((quiet || f.fire.still) && f.drawn)) continue;
+      // Metal is poured, it does not jump: channel after channel, each until it is full.
+      const to = aims(f.fire); let room = f.fire.kind === 'fire' ? 0.6 * dt : 2.2 * dt;
+      f.now = f.now.map((v, i) => { if (quiet || f.fire.still) return to[i]; const d = to[i] - v, s = Math.sign(d) * Math.min(Math.abs(d), Math.max(0, room) * (0.25 + Math.min(1, Math.abs(d) * 2.2))); if (i < 4) room -= Math.abs(s); return Math.abs(d) < 0.0008 ? to[i] : v + s; });
+      if (f.fire.kind === 'fire') { const to = five(f.fire), k = quiet ? 1 : 1 - Math.exp(-dt * 4.5); f.hues = f.hues.map((v, i) => v + (to[i] - v) * k); }
+      f.t += dt; f.drawn = draw(f) || f.drawn;
+    }
+  }
+  for (const f of fires) if (f.seen && !(f.drawn && (quiet || f.fire.still))) more = true;
+  if (more) frame = requestAnimationFrame(turn);
+}
+function wake() { if (!frame && fires.size) frame = requestAnimationFrame(turn); }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', wake);
+const eye = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((all) => { for (const e of all) for (const f of fires) if (f.el === e.target) f.seen = e.isIntersecting; wake(); }, { rootMargin: '40px' });
+
+/** Lights a canvas. What comes back changes it (`set`) and puts it out (`out`). */
+export function light(el: HTMLCanvasElement, fire: Fire, from?: number[]) {
+  const f: Lit = { el, fire, seen: !eye, drawn: false, now: from ?? (fire.kind === 'fire' ? [0] : [0, 0, 0, 0, 0]), hues: five(fire), t: 0 };
+  fires.add(f); eye?.observe(el); wake();
+  return { set: (next: Fire) => { f.fire = next; f.drawn = false; wake(); }, out: () => { fires.delete(f); eye?.unobserve(el); } };
+}

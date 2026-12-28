@@ -11,7 +11,7 @@ import { CommanderPicker } from '../components/CommanderPicker';
 import { Light, Stack } from '../components/Deck';
 import { Disc } from '../components/Disc';
 import { ManaCost } from '../components/Mana';
-import { OnTable } from '../components/TableTop';
+import { flamesOf, OnMold } from '../components/Mold';
 import { readList } from '../decklist';
 import { partTo } from '../collection';
 import { canLead, countOf, decks, findList, preconFaces, preconList, precons, sideDecks, standing, type Found, type Precon } from '../decks';
@@ -125,7 +125,7 @@ function Pasted({ other }: { /** For another way to play: nobody has to lead it,
       <button type="button" className="back-link" onClick={() => setGot(null)}>‹ The list</button>
       {leader.length ? (
         <section className="lead">
-          <OnTable colors={chosen?.colorIdentity} lit={Math.min(100, n)}><span className="lead-card"><Stack art={face} n={n} /></span></OnTable>
+          <OnMold lit={Math.min(100, n)} burn={flamesOf([...new Set(leader.flatMap((l) => got.of.get(l)?.colorIdentity ?? []))])}><span className="lead-card"><Stack art={face} n={n} /></span></OnMold>
           <h1>{leader.map((l) => got.of.get(l)?.name).join(' and ')}</h1>
           <p className="muted">{standing(n)}</p>
           {able.length > 1 && <button type="button" className="btn ghost sm" onClick={() => setLeader([])}>Another commander</button>}
@@ -177,7 +177,7 @@ export default function NewDeck() {
     <main className="page new-deck">
       <Link to={partTo('decks')} className="back-link">‹ Decks</Link>
       <section className="lead first">
-        <OnTable><span className="lead-card"><Stack art={null} /></span></OnTable>
+        <OnMold><span className="lead-card"><Stack art={null} /></span></OnMold>
         <h1>New deck</h1>
       </section>
       <div className="discs">
