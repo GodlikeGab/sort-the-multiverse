@@ -120,7 +120,7 @@ export default function PrintingsPage() {
       <Link to={`/magic/projects/${pid}`} className="back-link">‹ Project</Link>
       <h1>Printings</h1>
       <div className="chosen">
-        <p className={`goal ${allPicked ? 'met' : ''}`}><span><b>{done}</b>of {deck.cards.length} chosen</span><span>{allPicked ? 'All set' : <><b>{deck.cards.length - done}</b>to go</>}</span></p>
+        <p className={`goal ${allPicked ? 'met' : ''}`}><span><b>{done}</b>of {deck.cards.length} chosen</span><span>{allPicked ? 'All set' : <><b>{deck.cards.length - done}</b> to go</>}</span></p>
         <Channel p={deck.cards.length ? done / deck.cards.length : 0} />
       </div>
       <div className="seg views" role="group" aria-label="Show">

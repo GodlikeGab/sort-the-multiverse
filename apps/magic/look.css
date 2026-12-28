@@ -61,6 +61,12 @@ h3 { font-size: 1.26rem; }
   --lit: linear-gradient(rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.16)), url('./iron/bright.webp') 50% 50% / 230px;
   --sheet: #0a0b0c;
 }
+/* No two plates beside each other are cut from the same spot of the sheet. */
+:is(.btn, .chip, .type-chip, .tab, .fold, .slip, .pebble, .disc, .smith, .land-plate, .plate, .duo label) { --iron: url('./iron/tile.webp') var(--at, 50% 50%) / 260px; --stone: var(--iron); --disc: url('./iron/stud.webp') 50% 50% / 101% 101% no-repeat, var(--iron); }
+:is(.btn, .chip, .type-chip, .tab, .fold, .slip, .pebble, .disc, .smith, .land-plate, .plate, .duo label):nth-child(5n + 2) { --at: -61px -143px; }
+:is(.btn, .chip, .type-chip, .tab, .fold, .slip, .pebble, .disc, .smith, .land-plate, .plate, .duo label):nth-child(5n + 3) { --at: -197px -38px; }
+:is(.btn, .chip, .type-chip, .tab, .fold, .slip, .pebble, .disc, .smith, .land-plate, .plate, .duo label):nth-child(5n + 4) { --at: -118px -211px; }
+:is(.btn, .chip, .type-chip, .tab, .fold, .slip, .pebble, .disc, .smith, .land-plate, .plate, .duo label):nth-child(5n + 5) { --at: -23px -92px; }
 .btn, .add-tile { border-radius: var(--r-c); }
 .input, select.input { border-radius: var(--r-c); box-shadow: var(--pit); }
 /* A field one writes in grows hot from its foot: no line goes round it. */
@@ -167,7 +173,7 @@ span.lead-card { cursor: default; }
 .dock-row a.active, .dock-row a.active:not(.dock-home) .tab-ico { color: #edeff0; }
 .dock-row a[data-pressed] { transform: none; opacity: 0.6; }
 .dock-row .dock-home, .dock-row .dock-home.active { width: 58px; background: none; box-shadow: none; }
-body::after { height: calc(var(--dock-h) + var(--dock-b) + 20px); background: linear-gradient(transparent, #000 20px); }
+body::after { height: calc(var(--dock-h) + var(--dock-b) + 12px); background: linear-gradient(transparent, #000 12px); }
 
 /* ---------- buttons ---------- */
 /* A bar of black iron; the one that leads the page is ground bright. No lines round it: the light on its upper edge and the dark under it are what makes it stand out. A finger pushes it in by a hair. */

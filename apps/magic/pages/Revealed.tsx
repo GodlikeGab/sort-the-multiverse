@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CountPill, Gone, None, Trouble, Wait } from '../../../shared/bits';
+import { CountPill, daysTo, Gone, None, Trouble, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
 import { usePull } from '../../../shared/pull';
 import { CardTile } from '../components/CardModal';
 import { Light, Stack } from '../components/Deck';
 import { Found, useHunt } from '../components/Found';
 import { LookSheet } from '../components/LookSheet';
-import { OnMold, SetSign } from '../components/Mold';
+import { flamesOf, OnMold, SetSign } from '../components/Mold';
 import { useLine } from '../components/Timeline';
 import { useLoad } from '../load';
 import { money, rateDay, useRate } from '../money';
@@ -25,6 +25,9 @@ function useSearch() {
   return (a: Ask) => { keepAsk(a); nav('/magic/search'); };
 }
 
+/** As on Sparks: the mold fills over the last hundred days, over a fire; once it is out it is full and the fire has gone down. */
+const ripe = (date: string) => { const n = Math.max(0, daysTo(date)); return { lit: Math.max(0, 100 - n), burn: n ? [] : undefined, high: 0.3 }; };
+
 /** The cards of a set: each once, the last revealed first while it is still coming, or every printing. */
 export function SetPage() {
   const code = useParams().code ?? '', sets = useLoad<SetFact[]>(allSets), [params, setParams] = useSearchParams(), search = useSearch();
@@ -41,7 +44,7 @@ export function SetPage() {
   return (
     <main className="page cards-page set-page">
       <header className="set-hero">
-        {set.icon && <OnMold lit={null}><SetSign src={set.icon} /></OnMold>}
+        {set.icon && <OnMold {...ripe(set.date)}><SetSign src={set.icon} /></OnMold>}
         <h1>{atColon(set.name)}</h1>
         <p className="muted">{long(set.date)}</p>
         <CountPill date={set.date} />
@@ -75,7 +78,7 @@ function Drops({ sale }: { sale: Sale }) {
     <main className="page cards-page drop-page">
       {face && lead?.raw && <Light src={face} colors={lead.raw.color_identity ?? []} />}
       <header className="set-hero">
-        <OnMold lit={null}><span className="lead-card"><Stack art={face ?? null} /></span></OnMold>
+        <OnMold {...ripe(sale.date)} burn={face ? flamesOf(lead?.raw?.color_identity) : undefined}><span className="lead-card"><Stack art={face ?? null} /></span></OnMold>
         <h1>{sale.title}</h1>
         <p className="muted">{sale.date > today ? 'Opens' : sale.date === today ? 'Opens today,' : 'Opened'} {long(sale.date)}</p>
         <CountPill date={sale.date} />

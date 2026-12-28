@@ -3,9 +3,7 @@
      mold    the round one a deck stands on: four channels to pour into, one for each temper
      card    the one a commander lies in: the same four round a card, seen from above
      basin   one wide channel seen from above, round a figure
-     beam    the one along the foot of the page, that the taskbar stands on
-     tile    a piece of the plain iron, for everything that is pressed
-     rim     the beaten edge of a plate, laid over the tile (its middle is cut out in parts.py); hot: the same, glowing
+     rim     the beaten edge of a plate, laid over the sheet it is cut from (plate.py; its middle is cut out in parts.py); hot: the same, glowing
      well    the edge of what is sunk into the iron, and the shade it throws
      stud    the edge of a round plate
      frame   a channel round a panel
@@ -110,19 +108,6 @@ elif what == 'card':
     block(card_at, 100, bands, STEPS[0] + 7.4, [(STEPS[0] + 10.4, -5), (STEPS[0] + 10.6, -9)], 1.2)
     loops([(1.2, 0), (.5, -.3), (.2, -1), (.2, -2.2)], card_at, 100, EDGE)       # the bed the card lies in
     loops([(.2, -2.2), (-8, -2.2), (-24, -2.2), (-CARD[0] / 2 + .2, -2.2)], card_at, 100, PIT)
-elif what == 'beam':
-    # A bar with its edges beaten round; the beam runs off both sides and stands on the edge of the phone.
-    (w, y0_, y1_), m = FRAME[what], forged(.42, 9, .8, (.28, .4))
-    hw, h0, h1 = w, -.3, y1_ - .004
-    r = .03; k = 24
-    def around(d):
-        p = []
-        for cx, cy, a0 in ((hw - r, h1 - r, 0), (r - hw, h1 - r, 90), (r - hw, h0 + r, 180), (hw - r, h0 + r, 270)):
-            p += [((cx + (r - d) * math.cos(math.radians(a0 + i * 90 / k))) / U, (cy + (r - d) * math.sin(math.radians(a0 + i * 90 / k))) / U) for i in range(k + 1)]
-        return p
-    e = .017
-    loops([(0, -9), (0, -3.8)] + [(e * (1 - math.cos(a)), -3.8 * (1 - math.sin(a))) for a in (i * math.pi / 16 for i in range(1, 9))], around, 4 * (k + 1), m)
-    p = around(e); mesh([(x * U, y * U, 0) for x, y in p], [tuple(range(len(p)))], m)
 elif what in ('rim', 'well', 'frame', 'stud', 'boss', 'far', 'near'):
     K = 24
     def plate_at(w, h, r):
@@ -177,8 +162,6 @@ elif what == 'back':
     s = c.splines.new('POLY'); s.points.add(len(P) - 1); s.use_cyclic_u = True
     for q, (x, y) in zip(s.points, P): q.co = ((x - 50) * .8 * U, (59 - y) * .8 * U, 0, 1)
     o = bpy.data.objects.new('a', c); bpy.context.collection.objects.link(o); o.location.z = .2 * U; c.materials.append(forged(.25, 16, 1.7, (.2, .34)))
-elif what == 'tile':
-    mesh([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], forged(.42, 8, .8, (.3, .42)))
 
 # ---------- the light: a cold window behind and above, a slit of it from the side; the fire brings the rest ----------
 def area(p, at, size, energy, color=(.93, .97, 1)):
