@@ -71,4 +71,4 @@ export const Ring = ({ p }: { p: number }) => (
 /** How far something is: metal running along a channel. Only slides, so it costs nothing to follow every card. */
 export const Channel = ({ p }: { p: number }) => <span className="channel" style={{ '--off': `${(Math.max(0, Math.min(1, p)) * 100 - 100).toFixed(2)}%` } as CSSProperties} aria-hidden><i /></span>;
 /** One channel with several things in it, side by side: how many of a hundred, and in what colour. */
-export const Split = ({ parts }: { parts: [number, string][] }) => <span className="channel alloy" aria-hidden>{parts.map(([n, c], i) => n > 0 && <i key={i} style={{ flexGrow: n, '--c': c } as CSSProperties} />)}</span>;
+export const Split = ({ parts }: { parts: [number, string][] }) => <span className="channel alloy" aria-hidden>{parts.map(([n, c], i) => n > 0 && <i key={i} className={c === 'transparent' ? 'empty' : undefined} style={{ flexGrow: n, '--c': c } as CSSProperties} />)}</span>;

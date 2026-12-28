@@ -12,9 +12,8 @@ import { Disc } from '../components/Disc';
 import { Heat, SPARK_COLORS, sparkle } from '../components/Forged';
 import { ring } from '../ring';
 import { LandPlan, LandPlate } from '../components/LandPlan';
-import { Basin, Channel, Ring } from '../components/Mold';
+import { Basin, Channel, Ring, Split } from '../components/Mold';
 import { pourOf } from '../pour';
-import { Threads } from '../components/Threads';
 import { NoProjects, StreakNow } from '../components/Shared';
 import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck';
 import { ChipBar } from '../components/ChipBar';
@@ -129,10 +128,9 @@ function RoundEnd({ p, st, fresh, busy, onNext, onUndo, onLands, children }: { p
         {st.complete ? on : <Disc to={to} ico="list" name="Cards" say="The cards of the temper" />}
       </div>
       {st.keep > 0 && (
-        <div className="narrowing" role="img" aria-label={`${st.total} cards in, ${st.cut} cut, ${st.keep} kept`}>
-          <strong>{st.total.toLocaleString()}</strong><span>cards</span>
-          <Threads total={st.total} kept={st.keep} to={st.keep / Math.max(1, st.total)} h={128} />
-          <strong className="figure">{st.keep.toLocaleString()}</strong><span>kept, {st.cut.toLocaleString()} cut</span>
+        <div className="yield">
+          <Split parts={[[st.keep, 'var(--heat)'], [st.total - st.keep, 'transparent']]} />
+          <p className="muted">{st.keep.toLocaleString()} kept, {st.cut.toLocaleString()} cut, of {st.total.toLocaleString()} cards</p>
         </div>
       )}
     </main>

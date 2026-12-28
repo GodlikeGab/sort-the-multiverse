@@ -11,7 +11,7 @@ import { Found, useHunt, type Hunt } from '../components/Found';
 import { LookSheet } from '../components/LookSheet';
 import { SearchBuilder, useFacts } from '../components/SearchBuilder';
 import { OracleText } from '../components/Mana';
-import { OnMold } from '../components/Mold';
+import { flamesOf, OnMold } from '../components/Mold';
 import { decks, forging, precons, sideDecks } from '../decks';
 import { emptyBuilder, type Builder } from '../query';
 import { toCard } from '../scryfall';
@@ -128,7 +128,7 @@ export default function Search() {
 
       {blank || short ? <>
         <section className="lead turn-up">
-          <button type="button" className="bare-btn" aria-label={random ? `Read ${random.name}` : 'Turn up a random card'} disabled={busy} onClick={() => (random ? setHeld(true) : void turnUp())}><OnMold lit={null}><span className="lead-card"><Stack art={face?.large ?? face?.normal ?? null} /></span></OnMold></button>
+          <button type="button" className="bare-btn" aria-label={random ? `Read ${random.name}` : 'Turn up a random card'} disabled={busy} onClick={() => (random ? setHeld(true) : void turnUp())}><OnMold lit={null} burn={face ? flamesOf(random.color_identity) : []} high={face ? 0.5 : 0.3}><span className="lead-card"><Stack art={face?.large ?? face?.normal ?? null} /></span></OnMold></button>
           <button type="button" className="btn" disabled={busy} onClick={() => void turnUp()}><i className="ink" data-ico="shuffle" aria-hidden />{random ? 'Another card' : 'A random card'}</button>
         </section>
         {past.length > 0 && <>

@@ -11,6 +11,7 @@ import { RateNote } from '../components/Prints';
 import { Shelf } from '../components/Shelf';
 import { Title } from '../components/Title';
 import { OnMold } from '../components/Mold';
+import { inFour } from '../pour';
 import { faceOf, standing, type Opened, type Shelf as Place } from '../decks';
 import { wakeKeyboard } from '../keyboard';
 import { money, useRate } from '../money';
@@ -61,7 +62,7 @@ function Decks({ place, all }: { place: Place; all: Opened[] }) {
       <Light src={faceOf(x)} colors={x.colors} />
       <Parts at={place} worth={{ figure: total || !cards.length ? money(total) : null, of: all.length === 1 ? 'in one deck' : `in ${all.length} decks` }} />
       <Shelf label="Your decks" at={at} setAt={(i) => { stood[place] = all[i].deck.id; setId(stood[place]); }} behind={[]} words={words} onOpen={() => nav(to, from)}
-        decks={all.map((d) => ({ id: d.deck.id, name: d.deck.name, art: faceOf(d), n: d.count, colors: d.colors, lit: Math.min(100, Math.round((d.count / Math.max(1, d.size)) * 100)) }))} />
+        decks={all.map((d) => ({ id: d.deck.id, name: d.deck.name, art: faceOf(d), n: d.count, colors: d.colors, pour: inFour((d.count / Math.max(1, d.size)) * 100) }))} />
       <section className="lead" ref={words}>
         <Fragment key={deck.id}>
           <Title of={deck.name}><Link to={to} {...from}>{deck.name}</Link><Crown pic={faceOf(x) && <img src={faceOf(x)!} alt="" />} name={deck.name} note={said(x) ?? undefined} /></Title>
