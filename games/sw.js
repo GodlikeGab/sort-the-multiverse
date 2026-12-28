@@ -6,11 +6,11 @@
 // Every app has its own copy of this file (the build fills in APP, SKIP and SHELL). The app at
 // the site root must leave the other apps' folders alone, since they sit inside its scope.
 const APP = "games";
-const CACHE = `stm-shell-${APP}-v5`;
+const CACHE = `stm-shell-${APP}-v6`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/arm-CF4PL2fE.webp","./assets/battery-C-mEOJ6V.webp","./assets/brush-Dsrl2uFh.webp","./assets/bag-DfGVgt1l.webp","./assets/bulb-vK4VDN_h.webp","./assets/cable-BDyDu2f_.webp","./assets/card-DBahvgzz.webp","./assets/chair-BVotZX1C.webp","./assets/charger-CQivsVm7.webp","./assets/console-CeshUplj.webp","./assets/controller-Cfe5kOhE.webp","./assets/desk-D0L8eX12.webp","./assets/download-DWBcmkP_.webp","./assets/drive-Dn6JPgKU.webp","./assets/fan-BkIh1KMI.webp","./assets/frame-CJXTjV4x.webp","./assets/game-DksYn2sW.webp","./assets/gpu-CPocpxxH.webp","./assets/handheld-D3MgdYLe.webp","./assets/headset-ABw9zKWz.webp","./assets/hub-DNSi7A2s.webp","./assets/keyboard-BHXmwWin.webp","./assets/lamp-66KrNwpt.webp","./assets/laptop-D0fKNgHN.webp","./assets/mat-22UelvbS.webp","./assets/mic-UWWyLPCp.webp","./assets/list-Trvrq5q5.webp","./assets/monitor-QYIbInFZ.webp","./assets/mouse-CgOrpBcm.webp","./assets/parcel-BveLse6Y.webp","./assets/phone-DSVGSGE_.webp","./assets/pc-DTzQNlUU.webp","./assets/plant-CXKMxT7S.webp","./assets/router-s-GZOOUj.webp","./assets/shelf-BibvqnEb.webp","./assets/sofa-Cw-p39Tn.webp","./assets/speaker-CXdECPdc.webp","./assets/spray-DrXwJrDa.webp","./assets/star-CGKETvOF.webp","./assets/tool-PArzC9sE.webp","./assets/webcam-CGn428Tg.webp","./assets/tv-CKlp9arr.webp","./assets/strip-CxZagYkc.webp","./assets/vr-8w59lglM.webp","./assets/index-CRRMugT6.css","./assets/index-DZ14DDAf.js","./assets/Add-D3PtMuns.js","./assets/SteamPage-CC4trXGs.js","./assets/BackupPage-CXJkdFxd.js","./assets/Help-C35ah7mS.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/almendra-DadPt8-H.woff2","./assets/mona-sans-BMVx8nn_.woff2","./assets/sign-DSvVcIJ1.webp","./assets/ledge-COyHHGc6.webp","./assets/cabinet-BuO7PXQH.webp","./assets/beam-BOWcQZ4-.webp","./assets/paper-6mtkZrjF.webp","./assets/board-BIHJGpFS.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/lair-DOA-uPKC.webp","./assets/bar-C21Ujss5.webp","./assets/cellar-BvmPK9bZ.webp","./assets/door-X-jkraNh.webp","./assets/hall-B8x62e_B.webp","./assets/hearth-Ce55TcCv.webp","./assets/hearth-low-D-NKbjkA.webp","./assets/arm-DusIiLZR.webp","./assets/bag-BQUGpG9I.webp","./assets/brush-BxZRdQ_f.webp","./assets/bulb-C7n9cDf2.webp","./assets/cable-Cz9naLiU.webp","./assets/battery-4jG1-Zjm.webp","./assets/card-BKCO3_B7.webp","./assets/chair-D6jC0aG0.webp","./assets/charger-CqO1ZpO4.webp","./assets/console-CCw8_CYY.webp","./assets/controller-CILd2p5U.webp","./assets/desk-CEOFAk-z.webp","./assets/download-A65N0Q9k.webp","./assets/drive-CU-dLs0h.webp","./assets/fan-CNnKtRib.webp","./assets/frame-BYest3m8.webp","./assets/gpu-Brp7WU2j.webp","./assets/game-DYxCNTvy.webp","./assets/handheld-8kD5D4Gf.webp","./assets/headset-BalkC7bW.webp","./assets/hub-C1Q1J2Wq.webp","./assets/keyboard-DX1LZILu.webp","./assets/lamp-BeX800Jv.webp","./assets/laptop-B20N_U2Z.webp","./assets/list-CNQTX9NO.webp","./assets/mat-DBMTHsNc.webp","./assets/mic-CDbP15dQ.webp","./assets/monitor-Dg5nWKTL.webp","./assets/mouse-DA8gysz7.webp","./assets/parcel-BKV8qa2-.webp","./assets/pc-Calo9Uge.webp","./assets/shelf-Dk41fIDq.webp","./assets/sofa-DDcHji-Z.webp","./assets/speaker-CU_EWNEB.webp","./assets/spray-Be0Ws4Zb.webp","./assets/star-B7xSOYih.webp","./assets/strip-B7tTjiQz.webp","./assets/tool-C6xkqGlY.webp","./assets/tv-ByDIFXJb.webp","./assets/vr-BJmuaY6L.webp","./assets/webcam-B4Ezc10h.webp","./assets/router-DrrKr_Kr.webp","./assets/plant-CSov6gtM.webp","./assets/phone-ID3nVLxz.webp","./assets/index-C5Ax0jv9.css","./assets/index-CUWju2Zj.js","./assets/Add-el_Cg_LX.js","./assets/SteamPage-Bnhr0AIz.js","./assets/BackupPage-BjXcnQQa.js","./assets/Help-CGRotdFs.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
@@ -19,7 +19,7 @@ const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + 
 // (the Magic app kept showing the old hub logo that way, December 2026).
 async function fill() {
   const c = await caches.open(CACHE);
-  await c.addAll(['./', './favicon.svg', './manifest.webmanifest'].map((u) => new Request(u, { cache: 'reload' })));
+  await c.addAll(['./', './favicon.png', './manifest.webmanifest'].map((u) => new Request(u, { cache: 'reload' })));
   // Their names change with their contents, so a saved one is always right. One that fails is fetched when needed.
   await Promise.allSettled(SHELL.map(async (u) => { if (!(await c.match(u))) await c.add(u); }));
 }
@@ -111,7 +111,7 @@ self.addEventListener('fetch', (e) => {
   // Scripts and styles: file names change with every build, so cached copies are always right.
   // Icons keep their names: bump CACHE when one changes.
   e.respondWith(
-    caches.match(req).then(
+    caches.match(req, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
