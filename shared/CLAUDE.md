@@ -1,6 +1,6 @@
 # The shared layer
 
-The same code in the four app repositories (Health, Games, Sports, Sort the Multiverse). Every file here is identical in all four, this one included. **A change to any of them belongs in all four**: make it once, copy the file to the other three, build all four, publish all four. When the owner asks for something "in every app", that is what it means. `diff -rq` the folders before committing.
+The same code in the four app repositories (Health, Games, Sports, Sort the Multiverse). They started as four identical copies. **Since December 28, 2026 each app has its own chat, and a chat changes only the copy in its own repository**, so the copies may drift apart in how things look. What they must keep the same is the data: what `app.ts`, `store.ts`, `db.ts` and `autosave.ts` store and back up. When a change there, or a repair, or something the owner wants "in every app", should reach the other three, say so to the owner in one line, to be asked for in those chats; never push to another app's repository.
 
 Only what an app's essential pages need lives here (the cut back to the foundation, December 25, 2026). What was taken out, and how to bring it back, is in each repository's `docs/add-ons.md`. `magic.ts` and `store.ts` name Magic's record types in every app because the backup format grew from them. Nothing here imports from `apps/`.
 

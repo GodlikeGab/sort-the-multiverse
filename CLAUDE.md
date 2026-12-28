@@ -14,14 +14,14 @@ This repository is **Sort the Multiverse** (the Magic app) only. Make every chan
 
 From now on: refine what is there. Build something new only when the owner asks for it, one thing at a time, finished and tested before the next; an idea is said in words, not built. Nothing that comes back may make a core page busier: it gets its own place behind a tap.
 
-**One app at a time (owner, December 26, 2026):** "Let's really build one app at a time", and this is the first. What they asked for then is in `apps/magic/CLAUDE.md`, *Decisions of the owner*.
+**One chat per app (owner, December 28, 2026):** each of the four apps has its own chat and moves on its own; this one works on Sort the Multiverse (and the simulator in `GodlikeGab/multiverse-play`) and never pushes to the other apps' repositories. Until then it was one app at a time, this one first (December 26); what they asked for then is in `apps/magic/CLAUDE.md`, *Decisions of the owner*.
 
 **One section at a time, each with a green light first (owner, December 27, 2026):** "Before you start working on anything, I'd like to give you the green light first"; "not only one app at a time, but like one section of each app at a time." So: say in a few plain words which section comes next and exactly what it will hold, wait for a clear yes, build that and nothing beside it, show it, and stop. A broad request ("polish everything", "redesign") is answered with such a proposal, never with a round of new features. Ideas may be talked about at any time, also while work goes on; talking about one is no green light.
 
 ## What is where
 
 - `apps/magic/`: the app. **Read `apps/magic/CLAUDE.md` before changing a page**: how each part works now, and the owner's decisions about it (nothing may sway a keep or cut decision).
-- `shared/`: what the four apps have in common. **Read `shared/CLAUDE.md` before changing the look, a sheet, storage or anything there**: the building blocks, the rules of the look, the traps. Its files are the same in the four repositories, so a change there belongs in all four.
+- `shared/`: what the four apps have in common. **Read `shared/CLAUDE.md` before changing the look, a sheet, storage or anything there**: the building blocks, the rules of the look, the traps. The other apps have their own copy: change only the one here (how, is at the top of that file).
 - `drawings/iron.py`: the iron of the app (molds, plates, ledges, edges, the back of a card), modeled and lit in Blender (`pip install bpy`), `signs.py` the signs of the taskbar; `iron.sh` draws all of it, `maps.py`, `parts.py` and `flow.mjs` make the files in `apps/magic/iron/`.
 - `drawings/chest.py`: the chest on the empty shelf of the Collection, made in the same way, saved as `apps/magic/chest.webp`.
 - `icons/magic/`: icons and logo (`node scripts/icons.mjs` draws them from `shared/logos.tsx`). `vite.config.ts`: the build, the manifest, the service worker. `scripts/deploy.mjs`: publishing. `scripts/lists.mjs` (`npm run lists`): brings the sets, Secret Lair sales and official decks up to today; it runs once a week by itself and commits to `main`, so pull before starting.
