@@ -22,7 +22,7 @@ From now on: refine what is there. Build something new only when the owner asks 
 
 - `apps/magic/`: the app. **Read `apps/magic/CLAUDE.md` before changing a page**: how each part works now, and the owner's decisions about it (nothing may sway a keep or cut decision).
 - `shared/`: what the four apps have in common. **Read `shared/CLAUDE.md` before changing the look, a sheet, storage or anything there**: the building blocks, the rules of the look, the traps. Its files are the same in the four repositories, so a change there belongs in all four.
-- `drawings/iron.py`: the iron of the app (molds, plates, ledges), modeled and lit in Blender (`pip install bpy`); `iron.sh` draws all of it, `maps.py` and `flow.mjs` make the files in `apps/magic/iron/`.
+- `drawings/iron.py`: the iron of the app (molds, plates, ledges, edges, the back of a card), modeled and lit in Blender (`pip install bpy`), `signs.py` the signs of the taskbar; `iron.sh` draws all of it, `maps.py`, `parts.py` and `flow.mjs` make the files in `apps/magic/iron/`.
 - `drawings/chest.py`: the chest on the empty shelf of the Collection, made in the same way, saved as `apps/magic/chest.webp`.
 - `icons/magic/`: icons and logo (`node scripts/icons.mjs` draws them from `shared/logos.tsx`). `vite.config.ts`: the build, the manifest, the service worker. `scripts/deploy.mjs`: publishing. `scripts/lists.mjs` (`npm run lists`): brings the sets, Secret Lair sales and official decks up to today; it runs once a week by itself and commits to `main`, so pull before starting.
 - `docs/add-ons.md`: everything set aside, and how to bring one back.

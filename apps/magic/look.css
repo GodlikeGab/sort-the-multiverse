@@ -43,6 +43,8 @@ h3 { font-size: 1.26rem; }
 :root {
   --iron: url('./iron/tile.webp') 50% 50% / 260px;
   --stone: var(--iron);
+  /* A round plate has its edge in the picture that lies over the tile; a plate with corners has it from `border-image` (*edges*). */
+  --disc: url('./iron/stud.webp') 50% 50% / 101% 101% no-repeat, var(--iron);
   --rim: linear-gradient(rgb(var(--frost) / 0.13), rgb(var(--frost) / 0.045));
   --foot: 0 1px 0 #000, 0 16px 26px -18px #000;
   --foot-in: 0 1px 0 #000;
@@ -64,7 +66,7 @@ h3 { font-size: 1.26rem; }
 /* A field one writes in grows hot from its foot: no line goes round it. */
 .input:focus, .input:focus-visible { background: linear-gradient(transparent 42%, rgb(20 150 190 / 0.26)), var(--sunk); box-shadow: var(--pit), inset 0 -2px 0 rgb(94 224 250 / 0.9), inset 0 -16px 22px -16px rgb(47 211 242 / 0.6); }
 .find-box .input { border-radius: var(--r-c); }
-.find-row > .pebble, .find-box + .pebble { width: 56px; height: 56px; border-radius: var(--r-c); }
+.find-row > .pebble, .find-box + .pebble { width: 56px; height: 56px; border-radius: var(--r-c); background: var(--iron); }
 :is(.seg, .tabs.lists, .verdicts) { border-radius: var(--r-c); box-shadow: var(--pit); }
 .seg button, .verdicts button { border-radius: 11px; }
 .tabs.lists .tab, .pick-tile { border-radius: 11px; }
@@ -76,7 +78,7 @@ h3 { font-size: 1.26rem; }
 @media (min-width: 701px) { .modal { border-radius: 24px; } }
 .toast { border-radius: 15px; background: linear-gradient(rgb(10 12 13 / 0.35), rgb(10 12 13 / 0.35)), var(--iron); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--lip), 0 14px 34px -8px #000; }
 .toast button { border-radius: 10px; }
-.modal .close { color: var(--text); background: var(--stone); box-shadow: var(--lip); }
+.modal .close { color: var(--text); background: var(--disc); box-shadow: 0 6px 12px -6px #000; }
 .trouble { border-radius: var(--r-c); background: linear-gradient(rgb(90 52 10 / 0.3), rgb(60 34 6 / 0.46)), var(--iron); box-shadow: var(--lip); }
 .trouble::before { background: var(--maybe); }
 .query, .count-pill:not(.soon), kbd { box-shadow: var(--pit); }
@@ -126,11 +128,8 @@ body:has(.page-light.lit)::before { opacity: 0; }
 .deck > i img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; filter: brightness(0.5) saturate(0.85); animation: fade 0.5s; }
 @keyframes fan-l { from { transform: rotate(0) scale(0.94); } }
 @keyframes fan-r { from { transform: rotate(0) scale(0.94); } }
-.deck > i::before, .card-back {
-  content: ''; display: block; width: 100%; height: 100%; border-radius: var(--round);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 10 100 100'%3E%3Cpath transform='translate(0 1.2)' fill='%23727a7e' d='M22 45h16v-3h40v6c-9 1-15 6-18 12l1 6 9 5v5H31v-5l9-5 1-6c-9-1-16-6-19-15z'/%3E%3Cpath transform='translate(0 0)' fill='%23050708' d='M22 45h16v-3h40v6c-9 1-15 6-18 12l1 6 9 5v5H31v-5l9-5 1-6c-9-1-16-6-19-15z'/%3E%3C/svg%3E") 50% 50% / 62% auto no-repeat, linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.45)), var(--iron);
-  box-shadow: inset 0 1px 0 rgb(var(--frost) / 0.34), inset 0 0 0 5px rgb(0 0 0 / 0.34), inset 0 0 0 7px #050708, inset 0 0 0 8px rgb(var(--frost) / 0.13);
-}
+/* Forged like everything else (drawings/iron.py, `back`). */
+.deck > i::before, .card-back { content: ''; display: block; width: 100%; height: 100%; border-radius: var(--round); background: url('./iron/back.webp') 50% 50% / 100% 100% no-repeat; }
 .deck > i:has(img)::before { display: none; }
 /* The same, small, where a project has no card to show. */
 .thumb-empty { display: block; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 30 80 56'%3E%3Cpath transform='translate(0 1.2)' fill='%23727a7e' d='M22 45h16v-3h40v6c-9 1-15 6-18 12l1 6 9 5v5H31v-5l9-5 1-6c-9-1-16-6-19-15z'/%3E%3Cpath transform='translate(0 0)' fill='%23050708' d='M22 45h16v-3h40v6c-9 1-15 6-18 12l1 6 9 5v5H31v-5l9-5 1-6c-9-1-16-6-19-15z'/%3E%3C/svg%3E") 50% 50% / 58% auto no-repeat, var(--iron); box-shadow: var(--lip); }
@@ -155,16 +154,19 @@ span.lead-card { cursor: default; }
 .dock { bottom: calc(-1 * var(--gap-fix, 0px)); padding: 0 6px calc(max(6px, env(safe-area-inset-bottom) - 6px) + var(--gap-fix, 0px)); background: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.72) 70%), url('./iron/beam.webp') 50% 0 / 520px 130px; box-shadow: 0 -10px 26px -6px #000; pointer-events: auto; }
 .dock-row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) 58px minmax(0, 1.2fr) minmax(0, 0.8fr) !important; padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .dock-row a { gap: 5px; height: var(--dock-h); padding-top: 2px; border-radius: 12px; color: #868a8c; }
-.dock-row .tab-ico { width: 24px; height: 24px; }
+/* Its signs are modeled (drawings/signs.py): steel, and with the fire lit where you are. */
+.dock-row .tab-ico { width: 33px; height: 33px; margin: -4px 0 -4px; background: url('./iron/signs.webp') calc(var(--n, 0) * 25%) 0 / 500% 200% no-repeat; filter: brightness(1.02); }
+.dock-row .tab-ico > * { display: none; }
+.dock-row a.active .tab-ico { background-position-y: 100%; }
+.dock-row > :nth-child(2) { --n: 1; } .dock-row > :nth-child(3) { --n: 2; } .dock-row > :nth-child(4) { --n: 3; } .dock-row > :nth-child(5) { --n: 4; }
+.dock-row .dock-home .tab-ico { width: 38px; height: 38px; }
 .dock-row .tab-label { white-space: nowrap; font-size: 0.69rem; font-weight: 520; font-stretch: 94%; }
 @media (max-width: 379px) { .dock-row .tab-label { font-stretch: 86%; } }
 .dock-row a::before, .dock-row a.active:not(.dock-home)::before { content: ''; position: absolute; z-index: -1; inset: 0 auto auto 50%; width: 64px; height: 44px; margin-left: -32px; border-radius: 50%; background: radial-gradient(closest-side, rgb(47 211 242 / 0.5), transparent); box-shadow: none; opacity: 0; transform: scale(0.5); transition: opacity 0.4s, transform 0.45s var(--ease-out); }
 .dock-row a.active::before, .dock-row a.active:not(.dock-home)::before { opacity: 1; transform: none; }
 .dock-row a.active, .dock-row a.active:not(.dock-home) .tab-ico { color: #edeff0; }
-.dock-row a.active :is(.riches, .jewel, .hot) { color: var(--heat-hi); }
 .dock-row a[data-pressed] { transform: none; opacity: 0.6; }
 .dock-row .dock-home, .dock-row .dock-home.active { width: 58px; background: none; box-shadow: none; }
-.dock-home .tab-ico { width: 27px; height: 27px; color: inherit; }
 body::after { height: calc(var(--dock-h) + var(--dock-b) + 34px); background: linear-gradient(transparent, #000 82%); }
 
 /* ---------- buttons ---------- */
@@ -194,8 +196,8 @@ body::after { height: calc(var(--dock-h) + var(--dock-b) + 34px); background: li
 .disc.big { color: var(--text); font-size: 1rem; }
 .disc.big b { font-weight: 560; }
 .disc-room { display: grid; place-items: center; height: 80px; }
-.disc-stone { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 60px; height: 60px; border-radius: 50%; background: var(--stone); box-shadow: var(--lip); transition: transform 0.2s var(--ease-out), filter 0.2s; }
-.big .disc-stone { width: 80px; height: 80px; background: var(--lit); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.4); }
+.disc-stone { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 60px; height: 60px; border-radius: 50%; background: var(--disc); box-shadow: 0 6px 12px -6px #000; transition: transform 0.2s var(--ease-out), filter 0.2s; }
+.big .disc-stone { width: 80px; height: 80px; background: url('./iron/stud-bright.webp') 50% 50% / 101% 101% no-repeat, var(--lit); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.4); }
 .disc-stone > .ink { position: relative; width: 23px; height: 23px; margin: 0; color: var(--text); }
 .disc-stone > em { position: relative; font: 380 1.9rem/1 var(--df); }
 .big .disc-stone > :is(.ink, em) { width: 31px; height: 31px; color: var(--on-accent); line-height: 31px; }
@@ -370,7 +372,7 @@ div.slip { cursor: default; padding-right: 12px; }
 .rounds > h2 + p, .alloy + p { margin-top: 12px; }
 /* A pebble: a small round one to press. */
 .pebbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
-.pebble { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text); background: var(--stone); box-shadow: var(--lip); font-family: var(--nf); font-size: 1.1rem; font-weight: 420; cursor: pointer; transition: transform 0.2s var(--ease-out), filter 0.2s, color 0.2s; }
+.pebble { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text); background: var(--disc); box-shadow: 0 6px 12px -6px #000; font-family: var(--nf); font-size: 1.1rem; font-weight: 420; cursor: pointer; transition: transform 0.2s var(--ease-out), filter 0.2s, color 0.2s; }
 .pebble > .ink { margin: 0; font-size: 20px; }
 .pebble.on { color: var(--heat-hi); }
 .pebble.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 16px -3px rgb(47 211 242 / 0.7), inset 0 0 12px -2px rgb(47 211 242 / 0.6); }
@@ -415,7 +417,7 @@ div.slip { cursor: default; padding-right: 12px; }
 .figure.wait { opacity: 0.4; }
 .round-now > .channel { margin: 16px 0 6px; }
 .round-now > h2 + p { margin-bottom: 8px; }
-.tr-dial { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--iron); box-shadow: var(--lip); }
+.tr-dial { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--disc); box-shadow: 0 6px 12px -6px #000; }
 .tr-dial .ring { left: 5px; top: 5px; width: calc(100% - 10px); height: calc(100% - 10px); }
 .new-cards { display: grid; justify-items: center; gap: 4px; }
 .new-cards .btn { margin-top: 8px; }
@@ -645,7 +647,7 @@ div.slip { cursor: default; padding-right: 12px; }
 /* The stamp of a decision: a piece of iron whose sign grows hot from its foot up as the card is carried, and once it is, it counts. */
 .seal { position: absolute; left: 50%; top: 42%; width: 128px; height: 128px; opacity: 0; transform: translate(-50%, -50%) scale(0.7); will-change: transform, opacity; transition: opacity 0.2s; }
 .seal-stone, .seal-set { position: absolute; inset: 0; border-radius: 50%; }
-.seal-stone { background: var(--iron); box-shadow: var(--lip), 0 18px 40px -12px #000, 0 0 0 6px rgb(4 7 8 / 0.5); }
+.seal-stone { background: var(--disc); box-shadow: 0 18px 40px -12px #000, 0 0 0 6px rgb(4 7 8 / 0.5); }
 .seal > .seal-sign { background: #060809; }
 .seal-lit { position: absolute; inset: 0; overflow: hidden; transform: translate3d(0, 100%, 0); will-change: transform; }
 .seal-lit > span { position: absolute; inset: 0; transform: translate3d(0, -100%, 0); will-change: transform; }
@@ -833,7 +835,7 @@ img[src*='.svg'][data-wait] { background: none; }
 .owned-card .tile + small { margin-top: 20px; }
 .owned-card small { color: #b2b5b6; font-size: 0.75rem; line-height: 15px; text-align: center; text-shadow: 0 1px 1px #000; }
 /* How many there are: a small stone on the foot of the card. */
-.tile > .count { position: absolute; left: 50%; bottom: -10px; display: grid; place-items: center; box-sizing: border-box; min-width: 27px; height: 27px; margin-left: -13.5px; padding: 0 6px; border-radius: 14px; color: #e6e8e9; background: linear-gradient(#2b3134, #131517) padding-box, var(--rim) border-box; box-shadow: 0 2px 5px rgb(0 0 0 / 0.7); font-family: var(--nf); font-size: 0.875rem; font-weight: 420; line-height: 1; }
+.tile > .count { position: absolute; left: 50%; bottom: -10px; display: grid; place-items: center; box-sizing: border-box; min-width: 27px; height: 27px; margin-left: -13.5px; padding: 0 6px; border-radius: 14px; color: #e6e8e9; background: var(--iron); box-shadow: 0 2px 5px rgb(0 0 0 / 0.7); font-family: var(--nf); font-size: 0.875rem; font-weight: 420; line-height: 1; }
 .tile:has(> .count) { overflow: visible; }
 .tile:has(> .count) img { border-radius: inherit; }
 .owned-card b.none { color: var(--text-faint); }
@@ -874,7 +876,7 @@ button.land-plate { all: unset; box-sizing: border-box; position: relative; disp
 .in-plan p { grid-template-columns: auto auto; }
 .slide { -webkit-appearance: none; appearance: none; width: 100%; max-width: 330px; height: 46px; margin: 12px 0 4px; background: none; cursor: pointer; }
 .slide::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, transparent calc(17px + (100% - 34px) * var(--p, 0)), #07090a 0), url('./iron/flow.webp') 0 50% / 420px 100%, var(--heat); box-shadow: inset 0 1px 3px #000, 0 1px 0 rgb(var(--frost) / 0.16); }
-.slide::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -11px; border-radius: 50%; background: var(--stone); box-shadow: var(--lip); }
+.slide::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -11px; border-radius: 50%; background: var(--disc); box-shadow: 0 6px 12px -6px #000; }
 .slide:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: 2px; border-radius: 23px; }
 .lands-btn b { font-family: var(--nf); font-size: 1.16rem; font-weight: 420; letter-spacing: -0.03em; }
 .lands-btn .ink { margin: 0; font-size: 24px; }
@@ -1031,7 +1033,7 @@ a.stop:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset:
 .stop small { color: var(--text-dim); font-size: 0.8125rem; }
 .line > :is(.set, .open) .when { color: var(--text); font-size: 1.06rem; }
 .line > :is(.set, .open) strong { font-family: var(--df); font-size: 1.14rem; font-weight: 400; line-height: 1.14; }
-.stop-dial { justify-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--stone); box-shadow: var(--lip); }
+.stop-dial { justify-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--disc); box-shadow: 0 6px 12px -6px #000; }
 .line > :is(.set, .open) .stop-dial { width: 74px; height: 74px; box-shadow: var(--foot-low), 0 12px 20px -10px #000; }
 .stop-dial img { width: 19px; height: 19px; object-fit: contain; filter: invert(1); opacity: 0.86; }
 .line > .set .stop-dial img { width: 36px; height: 36px; opacity: 1; }
@@ -1092,3 +1094,15 @@ a.stop:focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset:
 .safe-ring :is(strong, span) { z-index: 1; text-shadow: 0 2px 3px rgb(0 0 0 / 0.8); }
 .safe-ring strong { font-size: 3rem; }
 .safe-hero { isolation: isolate; gap: 24px; margin-top: 14px; }
+
+/* ---------- edges ---------- */
+/* The beaten shoulder of every plate, and the wall of everything that is sunk: modeled and lit (drawings/iron.py,
+   parts.py), laid over the tile. `--c-r` is the plate's own corner. */
+:is(.btn:not(.ghost, .danger), .chip, .type-chip, .tabs:not(.lists) .tab, .toast, .trouble, .fold, .slip, button.land-plate, .smith, .duo label, .plate, .find-row > .pebble, .find-box + .pebble):not(.bare) { border: 0 solid transparent; border-image: url('./iron/rim.webp') 80 / calc(var(--c-r, 14px) * 1.43); }
+:is(.chip, .type-chip, .tabs:not(.lists) .tab) { --c-r: 9px; }
+.smith { --c-r: 24px; } .duo label { --c-r: 12px; } button.land-plate { --c-r: 12px; } .toast { --c-r: 15px; }
+.btn.primary:not(.danger, :disabled) { border-image-source: url('./iron/rim-bright.webp'); }
+.switch-row > i::before { border: 0 solid transparent; border-image: url('./iron/rim-bright.webp') 80 / 13px; }
+:is(.chip, .type-chip, .tabs:not(.lists) .tab, .smith).on { border-image-source: url('./iron/rim-hot.webp'); }
+:is(.input, select.input, .seg, .tabs.lists, .verdicts, .query, .steps, .cost p, .figures dl > div) { border: 0 solid transparent; border-image: url('./iron/well.webp') 80 / calc(var(--c-r, 14px) * 1.43); }
+.seg.wrap { border-radius: var(--r-c); } .seg.wrap button { border-radius: 11px; }

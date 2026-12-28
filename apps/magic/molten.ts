@@ -79,9 +79,10 @@ void main(){
   float la = max(l.r, max(l.g, l.b)); gl_FragColor = vec4(mix(l, c, m), mix(la, 1., m));
 }`;
 /** Flames, from the foot of the picture up. */
-const FLAMES = HEAD + `uniform vec3 hues[5]; uniform float high;
+const FLAMES = HEAD + `uniform vec3 hues[5]; uniform float high, fold;
 void main(){
-  vec2 p = vec2((q.x - .5) * size.x / size.y, q.y); float off = abs(q.x - .5) * 2., y = p.y / (.34 + .6 * high);
+  // A fire that stands still (reduced motion) stands the same on both sides.
+  vec2 p = vec2(mix(q.x - .5, .62 - abs(q.x - .5), fold) * size.x / size.y, q.y); float off = abs(q.x - .5) * 2., y = p.y / (.34 + .6 * high);
   // Each colour has its own part of the fire, and they lick into each other.
   float at = clamp(q.x + (no(vec2(q.x * 3., q.y * 2.4 - t * .5)) - .5) * .34, 0., 1.) * 4.; vec3 c = mix(mix(hues[0], hues[1], clamp(at, 0., 1.)), mix(mix(hues[2], hues[3], clamp(at - 2., 0., 1.)), hues[4], clamp(at - 3., 0., 1.)), 0.);
   c = at < 1. ? mix(hues[0], hues[1], at) : at < 2. ? mix(hues[1], hues[2], at - 1.) : at < 3. ? mix(hues[2], hues[3], at - 2.) : mix(hues[3], hues[4], at - 3.);
@@ -164,7 +165,7 @@ function draw(f: Lit): boolean {
   const { p, at } = flames ? g.flames : g.metal;
   gl.viewport(0, 0, W, H); gl.useProgram(p); gl.uniform1f(at('t'), START + f.t); gl.uniform2f(at('size'), W, H);
   if (flames) {
-    gl.uniform3fv(at('hues[0]'), f.hues); gl.uniform1f(at('high'), f.now[0]);
+    gl.uniform3fv(at('hues[0]'), f.hues); gl.uniform1f(at('high'), f.now[0]); gl.uniform1f(at('fold'), still() ? 1 : 0);
   } else {
     gl.bindTexture(gl.TEXTURE_2D, map!); gl.uniform1f(at('kind'), fire.kind === 'mold' ? 0 : fire.kind === 'card' ? 1 : 2);
     gl.uniform4f(at('pour'), f.now[0], f.now[1], f.now[2], f.now[3]); gl.uniform1f(at('back'), f.now[4]);

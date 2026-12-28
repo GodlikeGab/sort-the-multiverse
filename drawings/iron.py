@@ -5,6 +5,13 @@
      basin   one wide channel seen from above, round a figure
      beam    the one along the foot of the page, that the taskbar stands on
      tile    a piece of the plain iron, for everything that is pressed
+     rim     the beaten edge of a plate, laid over the tile (its middle is cut out in parts.py); hot: the same, glowing
+     well    the edge of what is sunk into the iron, and the shade it throws
+     stud    the edge of a round plate
+     frame   a channel round a panel
+     boss    the collar the round button in the middle of a table sits in, with a channel round it
+     back    the back of a card: a plate with an anvil standing out of it
+     far, near   the two beds of a table that lies back, wider towards the eye
    cold: empty. hot: metal in every channel, and its light on the iron. mask: where that metal is seen, white.
    The mold is seen by the eye the page has: a plane turned by 70 degrees, a perspective of 2.24 and its origin at
    -0.574, all in widths of the mold (look.css). drawings/iron.sh makes everything, maps.py what the living metal needs."""
@@ -63,6 +70,7 @@ def loops(profile, at, k, m, deg=32):
     v = [(x * U, y * U, z * U) for d, z in profile for x, y in at(d)]
     return mesh(v, [(i * k + a, i * k + (a + 1) % k, (i + 1) * k + (a + 1) % k, (i + 1) * k + a) for i in range(len(profile) - 1) for a in range(k)], m, deg)
 def round_at(r): return [(r * math.cos(a / 360 * math.tau), r * math.sin(a / 360 * math.tau)) for a in range(360)]
+def round_at_offset(r0): return lambda d: round_at(r0 + d)
 def card_at(d):
     """The outline of a card, `d` outside it."""
     w, h, r = CARD[0] / 2 + d, CARD[1] / 2 + d, max(.01, CORNER + d); p = []
@@ -115,6 +123,60 @@ elif what == 'beam':
     e = .017
     loops([(0, -9), (0, -3.8)] + [(e * (1 - math.cos(a)), -3.8 * (1 - math.sin(a))) for a in (i * math.pi / 16 for i in range(1, 9))], around, 4 * (k + 1), m)
     p = around(e); mesh([(x * U, y * U, 0) for x, y in p], [tuple(range(len(p)))], m)
+elif what in ('rim', 'well', 'frame', 'stud', 'boss', 'far', 'near'):
+    K = 24
+    def plate_at(w, h, r):
+        def at(d):
+            q, p = max(.05, r + d), []
+            for cx, cy, a0 in ((w + d - q, h + d - q, 0), (q - w - d, h + d - q, 90), (q - w - d, q - h - d, 180), (w + d - q, q - h - d, 270)):
+                p += [(cx + q * math.cos(math.radians(a0 + i * 90 / K)), cy + q * math.sin(math.radians(a0 + i * 90 / K))) for i in range(K + 1)]
+            return p
+        return at
+    def turn(a, b, r0, r1, up, n=10):
+        """A quarter round from distance a to b: `up` starts steep and ends flat."""
+        return [((a + (b - a) * (1 - math.cos(i * math.pi / 2 / n))) if up else (a + (b - a) * math.sin(i * math.pi / 2 / n)), (r0 + (r1 - r0) * math.sin(i * math.pi / 2 / n)) if up else (r0 + (r1 - r0) * (1 - math.cos(i * math.pi / 2 / n)))) for i in range(n + 1)]
+    N4 = 4 * (K + 1); face = forged(.3, 20, 1.25, (.24, .4)); warm = forged(.3, 20, 1.25, (.24, .4))
+    if what in ('rim', 'stud'):
+        at = plate_at(30, 30, 14) if what == 'rim' else round_at_offset(31)
+        k = N4 if what == 'rim' else 360
+        # down at the edge, a beaten shoulder, then the face
+        loops([(0, -9), (0, -2.6)] + turn(0, -3.4, -2.6, 0, True) + [(-6, .02), (-9, 0), (-14, 0)], at, k, face, 60)
+    elif what == 'well':
+        at = plate_at(30, 30, 14); loops([(6, 0), (.9, 0)] + turn(.9, -1.6, 0, -4.2, False), at, N4, face, 60); loops([(-1.6, -4.2), (-4, -4.6), (-10, -4.6), (-13.9, -4.6)], at, N4, PIT)
+    elif what == 'frame':
+        # The panel's own edge, then the channel: 10 from the edge to its middle, 9 wide.
+        at = plate_at(48, 48, 28); loops([(0, -9), (0, -2.2)] + turn(0, -2.6, -2.2, 0, True) + [(-4, 0)] + turn(-4.6, -5.8, 0, -1.4, False), at, N4, face, 60)
+        loops([(-5.8 - 4.2 * (1 - math.cos(a)), -1.4 - 3.6 * math.sin(a) ** .7) for a in (i * math.pi / 16 for i in range(17))], at, N4, PIT)
+        loops([(-14.2, -1.4)] + [(-x, z) for x, z in ((14.4, -.9), (14.9, -.35), (15.7, 0), (17, 0), (18, -.3), (18.6, -1.2), (18.8, -4))], at, N4, face, 60)
+    elif what == 'boss':
+        at = round_at_offset(0)
+        # From outside in: a shoulder that lies on the slab, the land, the channel for the turn, a lip, the seat of the button.
+        loops([(60, -9), (60, -2.5)] + turn(60, 56.6, -2.5, 0, True) + [(54, .1), (52, 0)] + turn(51.4, 50, 0, -1.6, False), at, 360, face, 60)
+        loops([(50 - 3.4 * (1 - math.cos(a)), -1.6 - 3.4 * math.sin(a) ** .7) for a in (i * math.pi / 16 for i in range(17))], at, 360, PIT)
+        loops([(43.2, -1.6), (43, -.8), (42.4, -.2), (41.6, 0), (40.8, -.3), (40.4, -1.4), (40.2, -5)], at, 360, face, 60); loops([(40.2, -5), (30, -5.4), (.01, -5.4)], at, 360, PIT)
+    else:
+        # A bed with its sides running out towards the eye: 12 from the edge far away, -8 near (scene.ts, `inset`).
+        lo, hi = ((8.6, 12) if what == 'far' else (-3, 1.3))      # the inset at its foot and at its top
+        def at(d):
+            p, r = [], max(.05, 20 + d); hh = 96 + d
+            wt, wb = 195 - hi - 5 + d, 195 - lo - 5 + d
+            side = lambda y: wb + (wt - wb) * (y + hh) / (2 * hh)
+            for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+                for i in range(K + 1):
+                    a = math.radians(a0 + i * 90 / K); y = sy * (hh - r) + r * math.sin(a); p.append((sx * (side(sy * (hh - r)) - r) + r * math.cos(a), y))
+            return p
+        loops([(4, 0), (1.4, 0)] + turn(1.2, -2.6, 0, -7, False), at, N4, face, 60); loops([(-2.6, -7), (-6, -7.6), (-20, -7.6), (-60, -7.6), (-95, -7.6)], at, N4, forged(.2, 9, .42, (.5, .7)))
+elif what == 'back':
+    # A plate the size of a card, a fine step all around, and the anvil forged out of its middle.
+    face = forged(.34, 16, 1.0, (.26, .44)); k = 100
+    loops([(0, -6), (0, -1.4), (-.4, -.5), (-1.1, 0), (-4.6, 0), (-5.1, -.9), (-5.8, -1.1), (-6.5, -1.1)], card_at, k, face, 60)
+    mesh([(x * U, y * U, -1.1 * U) for x, y in ((-46, -66), (46, -66), (46, 66), (-46, 66))], [(0, 1, 2, 3)], face)
+    def bez(a, b, c, d): return [tuple((1 - s) ** 3 * a[j] + 3 * (1 - s) ** 2 * s * b[j] + 3 * (1 - s) * s * s * c[j] + s ** 3 * d[j] for j in (0, 1)) for s in (i / 14 for i in range(1, 15))]
+    P = [(22, 45), (38, 45), (38, 42), (78, 42), (78, 48), *bez((78, 48), (69, 49), (63, 54), (60, 60)), (61, 66), (70, 71), (70, 76), (31, 76), (31, 71), (40, 66), (41, 60), *bez((41, 60), (32, 59), (25, 54), (22, 45))]
+    c = bpy.data.curves.new('a', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; b = .8 * U; c.extrude = 1.1 * U; c.bevel_depth = b; c.bevel_resolution = 3; c.offset = -b
+    s = c.splines.new('POLY'); s.points.add(len(P) - 1); s.use_cyclic_u = True
+    for q, (x, y) in zip(s.points, P): q.co = ((x - 50) * .8 * U, (59 - y) * .8 * U, 0, 1)
+    o = bpy.data.objects.new('a', c); bpy.context.collection.objects.link(o); o.location.z = .2 * U; c.materials.append(forged(.25, 16, 1.7, (.2, .34)))
 elif what == 'tile':
     mesh([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], forged(.42, 8, .8, (.3, .42)))
 
