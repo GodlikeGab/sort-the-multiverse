@@ -11,7 +11,7 @@ const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const PATIENCE = 2500; // how long an app that opens waits for a newer version of itself
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/nhl-goals-B8cPoJyW.webp","./assets/nfl-BEjnUywQ.webp","./assets/nfl-goals-BSa7QUqG.webp","./assets/nba-Dn1f4t52.webp","./assets/nba-goals-rKI-_G5u.webp","./assets/nhl-TO-7FJlh.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-bgpX3fN_.css","./assets/index-B32kQ87T.js","./assets/BackupPage-Dlscmgo_.js","./assets/Bets-BpRG4WIj.js","./assets/market-D7-PiqCw.js","./assets/Stats-BATDpAdX.js","./assets/Help-B_Sy3r5f.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/nhl-goals-B8cPoJyW.webp","./assets/nfl-goals-BSa7QUqG.webp","./assets/nhl-TO-7FJlh.webp","./assets/nba-Dn1f4t52.webp","./assets/nfl-BEjnUywQ.webp","./assets/nba-goals-rKI-_G5u.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DBELaIz6.css","./assets/index-DWeKrnXC.js","./assets/BackupPage-DLXy7KhC.js","./assets/Bets-aV7pNIJ7.js","./assets/market-B_aFWU9F.js","./assets/Stats-DJPscnWI.js","./assets/Help-q-5oS4vx.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
