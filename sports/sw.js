@@ -9,8 +9,9 @@ const APP = "sports";
 const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
+const PATIENCE = 2500; // how long an app that opens waits for a newer version of itself
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/mark-D0ctLh1a.webp","./assets/concrete-CKxRZOXd.webp","./assets/bright-BDF0hicH.webp","./assets/steel-CjEeu7OH.webp","./assets/board-nfl-DYgK_tGj.webp","./assets/screen-BlBCPhXP.webp","./assets/beam-inzXclWW.webp","./assets/board-CLsVPDhJ.webp","./assets/nhl-CwwUUflS.webp","./assets/nhl-goals-g-Of42x8.webp","./assets/nfl-D4LDDIu4.webp","./assets/nfl-crowd-D6uJ7zfm.webp","./assets/nfl-goals-DTo4X9D8.webp","./assets/nhl-crowd-CUUroG9W.webp","./assets/nba-Df0--at8.webp","./assets/nba-crowd-B9PEYnV_.webp","./assets/nba-goals-CNrOvVH4.webp","./assets/nhl-far-PT6CHs7q.webp","./assets/nhl-far-crowd-Byro52YQ.webp","./assets/nba-far-9iDtfOuK.webp","./assets/nba-far-crowd-BoTl39a8.webp","./assets/nfl-far-D2z7zv5l.webp","./assets/nfl-far-crowd-CnwZ6TMb.webp","./assets/mics-CtBLnZU2.webp","./assets/nhl-room-nHR2XYh0.webp","./assets/nhl-jersey-Cp2qH_nM.webp","./assets/nhl-gear-Pq9QZPaR.webp","./assets/nfl-room-Iv-e6Ezw.webp","./assets/nfl-jersey-Xy2j2AAJ.webp","./assets/nfl-gear-Z4jb1U1v.webp","./assets/nba-room-CvOyVOCy.webp","./assets/nba-jersey-CzJmQFzL.webp","./assets/nba-gear-Dodq65mk.webp","./assets/podium-B13_78oZ.webp","./assets/stock-cLTkaUE6.webp","./assets/playbook-Don6bmhB.webp","./assets/chalk-BX3R1n4K.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DO1kt_vn.css","./assets/index-D94I6-ad.js","./assets/BackupPage-Bhyi8IIK.js","./assets/Bets-B1EfgFem.js","./assets/market-PZSdxvGn.js","./assets/Stats-CaoGustn.js","./assets/Help-CxBlHCAH.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/mark-D0ctLh1a.webp","./assets/steel-CjEeu7OH.webp","./assets/concrete-CKxRZOXd.webp","./assets/bright-BDF0hicH.webp","./assets/screen-BlBCPhXP.webp","./assets/beam-inzXclWW.webp","./assets/board-CLsVPDhJ.webp","./assets/board-nfl-DYgK_tGj.webp","./assets/nhl-CwwUUflS.webp","./assets/nhl-crowd-CUUroG9W.webp","./assets/nhl-goals-g-Of42x8.webp","./assets/nfl-D4LDDIu4.webp","./assets/nfl-crowd-D6uJ7zfm.webp","./assets/nfl-goals-DTo4X9D8.webp","./assets/nba-Df0--at8.webp","./assets/nba-crowd-B9PEYnV_.webp","./assets/nba-goals-CNrOvVH4.webp","./assets/nhl-far-crowd-Byro52YQ.webp","./assets/nba-far-9iDtfOuK.webp","./assets/nhl-far-PT6CHs7q.webp","./assets/nba-far-crowd-BoTl39a8.webp","./assets/nfl-far-D2z7zv5l.webp","./assets/nfl-far-crowd-CnwZ6TMb.webp","./assets/mics-CtBLnZU2.webp","./assets/nhl-room-nHR2XYh0.webp","./assets/nhl-jersey-Cp2qH_nM.webp","./assets/nhl-gear-Pq9QZPaR.webp","./assets/nfl-room-Iv-e6Ezw.webp","./assets/nfl-jersey-Xy2j2AAJ.webp","./assets/nfl-gear-Z4jb1U1v.webp","./assets/nba-room-CvOyVOCy.webp","./assets/nba-jersey-CzJmQFzL.webp","./assets/nba-gear-Dodq65mk.webp","./assets/podium-B13_78oZ.webp","./assets/stock-cLTkaUE6.webp","./assets/playbook-Don6bmhB.webp","./assets/chalk-BX3R1n4K.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-DO1kt_vn.css","./assets/index-4ix_70vr.js","./assets/BackupPage-6qyaw87c.js","./assets/Bets-BIQcY9Ps.js","./assets/market-7lo5bNu3.js","./assets/Stats-CwgYFqAR.js","./assets/Help-CSfTy-iS.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
@@ -93,18 +94,20 @@ self.addEventListener('fetch', (e) => {
   // The page itself: newest version when online, saved copy when offline.
   // "no-cache" asks the server every time, so an update shows on the next open
   // instead of up to 10 minutes later (GitHub Pages lets browsers reuse the page that long).
+  // On a line that hangs (one bar, a lift) nothing answers and nothing fails for a minute, and the screen
+  // stayed black that long: after PATIENCE the saved copy opens, and the newest is kept for the next time.
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-        .then(async (res) => {
-          // The server is having a bad moment: the saved copy opens instead, and is never overwritten by an error page.
-          if (!res.ok) return (await caches.open(CACHE).then((c) => c.match('./'))) ?? res;
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-          return res;
-        })
-        .catch(() => caches.open(CACHE).then((c) => c.match('./'))),
-    );
+    const saved = () => caches.open(CACHE).then((c) => c.match('./'));
+    const newest = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(async (res) => {
+      // The server is having a bad moment: the saved copy opens instead, and is never overwritten by an error page.
+      if (!res.ok) return (await saved()) ?? res;
+      const copy = res.clone();
+      e.waitUntil(caches.open(CACHE).then((c) => c.put('./', copy)));
+      return res;
+    });
+    const late = new Promise((ok) => setTimeout(ok, PATIENCE)).then(saved).then((hit) => hit ?? newest);
+    e.waitUntil(newest.catch(() => {}));
+    e.respondWith(Promise.race([newest, late]).catch(saved));
     return;
   }
 
