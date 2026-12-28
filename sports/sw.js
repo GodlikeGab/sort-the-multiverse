@@ -10,7 +10,7 @@ const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
 const SKIP = []; // folders under this scope that belong to other apps
-const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/screen-BlBCPhXP.webp","./assets/beam-BvrOFBLM.webp","./assets/mark-D0ctLh1a.webp","./assets/board-CLsVPDhJ.webp","./assets/board-nfl-DYgK_tGj.webp","./assets/nhl-DaPVxHrW.webp","./assets/nhl-crowd-CUUroG9W.webp","./assets/nhl-goals-g-Of42x8.webp","./assets/nfl-Cuc-zc6U.webp","./assets/nfl-crowd-D6uJ7zfm.webp","./assets/nfl-goals-DTo4X9D8.webp","./assets/nba-DGYNvr3F.webp","./assets/nba-crowd-B9PEYnV_.webp","./assets/nba-goals-CNrOvVH4.webp","./assets/podium-B13_78oZ.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-CEGBLT_f.css","./assets/index-DJpxpPaz.js","./assets/BackupPage-BFX78BMe.js","./assets/Bets-JIeMgbmU.js","./assets/Stats-BuB55YwR.js","./assets/Help-BI3t7Vzj.js"]; // every script and style of this version: a page not opened yet works offline too
+const SHELL = ["./assets/mona-sans-BMVx8nn_.woff2","./assets/mark-D0ctLh1a.webp","./assets/screen-BlBCPhXP.webp","./assets/beam-BvrOFBLM.webp","./assets/board-CLsVPDhJ.webp","./assets/board-nfl-DYgK_tGj.webp","./assets/nhl-crowd-CUUroG9W.webp","./assets/nhl-goals-g-Of42x8.webp","./assets/nhl-DaPVxHrW.webp","./assets/nfl-crowd-D6uJ7zfm.webp","./assets/nfl-goals-DTo4X9D8.webp","./assets/nfl-Cuc-zc6U.webp","./assets/nba-goals-CNrOvVH4.webp","./assets/nba-DGYNvr3F.webp","./assets/nhl-far-PT6CHs7q.webp","./assets/nba-far-9iDtfOuK.webp","./assets/nhl-far-crowd-Byro52YQ.webp","./assets/nba-far-crowd-BoTl39a8.webp","./assets/nba-crowd-B9PEYnV_.webp","./assets/podium-B13_78oZ.webp","./assets/nfl-far-crowd-CnwZ6TMb.webp","./assets/nfl-far-D2z7zv5l.webp","./assets/mona-sans-ext-CQ1tG6In.woff2","./assets/index-BFilbor4.css","./assets/index-BYWdp1yb.js","./assets/BackupPage-s78TSmS8.js","./assets/Bets-Dnb_Nq_V.js","./assets/Stats-BR84DdvS.js","./assets/Help-JL4nhgcF.js"]; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
@@ -47,7 +47,7 @@ async function tidy() {
   const c = await caches.open(CACHE);
   const now = new Set(SHELL.map((u) => new URL(u, self.registration.scope).href));
   for (const req of await c.keys()) {
-    if (!/\/assets\/[^/]+\.(js|css)$/.test(req.url) || now.has(req.url)) continue;
+    if (!/\/assets\/[^/]+\.(js|css|webp|woff2)$/.test(req.url) || now.has(req.url)) continue;
     const res = await c.match(req);
     if (Date.now() - Date.parse(res?.headers.get('date') ?? 0) > 14 * 86400_000) await c.delete(req);
   }
