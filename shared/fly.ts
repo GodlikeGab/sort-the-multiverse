@@ -1,8 +1,8 @@
 /**
  * Pictures that travel (December 2026): tap a cover, a card or a face, and that same picture flies
  * from where it was into the sheet or page it opens. A control's picture is noted when it is
- * tapped; when an element marked data-fly that shows the same picture appears within a second, a
- * copy glides between the two places. Nothing in React's own elements is moved, only hidden for
+ * tapped; when an element marked data-fly that shows the same picture appears within a second (one that
+ * was there already is the page the tap leaves), a copy glides between the two places. Nothing in React's own elements is moved, only hidden for
  * the length of the flight. Skipped with reduced motion.
  */
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,9 +19,12 @@ function same(a: string, b: string) {
 
 export function initFly() {
   let from: { src: string; rect: DOMRect; radius: string; at: number } | null = null;
+  const shown = (el: Element) => (el instanceof HTMLImageElement ? el : el.querySelector('img'))?.src;
+  let there = new Map<Element, string | undefined>();
   document.addEventListener('click', (e) => {
-    from = null;
     const t = e.target as Element | null;
+    if (t?.closest?.('[data-haptic]')) return; // on an iPhone the haptic tick is a click of its own, a moment after the real one
+    from = null;
     const ctl = t?.closest?.('button, a, [role="button"]');
     if (!ctl || still()) return;
     // The picture under the finger, else the largest one in the control.
@@ -32,6 +35,7 @@ export function initFly() {
     const rect = img.getBoundingClientRect();
     if (rect.width < 24 || rect.bottom < 0 || rect.top > innerHeight) return;
     from = { src: img.currentSrc || img.src, rect, radius: getComputedStyle(img).borderRadius, at: performance.now() };
+    there = new Map([...document.querySelectorAll('[data-fly]')].map((el) => [el, shown(el)]));
   }, true);
 
   const look = () => {
@@ -40,7 +44,7 @@ export function initFly() {
     const src = from.src;
     const to = [...document.querySelectorAll<HTMLElement>('[data-fly]')].find((el) => {
       const img = el instanceof HTMLImageElement ? el : el.querySelector('img');
-      return img && !el.closest('[data-closing]') && same(img.currentSrc || img.src, src);
+      return img && !(there.has(el) && there.get(el) === shown(el)) && !el.closest('[data-closing]') && same(img.currentSrc || img.src, src);
     });
     if (!to) return;
     const go = from;

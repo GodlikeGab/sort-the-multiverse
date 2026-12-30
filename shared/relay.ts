@@ -31,7 +31,7 @@ function next() {
 
 async function send(job: Job) {
   try {
-    const res = await fetch(`https://r.jina.ai/${job.url}`, { headers: { Accept: 'application/json', 'X-Return-Format': job.format } });
+    const res = await fetch(`https://r.jina.ai/${job.url}`, { headers: { Accept: 'application/json', 'X-Return-Format': job.format }, signal: AbortSignal.timeout(40_000) }); // one that never answers would hold its place in the line for good
     // Too many at once after all: everything waits, and this one is asked again.
     if (res.status === 429 && !job.again) { hold = Date.now() + 20_000; ready = 0; line.unshift({ ...job, again: true }); return; }
     if (!res.ok) throw new Error(`The news relay answered ${res.status}.`);
@@ -41,6 +41,8 @@ async function send(job: Job) {
 }
 
 export function relayText(url: string, format: Format = 'text', first = false): Promise<string> {
+  // Without a connection it would stand in line for nothing, and whoever asks again once there is one would wait behind it.
+  if (!navigator.onLine) return Promise.reject(new Error('No connection'));
   const key = `${format} ${url}`;
   const same = asked.get(key);
   if (same) {

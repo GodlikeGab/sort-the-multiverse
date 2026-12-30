@@ -10,9 +10,10 @@ export const card = (id: string, name: string, type_line = 'Creature — Elf', x
 
 /** A small Scryfall: `cards` is what a project's search finds, `fresh` what it finds since, `banned` the ban list. */
 export function scryfall(p: Phone, cards: any[]) {
-  const s = { cards, fresh: [] as any[], banned: [] as any[], page: 175, down: false, searches: [] as string[] };
+  const s = { cards, fresh: [] as any[], banned: [] as any[], page: 175, down: false, /** How many of the next answers break off halfway. */ torn: 0, searches: [] as string[] };
   p.web = (url, init) => {
     if (s.down) throw new TypeError('Failed to fetch');
+    if (s.torn) { s.torn--; return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"data":[')); c.error(new TypeError('network error')); } })); }
     const u = new URL(url);
     if (u.pathname === '/cards/collection') {
       const asked: any[] = JSON.parse(init.body!).identifiers, plain = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

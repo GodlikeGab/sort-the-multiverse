@@ -17,6 +17,7 @@ import { wakeKeyboard } from '../keyboard';
 import { money, useRate } from '../money';
 import { OWNED, type Owned } from '../owned';
 import { usePrices } from '../prices';
+import { Pic } from '../components/Pic';
 
 type Sort = 'new' | 'name' | 'price' | 'mana' | 'set';
 const SORTS: [Sort, string][] = [['new', 'Newest first'], ['name', 'Name'], ['price', 'Price'], ['mana', 'Mana value'], ['set', 'Set']];
@@ -108,7 +109,7 @@ export function OwnedCards() {
       <div className="card-wall owned-wall">
         {shown.slice(0, n).map((o) => { const p = prices.one(cardOf(o)); return (
           <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n}${o.pick.foil ? ', foil' : ''}${p != null ? `, ${money(p)}` : ''}`}>
-            <span className={`tile ${o.pick.foil ? 'foiled' : ''}`}>{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span>
+            <span className={`tile ${o.pick.foil ? 'foiled' : ''}`}><Pic src={o.pick.image} name={o.name} />{o.n > 1 && <span className="count">{o.n}</span>}</span>
             <b>{p === undefined ? '…' : p === null ? 'No price' : money(p)}</b><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small>
           </button>
         ); })}

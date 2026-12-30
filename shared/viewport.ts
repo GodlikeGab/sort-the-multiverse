@@ -20,6 +20,10 @@
  * And a page rests exactly on the screen (owner report, December 2026: "slightly too large", one had to
  * scroll up a little although nothing was above). When the height changes under a page, or the keyboard
  * goes, iOS can leave it a few points down, or the whole view shifted under the fixed bars: both are put right.
+ *
+ * Nor can it be zoomed. Two fingers on it did, by accident, and it stayed like that: a little too large, a little to scroll
+ * where nothing was above, the dock out of the picture. The page's own viewport line forbids it, ui.css (touch-action), and
+ * `gesturestart` here, for an iPhone that listens to neither. In a browser's window a page may still be zoomed.
  */
 function safeTop(): number {
   const probe = document.createElement('div');
@@ -61,6 +65,7 @@ function rest() {
 
 export function initViewport() {
   measure();
+  if ((navigator as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches) document.addEventListener('gesturestart', (e) => e.preventDefault());
   const again = () => { measure(); for (const ms of [120, 400, 1200]) window.setTimeout(() => { measure(); rest(); }, ms); };
   again();
   window.addEventListener('resize', measure);

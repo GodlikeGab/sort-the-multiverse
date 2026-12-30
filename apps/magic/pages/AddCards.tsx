@@ -10,6 +10,7 @@ import { OwnedSheet } from '../components/OwnedSheet';
 import { decks, type Single } from '../decks';
 import { passKeyboard } from '../keyboard';
 import { OWNED, type Owned } from '../owned';
+import { Pic } from '../components/Pic';
 
 /** Any card by its name; a tap opens it, with its printings and how many of each are yours. */
 export default function AddCards() {
@@ -42,7 +43,7 @@ export default function AddCards() {
             </div>)}
       {q.length < 2 && last.length > 0 && <>
         <h2 className="sec-head">Added last</h2>
-        <div className="card-wall owned-wall">{last.map((o) => <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n} yours`}><span className={`tile ${o.pick.foil ? 'foiled' : ''}`}>{o.pick.image ? <img src={o.pick.image} alt="" loading="lazy" /> : <span className="plain-card">{o.name}</span>}{o.n > 1 && <span className="count">{o.n}</span>}</span><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small></button>)}</div>
+        <div className="card-wall owned-wall">{last.map((o) => <button key={o.id} type="button" className="owned-card" onClick={() => void read(o)} aria-label={`${o.name}, ${o.pick.setName}, ${o.n} yours`}><span className={`tile ${o.pick.foil ? 'foiled' : ''}`}><Pic src={o.pick.image} name={o.name} />{o.n > 1 && <span className="count">{o.n}</span>}</span><small>{o.pick.set.toUpperCase()} {o.pick.number}{o.pick.foil ? ', foil' : ''}</small></button>)}</div>
       </>}
       {open && <OwnedSheet card={open.card} pick={open.pick} onClose={() => setOpen(null)} />}
     </main>

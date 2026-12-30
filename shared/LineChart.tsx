@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { TONGUE } from './day';
 
 export interface Point { x: number; y: number; label?: string }
 
@@ -45,7 +46,7 @@ export function LineChart({ points, format, invert = false, height = 180, ariaLa
   if (points.length === 0) return null;
   const { sx, sy, ticks, x0, x1 } = geo;
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
-  const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const date = (ms: number) => new Date(ms).toLocaleDateString(TONGUE, { month: 'short', day: 'numeric' });
 
   const pick = (clientX: number) => {
     const r = box.current?.getBoundingClientRect();

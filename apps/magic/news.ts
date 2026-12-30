@@ -19,13 +19,29 @@ const DAY = 86400_000;
 /** Today on this phone's calendar (the UTC day is tomorrow in the evening). */
 export const localToday = () => new Date().toLocaleDateString('en-CA');
 
-export async function cached<T>(id: string, ttl: number, load: () => Promise<T>, force = false): Promise<T> {
+const renewed = new Set<() => void>(), underWay = new Set<string>();
+/** Hears when something kept has been fetched anew behind a page that shows it already (`useLoad` asks again then). */
+export function onRenewed(f: () => void) { renewed.add(f); return () => { renewed.delete(f); }; }
+function behind(id: string, ask: () => Promise<unknown>) {
+  if (underWay.has(id)) return;
+  underWay.add(id);
+  void ask().then(() => renewed.forEach((f) => f()), () => {}).finally(() => underWay.delete(id));
+}
+/** What is fetched from the internet and kept for a while. With `first`, what is kept is given at once however old it is, and what came since takes its place as soon as it is here. */
+export async function cached<T>(id: string, ttl: number, load: () => Promise<T>, force = false, first = false): Promise<T> {
   const c = await get<{ at: string; data: T }>(COL, id);
   if (c && !force && Date.now() - new Date(c.at).getTime() < ttl) return c.data;
-  try {
+  const ask = async () => {
     const data = await load();
     await put(COL, { id, at: new Date().toISOString(), data });
     return data;
+  };
+  if (c && first && !force) {
+    behind(id, ask);
+    return c.data;
+  }
+  try {
+    return await ask();
   } catch (err) {
     if (c) return c.data;
     throw err;
@@ -63,7 +79,7 @@ export function sets(force = false): Promise<MtgSet[]> {
     // Scryfall's own count takes every version of a card (borderless, showcase…): ask for different cards instead.
     for (const s of out) if (s.date > localToday()) s.cards = (await searchFirstPage(`e:${s.code}`).catch(() => null))?.total ?? 0;
     return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-  }, force);
+  }, force, true);
 }
 
 /* ---------- Commander ban list ---------- */
@@ -71,10 +87,11 @@ export function sets(force = false): Promise<MtgSet[]> {
 export interface BanChange { date: string; banned: string[]; unbanned: string[] }
 export interface BanState { names: string[]; checkedAt: string; changes: BanChange[]; /** First check on this device. */ since?: string }
 
+const BANS_FOR = 12 * 3600_000;
 /** The current Commander ban list and the changes seen since the app first checked it. */
 export async function banList(force = false): Promise<BanState> {
   const prev = (await get<{ data: BanState; at: string }>(COL, 'bans'))?.data ?? null;
-  if (prev && !force && Date.now() - new Date(prev.checkedAt).getTime() < 12 * 3600_000) return prev;
+  if (prev && !force && Date.now() - new Date(prev.checkedAt).getTime() < BANS_FOR) return prev;
   try {
     const cards = (await searchAll('banned:commander', 'name', () => {})).filter(isRealCard);
     const names = [...new Set(cards.map((c: any) => String(c.name)))].sort((a, b) => a.localeCompare(b));
@@ -94,6 +111,14 @@ export async function banList(force = false): Promise<BanState> {
     if (prev) return prev;
     throw err;
   }
+}
+
+/** The same for a page: the list this phone knows at once, the one of today as soon as it is here. */
+export async function bansShown(force = false): Promise<BanState> {
+  const prev = (await get<{ data: BanState }>(COL, 'bans'))?.data;
+  if (!prev || force || Date.now() - new Date(prev.checkedAt).getTime() < BANS_FOR) return banList(force);
+  behind('bans', async () => { const now = await banList(); if (now.checkedAt === prev.checkedAt) throw new Error('Out of reach'); });
+  return prev;
 }
 
 /** A short fingerprint of a ban list: projects remember it, and a different one means the list changed. */
@@ -132,7 +157,7 @@ export function banNews(force = false): Promise<Headline[]> {
     }
     const from = new Date(Date.now() - 120 * DAY).toISOString();
     return [...out.values()].filter((n) => n.date >= from).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
-  }, force);
+  }, force, true);
 }
 
 /** Runs when the app opens: refreshes sets and the ban list in the background. */

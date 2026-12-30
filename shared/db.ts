@@ -70,8 +70,8 @@ export async function remove(col: string, id: string) {
   changed(col);
 }
 
-/** Drops fetched answers (`cache:…`) nobody has asked for in `days` days. Once a week, well after start-up. */
-export function tidyCache(col: string, days = 45) {
+/** Drops fetched answers (`cache:…`) nobody has asked for in `days` days, and after three the ones whose name says that they are of a day (`brief`). Once a week, well after start-up. */
+export function tidyCache(col: string, days = 45, brief?: RegExp) {
   const key = lsKey(`tidy.${col}`);
   if (Date.now() - Number(localStorage.getItem(key) ?? 0) < 7 * 86400_000) return;
   window.setTimeout(() => void (async () => {
@@ -80,7 +80,7 @@ export function tidyCache(col: string, days = 45) {
     while (c) {
       const { at: t } = c.value as { at?: string | number };
       const at = typeof t === 'number' ? t : Date.parse(t ?? '');
-      if (Date.now() - at > days * 86400_000) void c.delete();
+      if (Date.now() - at > (brief?.test(String((c.value as { id?: unknown }).id)) ? Math.min(3, days) : days) * 86400_000) void c.delete();
       c = await c.continue();
     }
     await tx.done;
@@ -88,13 +88,25 @@ export function tidyCache(col: string, days = 45) {
   })().catch(() => {}), 12_000);
 }
 
+/** What a collection held when it was last read, until something changes in it: a page shown again begins with it instead of nothing. */
+const held = new Map<string, unknown>();
+// A reading that was under way while its collection changed is not kept: `turnOf` says whether it did.
+const turns = new Map<string, number>();
+let restores = 0;
+const turnOf = (col: string) => restores + (turns.get(col) ?? 0);
+globalThis.window?.addEventListener('stm:hub', (e) => {
+  const col = (e as CustomEvent<string | undefined>).detail;
+  if (col) { turns.set(col, (turns.get(col) ?? 0) + 1); held.delete(col); } else { restores++; held.clear(); }
+});
+
 /** A collection kept in sync with storage; reloads after any write or restore. */
 export function useCollection<T extends object>(col: string) {
-  const [rows, setRows] = useState<(T & { id: string })[] | null>(null);
+  type Rows = (T & { id: string })[];
+  const [rows, setRows] = useState<Rows | null>(() => (held.get(col) as Rows | undefined) ?? null);
   useEffect(() => {
     let alive = true;
     // A phone that has just woken up may answer late: ask again before giving up.
-    const load = (again = 3) => void list<T>(col).then((r) => alive && setRows(r), () => { if (alive && again) window.setTimeout(() => load(again - 1), 1500); });
+    const load = (again = 3) => { const t = turnOf(col); void list<T>(col).then((r) => { if (t === turnOf(col)) held.set(col, r); if (alive) setRows(r); }, () => { if (alive && again) window.setTimeout(() => load(again - 1), 1500); }); };
     load();
     const on = (e: Event) => {
       const d = (e as CustomEvent).detail;
@@ -107,10 +119,14 @@ export function useCollection<T extends object>(col: string) {
 }
 
 /** One settings-like record (id "main") with defaults. */
-export function useDoc<T extends object>(col: string, defaults: T): [T, (patch: Partial<T>) => void, boolean] {
+export function useDoc<T extends object>(col: string, defaults: T): [T, (patch: Partial<T> | ((now: T) => Partial<T>)) => void, boolean] {
   const rows = useCollection<T>(col);
   const doc = { ...defaults, ...(rows?.find((r) => r.id === 'main') ?? {}) } as T;
-  // Only what changes is written over what is stored: a field saved a moment ago elsewhere stays.
-  const save = (patch: Partial<T>) => void change<T & { id: string }>(col, 'main', (now) => ({ ...defaults, ...(now ?? {}), ...patch, id: 'main' }));
+  // Only what changes is written over what is stored: a field saved a moment ago elsewhere stays. A list that grows tap by tap is
+  // changed by a function of what is stored: made from what is on the page, the second of two quick taps would lose the first.
+  const save = (patch: Partial<T> | ((now: T) => Partial<T>)) => void change<T & { id: string }>(col, 'main', (now) => {
+    const was = { ...defaults, ...(now ?? {}) } as T;
+    return { ...was, ...(typeof patch === 'function' ? patch(was) : patch), id: 'main' };
+  });
   return [doc, save, rows !== null];
 }

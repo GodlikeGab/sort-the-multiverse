@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { TONGUE } from '../../../shared/day';
 import { copyText } from '../../../shared/hooks';
 import { say } from '../../../shared/say';
 import { shareFile } from '../../../shared/share';
@@ -66,7 +67,7 @@ export function Week({ s }: { s: ProjectState }) {
       <div className="week-days" role="img" aria-label={`Daily goal met on ${met} day${met === 1 ? '' : 's'} this week`}>
         {week.map((w) => (
           <span key={w.date} className={`${w.done ? 'done' : ''} ${w.date === today ? 'today' : ''} ${w.date > today ? 'later' : ''}`}>
-            <i><Ring p={w.done ? 1 : Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))}  />{new Date(`${w.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}</i>
+            <i><Ring p={w.done ? 1 : Math.min(1, (of.get(w.date) ?? 0) / Math.max(1, s.today.goal))}  />{new Date(`${w.date}T12:00:00`).toLocaleDateString(TONGUE, { weekday: 'narrow' })}</i>
           </span>
         ))}
       </div>

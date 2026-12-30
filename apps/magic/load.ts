@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onRenewed } from './news';
 
 /** Something on its way: what came, what went wrong, and asking again. */
 export function useLoad<T>(load: (force?: boolean) => Promise<T>) {
@@ -9,7 +10,8 @@ export function useLoad<T>(load: (force?: boolean) => Promise<T>) {
     let alive = true;
     setError(null);
     load().then((d) => alive && setData(d)).catch((e) => alive && setError(e?.message ?? 'Could not load'));
-    return () => { alive = false; };
+    const off = onRenewed(() => void load().then((d) => alive && setData(d)).catch(() => {}));
+    return () => { alive = false; off(); };
   }, [load, go]);
   /** Asks again whatever is kept; what is on screen stays until the answer is there. */
   const again = useCallback(() => load(true).then(setData).catch(() => {}), [load]);

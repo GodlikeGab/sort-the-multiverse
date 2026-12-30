@@ -5,6 +5,7 @@ import { partTo } from '../collection';
 import { readCards } from '../decklist';
 import { findSingles, type Singles } from '../decks';
 import { owned } from '../owned';
+import { Pic } from '../components/Pic';
 
 const fail = (e: unknown) => say((e as Error).message, undefined, { ms: 5000 });
 
@@ -32,7 +33,7 @@ export default function BringCards() {
         <section className="round-now"><strong className="figure">{count.toLocaleString()}</strong><p className="muted">{count === 1 ? 'card' : 'cards'} found, in {got.cards.length.toLocaleString()} printing{got.cards.length === 1 ? '' : 's'}</p></section>
         {got.lost.length > 0 && <div className="notice lost"><strong>Not found</strong><p className="small">{got.lost.join(', ')}</p></div>}
         {got.moved.length > 0 && <div className="notice moved"><strong>In another printing</strong><p className="small">{got.moved.join(', ')}</p></div>}
-        <div className="card-wall">{got.cards.slice(0, 30).map((c) => <span key={c.pick.scryfallId + c.pick.foil} className="tile">{c.pick.image ? <img src={c.pick.image} alt={c.card.name} loading="lazy" /> : <span className="plain-card">{c.card.name}</span>}{c.n > 1 && <span className="count">{c.n}</span>}</span>)}</div>
+        <div className="card-wall">{got.cards.slice(0, 30).map((c) => <span key={c.pick.scryfallId + c.pick.foil} className="tile"><Pic src={c.pick.image} name={c.card.name} alt={c.card.name} />{c.n > 1 && <span className="count">{c.n}</span>}</span>)}</div>
         {got.cards.length > 30 && <p className="small muted mid-line">And {(got.cards.length - 30).toLocaleString()} more</p>}
         <div className="footer-bar"><div className="footer-inner"><button type="button" className="btn primary wide-btn" onClick={() => void owned.addAll(got.cards).then(() => { say(`${count.toLocaleString()} card${count === 1 ? '' : 's'} added`); nav(partTo('cards'), { replace: true }); }).catch(fail)}>{got.lost.length ? 'Add them without those' : 'Add them to your cards'}</button></div></div>
       </main>

@@ -27,7 +27,7 @@ async function ask() {
   if (asking || Date.now() - askedAt < AGAIN) return;
   asking = true;
   try {
-    const got = rateIn(await (await fetch(URL)).json());
+    const got = rateIn(await (await fetch(URL, { signal: AbortSignal.timeout(20_000) })).json());
     if (!got) return;
     askedAt = Date.now();
     if (got.day >= rate.day) rate = got;

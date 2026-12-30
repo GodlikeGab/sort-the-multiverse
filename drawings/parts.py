@@ -5,7 +5,7 @@ from PIL import Image
 src, to = sys.argv[1:3]
 def load(n, w):
     i = Image.open(f'{src}/{n}.png').convert('RGBA'); i = i.resize((w, round(w * i.height / i.width)), Image.LANCZOS); a = np.asarray(i, dtype=float) / 255; return a[..., :3], a[..., 3]
-def save(n, c, a, q=88): Image.fromarray((np.clip(np.dstack([c, a]), 0, 1) * 255).round().astype('uint8'), 'RGBA').save(f'{to}/{n}.webp', quality=q, alpha_quality=90, method=6)
+def save(n, c, a, q=94): Image.fromarray((np.clip(np.dstack([c, a]), 0, 1) * 255).round().astype('uint8'), 'RGBA').save(f'{to}/{n}.webp', quality=q, alpha_quality=90, method=6)
 def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def inside(w, size, r):
     """How far a point lies inside a square of `size` with round corners, in its units."""
@@ -26,7 +26,7 @@ if True:
     c, a = load('well', 240); d = inside(240, 60, 14); save('well', c * 1.1, a * (1 - step(1.6, 8, d)) * step(-.4, .2, d))
     c, a = load('frame', 384); save('frame', c * 1.15, a)
     c, a = load('boss', 496); save('boss', c * 1.12, a)
-    for n in ('far', 'near'): c, a = load(n, 1000); save(n, c * 1.1, a, 82)
+    for n in ('far', 'near'): c, a = load(n, 1000); save(n, c * 1.1, a, 92)
 # The signs of the taskbar (signs.py), all in one picture: a row of steel, a row with the fire lit.
 import os
 if os.path.exists(f'{src}/anvil-hot.png'):
@@ -38,9 +38,9 @@ if os.path.exists(f'{src}/anvil-hot.png'):
             lift = np.clip(c, 0, 1) ** .74 * 1.08
             burn = np.clip(g ** 1.5 * 1.55, 0, 1.2) * np.array([.42, .98, 1.1]) + np.clip(g - .72, 0, 1) * 1.1
             sheet[j * P:(j + 1) * P, i * P:(i + 1) * P] = np.dstack([np.clip(lift * (1 - fire) + burn * fire, 0, 1), a])
-    save('signs', sheet[..., :3], sheet[..., 3], 90)
+    save('signs', sheet[..., :3], sheet[..., 3], 95)
 # The back of a card, cut to its edge.
 if os.path.exists(f'{src}/back.png'):
     i = Image.open(f'{src}/back.png').convert('RGB'); w, h = i.size; x, y = w * 2 / 104, h / 2 - w * 139.7 / 208
     a = np.asarray(i.crop((round(x), round(y), round(w - x), round(h - y))), dtype=float) / 255
-    Image.fromarray((np.clip(a ** .92 * 1.42, 0, 1) * 255).astype('uint8')).save(f'{to}/back.webp', quality=84, method=6)
+    Image.fromarray((np.clip(a ** .92 * 1.42, 0, 1) * 255).astype('uint8')).save(f'{to}/back.webp', quality=94, method=6)

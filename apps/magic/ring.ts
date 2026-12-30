@@ -1,4 +1,4 @@
-import { hearing, setVoice, type Sound } from '../../shared/sound';
+import { hearing, onceAwake, setVoice, type Sound } from '../../shared/sound';
 
 /**
  * The sounds of the forge: a blow of the hammer for every decision, and iron for everything else that is
@@ -6,6 +6,8 @@ import { hearing, setVoice, type Sound } from '../../shared/sound';
  * A piece of iron rings in many tones at once that are no harmony, the high ones dying first, after the
  * short noise of the blow itself; steam is noise that gets darker. Each is then played a little higher or
  * lower than the last time, as no two blows are alike, in a small dark room.
+ * A phone's speaker carries next to nothing below 400 a second: what is deep is given overtones, by which the ear
+ * hears it all the same, and what runs is kept bright enough to be heard at all.
  */
 export type Ring = 'keep' | 'maybe' | 'cut' | 'click' | 'latch' | 'finish' | 'pour' | 'quench';
 
@@ -22,6 +24,8 @@ const METALS: Record<'keep' | 'maybe' | 'cut' | 'click' | 'latch', Metal> = {
   latch: { at: 980, long: 0.12, loud: 0.09, tones: PLATE, blow: [0.4, 0.35, 0.007], thud: [170, 0.3] },
 };
 
+/** A deep tone with its overtones. */
+const deep = (x: number, over: number) => 0.78 * Math.tanh(2.8 * Math.sin(x)) + 0.32 * Math.sin(over * x + 1) + 0.24 * Math.sin((over + 2) * x);
 function hit(m: Metal, rate: number, out: Float32Array, from = 0, loud = 1, tune = 1) {
   const start = Math.round(from * rate), n = Math.min(out.length - start, Math.round(m.long * 1.6 * rate) + 400), sum = m.tones.reduce((a, t) => a + t[1], 0);
   // Every tone is a hand going round that gets shorter: far cheaper than asking for its sine each time.
@@ -32,7 +36,7 @@ function hit(m: Metal, rate: number, out: Float32Array, from = 0, loud = 1, tune
     for (const h of all) { const [x, y, c, s] = h; v += y; h[0] = x * c - y * s; h[1] = x * s + y * c; }
     dark += (Math.random() * 2 - 1 - dark) * (1 - m.blow[1]);
     let w = (v / sum) * Math.min(1, t / 0.0006) + dark * m.blow[0] * Math.exp(-t / m.blow[2]);
-    if (m.thud) w += m.thud[1] * Math.sin(2 * Math.PI * m.thud[0] * (t + 0.012 * (1 - Math.exp(-t / 0.02)))) * Math.exp(-t / 0.05);
+    if (m.thud) w += m.thud[1] * deep(2 * Math.PI * m.thud[0] * (t + 0.012 * (1 - Math.exp(-t / 0.02))), Math.round(600 / m.thud[0])) * Math.exp(-t / 0.05);
     out[start + i] += w * m.loud * loud;
   }
 }
@@ -45,7 +49,7 @@ const LONG: Record<Ring, number> = { keep: 1.5, maybe: 0.55, cut: 0.6, click: 0.
 function make(r: Ring, rate: number) {
   const d = new Float32Array(Math.round(LONG[r] * rate));
   if (r === 'finish') { hit(METALS.keep, rate, d, 0, 0.6, 0.75); hit(METALS.keep, rate, d, 0.17, 0.75, 0.89); hit(METALS.keep, rate, d, 0.4, 1.15, 1.12); hiss(rate, d, 0.46, 1.2, 0.1, (x) => Math.exp(-4 * x), (x) => 0.5 - 0.35 * x); }
-  else if (r === 'pour') hiss(rate, d, 0, 1.7, 1.1, (x) => Math.sin(Math.PI * Math.min(1, x * 1.02)) ** 1.4 * (0.75 + 0.25 * Math.sin(x * 46 + Math.sin(x * 17) * 3)), (x) => 0.03 + 0.05 * x, 0.002);
+  else if (r === 'pour') hiss(rate, d, 0, 1.7, 1.1, (x) => Math.sin(Math.PI * Math.min(1, x * 1.02)) ** 1.4 * (0.75 + 0.25 * Math.sin(x * 46 + Math.sin(x * 17) * 3)), (x) => 0.05 + 0.08 * x, 0.012);
   else if (r === 'quench') hiss(rate, d, 0, 1.3, 0.16, (x) => Math.min(1, x * 40) * Math.exp(-4.4 * x) * (0.85 + 0.3 * Math.random()), (x) => 0.62 - 0.46 * x);
   else hit(METALS[r], rate, d);
   const e = Math.min(d.length, 600); for (let i = 0; i < e; i++) d[d.length - 1 - i] *= i / e; // it ends in silence, not in a click
@@ -69,7 +73,7 @@ function roomOf(ctx: AudioContext) {
 /** Lets one be heard; `later` in seconds, so that a blow falls when it is seen to. */
 export function ring(r: Ring, later = 0, loud = 1) {
   const ctx = hearing();
-  if (ctx) sound(ctx, r, later, loud);
+  if (ctx) sound(ctx, r, later, loud); else onceAwake(() => ring(r, later, loud));
 }
 function bufferOf(ctx: AudioContext, r: Ring) {
   let b = made.get(r);

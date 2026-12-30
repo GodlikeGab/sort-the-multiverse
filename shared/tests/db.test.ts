@@ -99,9 +99,10 @@ test('fetched answers nobody asked for in weeks are dropped, the rest stays', as
   const db = await p.load('/shared/db.ts');
   await db.putMany(CACHE, [{ id: 'old', at: '2026-12-01T00:00:00Z' }, { id: 'new', at: '2027-02-20T00:00:00Z' }]);
   await db.put(OWN, { id: 'mine', at: '2026-01-01T00:00:00Z' });
-  db.tidyCache(CACHE);
+  await db.putMany(CACHE, [{ id: 'day:1', at: '2027-02-25T00:00:00Z' }, { id: 'day:2', at: '2027-02-28T00:00:00Z' }]);
+  db.tidyCache(CACHE, 45, /^day:/);
   await p.pass(13_000);
-  assert.deepEqual((await db.list(CACHE)).map((r: { id: string }) => r.id), ['new']);
+  assert.deepEqual((await db.list(CACHE)).map((r: { id: string }) => r.id), ['day:2', 'new']); // what is of a day goes after three
   assert.equal((await db.list(OWN)).length, 1);
   await settle();
 });

@@ -36,6 +36,7 @@ const TAB_ICONS: Record<string, string> = {
   Train: 'dumbbell', Food: 'apple', Routine: 'sunrise', Progress: 'chart',
   Library: 'library', Calendar: 'calendar', News: 'news', Setup: 'setup',
   Teams: 'shield', Stats: 'bars', Bets: 'ticket',
+  'Locker Room': 'jersey', Scoreboard: 'scoreboard', 'Press Box': 'mic', Tickets: 'stub',
   Projects: 'cards', Shuffle: 'shuffle', Kept: 'kept',
   Forge: 'anvil', Collection: 'chest', Search: 'search', 'Proving Ground': 'swords', Sparks: 'brazier',
 };

@@ -74,7 +74,7 @@ function decorate() {
   });
   document.querySelectorAll('img:not([data-seen])').forEach((img) => {
     img.setAttribute('data-seen', '');
-    if (!(img as HTMLImageElement).complete) img.setAttribute('data-wait', '');
+    if (!(img as HTMLImageElement).complete) img.setAttribute('data-wait', String(performance.now()));
   });
 }
 
@@ -116,14 +116,19 @@ export function initDecor() {
   // A picture that fails to load is hidden instead of showing the browser's broken-image icon.
   document.addEventListener('error', (e) => {
     const t = e.target;
-    if (t instanceof HTMLImageElement) { t.setAttribute('data-broken', ''); t.removeAttribute('data-wait'); }
+    if (t instanceof HTMLImageElement || t instanceof SVGImageElement) { t.setAttribute('data-broken', ''); t.removeAttribute('data-wait'); }
   }, true);
-  // A picture still downloading shimmers (data-wait); when it arrives it fades in (data-arrived).
+  // A picture still downloading shimmers (data-wait); when it arrives it fades in. One the phone had is there within a few frames: it simply stands.
+  // By hand, not by a rule: a rule plays again each time the view it is in was hidden and comes back. `--come: none` for one that should not.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   document.addEventListener('load', (e) => {
     const t = e.target;
-    if (!(t instanceof HTMLImageElement)) return;
+    if (!(t instanceof HTMLImageElement || t instanceof SVGImageElement)) return;
     t.removeAttribute('data-broken');
-    if (t.hasAttribute('data-wait')) { t.removeAttribute('data-wait'); t.setAttribute('data-arrived', ''); }
+    const since = t.getAttribute('data-wait');
+    if (since == null) return;
+    t.removeAttribute('data-wait');
+    if (performance.now() - Number(since) > 200 && !calm.matches && getComputedStyle(t).getPropertyValue('--come').trim() !== 'none') t.animate([{ opacity: 0 }, {}], { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   }, true);
   window.addEventListener('resize', () => document.querySelectorAll(SCROLLERS).forEach(fade));
   if (document.body) start(); else window.addEventListener('DOMContentLoaded', start);

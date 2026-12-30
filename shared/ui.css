@@ -44,11 +44,16 @@
 
   font: 440 16px/1.42 Mona, -apple-system, system-ui, sans-serif; letter-spacing: -0.006em; font-synthesis: none; text-rendering: optimizeLegibility;
 }
-@media (display-mode: standalone) { :root { --top-pad: calc(env(safe-area-inset-top) + 14px); } }
+/* The installed app cannot be zoomed: two fingers did it by accident, and it stayed a little too large with its bar out of the picture (viewport.ts). */
+@media (display-mode: standalone) { :root { --top-pad: calc(env(safe-area-inset-top) + 14px); touch-action: pan-x pan-y; } }
 
 /* ---------- ground ---------- */
 *, ::before, ::after { box-sizing: border-box; }
 html { height: 100%; overflow-x: clip; overscroll-behavior-y: contain; background: #000; -webkit-text-size-adjust: 100%; scrollbar-color: #2b3134 transparent; scrollbar-width: thin; }
+/* A finger that rests on something holds it: it does not pick up its words, its picture or its address, as on a web page. What is there to be read closely can still be taken along, and so can the address of a story. */
+html { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+a[target='_blank'], input, textarea { -webkit-touch-callout: default; } /* a field needs its menu to paste into */
+input, textarea, :is(.fold-body, .guide) :is(p, li, code), .fault { -webkit-user-select: text; user-select: text; }
 body { height: 100%; margin: 0; color: var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 #root { height: 100%; }
 /* The light over the page, in the tab's colour, with a grain (boot.tsx) so it never shows bands. */
@@ -65,6 +70,7 @@ img, svg, canvas { display: block; }
 ::selection { background: rgb(var(--cy) / 0.3); color: #fff; }
 ::placeholder { color: #717678; opacity: 1; }
 :focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: 2px; }
+html:not([data-keys]) :focus-visible { outline: none !important; } /* no line round anything for a finger: only for who moves about with keys (boot.tsx) */
 [data-pressed] { transition-duration: 0.12s !important; transition-timing-function: var(--ease-out) !important; }
 
 /* ---------- type ---------- */
@@ -141,6 +147,7 @@ code { font: 0.86em ui-monospace, Menlo, Consolas, monospace; }
 .empty > * { max-width: 300px; margin: 0; text-wrap: balance; }
 .empty h2 { color: var(--text); font-size: 1.3rem; }
 .empty .btn { min-width: 176px; margin-top: 12px; }
+.empty .fault { margin-top: 14px; opacity: 0.7; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .empty-ico { display: grid; place-items: center; width: 98px; height: 98px; margin-bottom: 12px; border-radius: 50%; background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--glow) 26%, transparent), transparent 70%), var(--glass-up); box-shadow: var(--edge); }
 .empty-ico .ink { width: 38px; height: 38px; color: var(--text); }
 /* Nothing in one part of a page (None). */
@@ -177,7 +184,9 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 /* One of a few: a sunken track, and a lens that slides (glide.ts). */
 .seg, .pick-tiles, .tabs.lists { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; width: 100%; padding: 4px; border: 0; border-radius: 999px; background: var(--sunk); }
 .seg button, .pick-tile, .tabs.lists .tab { all: unset; box-sizing: border-box; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; min-height: 38px; min-width: 0; padding: 0 6px; border-radius: 999px; color: var(--text-dim); font-size: 0.9rem; font-weight: 560; text-align: center; white-space: nowrap; cursor: pointer; transition: color 0.25s, transform 0.24s var(--ease-spring); }
-:is(.seg button, .pick-tile, .tabs.lists .tab).on { color: #fff; }
+:is(.seg, .pick-tiles, .tabs.lists) { isolation: isolate; }
+:is(.seg button, .pick-tile, .tabs.lists .tab) { z-index: 1; }
+:is(.seg button, .pick-tile, .tabs.lists .tab).on { z-index: 0; color: #fff; } /* under the others: its lens slides past their words, never over them */
 :is(.seg button, .pick-tile, .tabs.lists .tab).on::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--lens); box-shadow: inset 0 0 0 0.5px rgb(var(--frost) / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.14), 0 6px 16px -8px #000; }
 :is(.seg button, .pick-tile, .tabs.lists .tab)[data-pressed] { transform: scale(0.96); }
 :is(.seg button, .pick-tile, .tabs.lists .tab):focus-visible { outline: 2px solid rgb(var(--cy) / 0.75); outline-offset: -2px; }
@@ -297,7 +306,7 @@ details > summary::-webkit-details-marker { display: none; }
 
 /* ---------- header ---------- */
 .top-bar { position: sticky; top: 0; z-index: 20; padding: var(--top-pad) 10px 0; }
-.top-bar::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -18px; pointer-events: none; opacity: 0; background: linear-gradient(rgb(0 0 0 / 0.92) 30%, rgb(0 0 0 / 0.6)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); transition: opacity 0.3s; }
+.top-bar::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -26px; pointer-events: none; opacity: 0; background: rgb(0 0 0 / 0.86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); transition: opacity 0.3s; }
 html.scrolled .top-bar::before { opacity: 1; }
 .top-bar-in { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; height: 56px; max-width: 760px; margin: 0 auto; }
 .wordmark { color: var(--text); opacity: 0.74; font-family: var(--df); font-size: 1rem; font-weight: var(--dw); font-stretch: var(--ds); letter-spacing: var(--dt); text-align: center; white-space: nowrap; transition: opacity 0.3s, transform 0.5s var(--ease-out); }
@@ -435,9 +444,10 @@ html[data-crown] #crown .crown { opacity: 1; transform: none; }
 .ink { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -0.2em; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
 .flying { position: fixed; z-index: 88; pointer-events: none; object-fit: cover; object-position: 50% 20%; transform-origin: 0 0; box-shadow: 0 24px 50px -18px #000; }
 [data-flying] { opacity: 0 !important; transition: none !important; }
-img[data-wait] { background: linear-gradient(100deg, #0c0d0e 30%, #1d2123 50%, #0c0d0e 70%) 0 0 / 300% 100%; animation: sweep 1.4s linear 6 !important; }
-img[data-arrived] { animation: fade 0.5s var(--ease-out) !important; }
-img[data-broken] { visibility: hidden; }
+/* On its way: nothing for a moment (most are on the phone already, and a dark box would flash wherever a page opens), then a quiet shape. What has come is held
+   beside its box until `load` says so: the browser paints it a frame earlier, and it stood there, went and faded in again. */
+img[data-wait] { object-position: -200vw 0 !important; background: linear-gradient(100deg, #0c0d0e 30%, #1d2123 50%, #0c0d0e 70%) 0 0 / 300% 100%; animation: fade 0.4s 0.3s backwards, sweep 1.4s linear 7 !important; }
+:is(img, image)[data-broken] { visibility: hidden; }
 [data-fade='l'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px); mask-image: linear-gradient(90deg, transparent, #000 30px); }
 [data-fade='r'] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
 [data-fade='lr'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
@@ -484,8 +494,9 @@ img[data-broken] { visibility: hidden; }
 [data-pop] { display: inline-block; }
 .num-ghost { position: fixed; z-index: 70; margin: 0; pointer-events: none; white-space: pre; }
 .burst { position: fixed; z-index: 90; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.launch { position: fixed; z-index: 95; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.launch { position: fixed; z-index: 95; inset: 0; display: grid; place-items: center; pointer-events: none; background: #000; }
 .launch > * { grid-area: 1 / 1; }
+.launching .dock-home :is(svg, img):not(.tab-ico) { visibility: hidden; }
 .launch i { width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--cy) / 0.42), rgb(var(--cy) / 0.1) 45%, transparent 68%); }
 .launch img { width: 128px; height: 128px; border-radius: 50%; }
 .snow { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent 85%); mask-image: linear-gradient(#000 45%, transparent 85%); }
@@ -629,6 +640,13 @@ body:has(.swipe-page) .snow { display: none; }
     .recede { animation: recede linear both; animation-timeline: scroll(); animation-range: 0px 420px; will-change: transform, opacity; }
   }
 }
+/* What lies over a page does not wait its turn: with a delay a sheet shows, vanishes and comes in again. */
+.page > :is(.footer-bar, .backdrop, .toast):not(#_) { animation-delay: 0s; }
+/* The page that is left, behind the one that comes up (leave.ts): as large as the screen and scrolled as far, so that what moves with the scroll stands where it stood. */
+.leaving { position: fixed; z-index: -1; inset: 0; box-sizing: border-box; overflow: hidden; pointer-events: none; will-change: opacity, transform; }
+/* A part of a page that gives way to another, where it stood; the other comes at once. */
+.page[data-turned] > :nth-child(n):not(#_) { animation-delay: 0s; }
+.page > .parting:not(#_) { position: absolute; z-index: 0; inset: 0; overflow: clip; pointer-events: none; animation: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(44px) scale(0.965); } }
 @keyframes recede { to { opacity: 0; transform: translateY(84px) scale(0.84); } }
 @keyframes come { from { opacity: 0; transform: translateY(10px); } }

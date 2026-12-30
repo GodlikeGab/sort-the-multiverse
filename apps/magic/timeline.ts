@@ -132,6 +132,6 @@ export function saleCards(s: Sale): Promise<Shown[][]> {
       const own = lair.get(front(c.name!)), old = any.get(front(c.name!));
       return { name: c.name!, as: c.as, ...(own && toCard(own).images.normal ? { raw: own } : own ? { raw: own, face: c.face } : { ...(old && isRealCard(old) ? { raw: old } : {}), face: c.face }) };
     }).filter((x): x is Shown => !!x).filter((x, i, xs) => !x.raw || xs.findIndex((y) => y.raw?.id === x.raw.id) === i));
-  });
+  }, false, true);
 }
 export const faceOf = (x: Shown) => x.face ?? (x.raw ? toCard(x.raw).images.normal : null);

@@ -19,6 +19,8 @@ export class ScryfallError extends Error {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let chain: Promise<unknown> = Promise.resolve();
 let lastAt = 0;
+const PATIENCE = 45_000; // an answer that never comes would hold up everything asked after it
+const unreached = () => new ScryfallError(0, 'Could not reach Scryfall. Check your internet connection.');
 
 function schedule<T>(fn: () => Promise<T>): Promise<T> {
   const run = chain.then(async () => {
@@ -39,15 +41,14 @@ export function getJson(url: string): Promise<any> {
     for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {
-        res = await fetch(url, { headers: { Accept: 'application/json;q=0.9,*/*;q=0.8' } });
-      } catch {
-        throw new ScryfallError(0, 'Could not reach Scryfall. Check your internet connection.');
-      }
+        res = await fetch(url, { headers: { Accept: 'application/json;q=0.9,*/*;q=0.8' }, signal: AbortSignal.timeout(PATIENCE) });
+      } catch { throw unreached(); }
       if (res.status === 429 && attempt < 3) {
         await sleep(1500 * (attempt + 1));
         continue;
       }
-      const body: any = await res.json().catch(() => ({}));
+      // An answer that broke off halfway is no answer: taken for an empty one, it would end a download with cards missing.
+      const body: any = await res.json().catch(() => { if (res.ok) throw unreached(); return {}; });
       if (!res.ok) {
         throw new ScryfallError(
           res.status,
@@ -93,6 +94,16 @@ export async function searchPage(url: string): Promise<SearchPage> {
 
 export const searchFirstPage = (query: string, sort = 'name') => searchPage(searchUrl(query, sort));
 
+/** One page of many. A connection lost for a moment (a lift, a tunnel) does not throw away the pages before it. */
+async function stubborn(url: string): Promise<SearchPage> {
+  for (let again = 1; ; again++) {
+    try { return await searchPage(url); } catch (e) {
+      if (!(e instanceof ScryfallError) || (e.status > 0 && e.status < 500) || again > 2 || !navigator.onLine) throw e;
+      await sleep(1200 * again);
+    }
+  }
+}
+
 /** Fetches every page of a search. */
 export async function searchAll(
   query: string,
@@ -102,7 +113,7 @@ export async function searchAll(
   const all: any[] = [];
   let url: string | null = searchUrl(query, sort);
   while (url) {
-    const page: SearchPage = await searchPage(url);
+    const page: SearchPage = await stubborn(url);
     all.push(...page.cards);
     onProgress(all.length, page.total);
     url = page.next;
@@ -165,13 +176,12 @@ function collection(identifiers: Asked[]): Promise<any[]> {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json;q=0.9,*/*;q=0.8' },
           body: JSON.stringify({ identifiers }),
+          signal: AbortSignal.timeout(PATIENCE),
         });
-      } catch {
-        throw new ScryfallError(0, 'Could not reach Scryfall. Check your internet connection.');
-      }
+      } catch { throw unreached(); }
       if (res.status === 429 && attempt < 3) { await sleep(1500 * (attempt + 1)); continue; }
       if (!res.ok) throw new ScryfallError(res.status, `Scryfall returned HTTP ${res.status}`);
-      return (await res.json()).data ?? [];
+      return (await res.json().catch(() => { throw unreached(); })).data ?? [];
     }
   });
 }
@@ -287,7 +297,7 @@ export async function fetchPrintings(oracleId: string): Promise<Printing[]> {
   const out: Printing[] = [];
   let url: string | null = `${BASE}/cards/search?${p}`;
   while (url) {
-    const page: SearchPage = await searchPage(url);
+    const page: SearchPage = await stubborn(url);
     for (const c of page.cards) if (!c.oversized && !c.digital) out.push(toPrinting(c));
     url = page.next;
   }

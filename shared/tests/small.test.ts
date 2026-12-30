@@ -8,8 +8,9 @@ test('a name is found the way a person types it', () => {
   for (const [name, q] of [
     ['Dúnedain Rangers', 'dunedain'], ['Urza’s Saga', 'urzas saga'], ['Urza’s Saga', "urza's"], ['Lim-Dûl’s Vault', 'lim dul'], ['Fire // Ice', 'fire ice'], ['Incline dumbbell press', 'press incline'],
     ['Treadmill run', 'run'], ['Dune: Part 2', '2'],
+    ['R.M.S. Titanic', 'rms titanic'], ['R.M.S. Titanic', 'r.m.s.'], ['R.M.S. Titanic', 'r m s titanic'], ['RMS Titanic', 'r.m.s. titanic'], ['Mr. Foxglove', 'mr foxglove'],
   ]) assert.equal(matches(name, q), true, `${q} in ${name}`);
-  for (const [name, q] of [['Crunches', 'run'], ['Squat', 'squat rack'], ['Squat', ''], ['Squat', ' - ']]) assert.equal(matches(name, q), false, `${q} in ${name}`);
+  for (const [name, q] of [['Crunches', 'run'], ['Squat', 'squat rack'], ['Squat', ''], ['Squat', ' - '], ['R.M.S. Titanic', 'srm'], ['B.F.M.', 'rms']]) assert.equal(matches(name, q), false, `${q} in ${name}`);
   assert.deepEqual(['Hip thrust', 'Leg press', 'Calf press'].filter(matcher('press')), ['Leg press', 'Calf press']);
   assert.equal(bare('Ifh-Bíff “Efreet”'), 'ifh-biff "efreet"');
 });

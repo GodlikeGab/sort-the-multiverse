@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CountPill, daysTo, Gone, None, Trouble, Wait } from '../../../shared/bits';
 import { Crown } from '../../../shared/Crown';
+import { TONGUE } from '../../../shared/day';
 import { usePull } from '../../../shared/pull';
 import { CardTile } from '../components/CardModal';
 import { Light, Stack } from '../components/Deck';
@@ -17,8 +18,9 @@ import { toCard } from '../scryfall';
 import { allSets, emptyAsk, keepAsk, type Ask, type SetFact } from '../search';
 import { faceOf, partsOf, saleCards, type Sale, type Shown } from '../timeline';
 import { atColon } from './MagicNews';
+import { Pic } from '../components/Pic';
 
-const long = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const long = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(TONGUE, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 /** A search begun here goes on in Search. */
 function useSearch() {
   const nav = useNavigate();
@@ -27,6 +29,8 @@ function useSearch() {
 
 /** As on Sparks: the mold fills over the last hundred days, over a fire; once it is out it is full and the fire has gone down. */
 const ripe = (date: string) => { const n = Math.max(0, daysTo(date)); return { lit: Math.max(0, 100 - n), burn: n ? [] : undefined, high: 0.3 }; };
+
+const BACK = <Link to="/magic/news" className="back-link">‹ Sparks</Link>;
 
 /** The cards of a set: each once, the last revealed first while it is still coming, or every printing. */
 export function SetPage() {
@@ -37,12 +41,13 @@ export function SetPage() {
   const hunt = useHunt(a), total = hunt.got?.total;
   const turn = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
   usePull(async () => { await sets.again(); hunt.again(); });
-  if (sets.error && !sets.data) return <main className="page"><Trouble onRetry={sets.retry}>The set isn’t loading right now.</Trouble></main>;
-  if (!sets.data) return <main className="page"><Wait as="cards" n={9} /></main>;
+  if (sets.error && !sets.data) return <main className="page">{BACK}<Trouble onRetry={sets.retry}>The set isn’t loading right now.</Trouble></main>;
+  if (!sets.data) return <main className="page">{BACK}<Wait as="cards" n={9} /></main>;
   if (!part) return <Gone to="/magic/news" back="To the news" ico="cards">This set isn’t known.</Gone>;
   const set = parts[0], short = (p: SetFact) => (p === set ? 'Main set' : p.name.startsWith(`${set.name} `) ? p.name.slice(set.name.length + 1) : p.name);
   return (
     <main className="page cards-page set-page">
+      {BACK}
       <header className="set-hero">
         {set.icon && <OnMold {...ripe(set.date)}><SetSign src={set.icon} /></OnMold>}
         <h1>{atColon(set.name)}</h1>
@@ -66,7 +71,7 @@ export function SetPage() {
 export function DropPage() {
   const slug = useParams().slug ?? '', { w, again } = useLine(), sale = w?.sales.find((s) => s.slug === slug);
   usePull(again);
-  if (!w) return <main className="page"><Wait as="cards" n={6} /></main>;
+  if (!w) return <main className="page">{BACK}<Wait as="cards" n={6} /></main>;
   if (!sale) return <Gone to="/magic/news" back="To the news" ico="cards">This sale isn’t known.</Gone>;
   return <Drops key={sale.slug} sale={sale} />;
 }
@@ -76,6 +81,7 @@ function Drops({ sale }: { sale: Sale }) {
   const lead = cards.data?.flat().find((x) => faceOf(x)), face = lead && (lead.face ?? (lead.raw && (toCard(lead.raw).images.large ?? toCard(lead.raw).images.normal))), today = localToday(), priced = sale.drops.some((d) => d.usd || d.foil);
   return (
     <main className="page cards-page drop-page">
+      {BACK}
       {face && lead?.raw && <Light src={face} colors={lead.raw.color_identity ?? []} />}
       <header className="set-hero">
         <OnMold {...ripe(sale.date)} burn={face ? flamesOf(lead?.raw?.color_identity) : undefined}><span className="lead-card"><Stack art={face ?? null} /></span></OnMold>
@@ -92,7 +98,7 @@ function Drops({ sale }: { sale: Sale }) {
           {!cards.data && !cards.error && <Wait as="cards" n={Math.min(6, d.cards.length)} />}
           {cards.data?.[i] && <div className="card-wall">{cards.data[i].map((x, k) => (x.raw && !x.face
             ? <CardTile key={k} card={toCard(x.raw)} onClick={() => setOpen(x.raw)} />
-            : <button key={k} type="button" className="tile" disabled={!x.raw} aria-label={x.as ? `${x.name}, here ${x.as}` : x.name} onClick={() => setOpen(x.raw)}>{x.face ? <img src={x.face} alt="" loading="lazy" /> : <span className="plain-card">{x.name}</span>}</button>))}</div>}
+            : <button key={k} type="button" className="tile" disabled={!x.raw} aria-label={x.as ? `${x.name}, here ${x.as}` : x.name} onClick={() => setOpen(x.raw)}><Pic src={x.face} name={x.name} /></button>))}</div>}
         </section>
       ))}
       {sale.live && !sale.drops.length && <None ico="cards">Its cards aren’t listed yet</None>}

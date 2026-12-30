@@ -3,6 +3,7 @@ import { Trouble, Wait } from '../../../shared/bits';
 import { api, type Card } from '../api';
 import { money, rateDay, useRate } from '../money';
 import { labelLine, type Printing } from '../scryfall';
+import { Pic } from './Pic';
 
 /** What the figures are: always beside them. */
 export function RateNote({ also }: { also?: string }) {
@@ -59,7 +60,7 @@ export function Prints({ card, inHand, onShow }: { card: Card; /** The printing 
               const [first, ...rest] = pricesOf(p), on = inHand === p.scryfallId;
               return (
                 <button key={p.scryfallId} type="button" data-id={p.scryfallId} className={`print ${on ? 'held' : ''}`} aria-pressed={on} aria-label={`${p.setName}, number ${p.number}, ${p.released.slice(0, 4)}, ${[first ?? 'no price', ...rest].join(', ')}`} onClick={() => onShow(p)}>
-                  {p.image ? <img src={p.image} alt="" loading="lazy" /> : <span className="plain-card">{p.setName}</span>}
+                  <Pic src={p.image} name={p.setName} />
                   <span className="tag">{first ? <b>{first}</b> : <em>No price</em>}{rest.map((x) => <small key={x}>{x}</small>)}</span>
                   <strong>{p.setName}</strong>
                   <span>{p.set.toUpperCase()} {p.number}, {p.released.slice(0, 4)}</span>

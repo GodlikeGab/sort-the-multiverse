@@ -108,7 +108,10 @@ export function phone(time = '2027-01-20T09:00'): Phone {
     const url = String(input);
     p.asked.push(url);
     if (!p.online) throw new TypeError('Failed to fetch');
-    const a = await p.web(url, init);
+    // A request that is given up ends at once, whatever the website still does.
+    const given = init.signal && new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason)));
+    given?.catch(() => {}); // it may be over by then
+    const a = await (given ? Promise.race([p.web(url, init), given]) : p.web(url, init));
     return a instanceof Response ? a : new Response(JSON.stringify(a), { headers: { 'content-type': 'application/json' } });
   });
   return p;

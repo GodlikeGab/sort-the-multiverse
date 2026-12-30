@@ -22,21 +22,24 @@ export function usePull(refresh: () => Promise<unknown>) {
 
 export function initPull() {
   const GO = 92, LONGEST = 9000; // past that the ring stops turning; what is still coming shows up by itself
-  let x0 = 0, y0 = 0, dy = 0, state: 0 | 1 | 2 = 0, busy = false;
+  let x0 = 0, y0 = 0, dy = 0, state: 0 | 1 | 2 = 0, finger = 0, busy = false;
+  const mine = (l: TouchList) => Array.from(l).find((t) => t.identifier === finger);
   let ring: HTMLDivElement | null = null;
   const drop = () => { const r = ring; ring = null; if (!r) return; document.documentElement.removeAttribute('data-pull'); r.classList.add('gone'); window.setTimeout(() => r.remove(), 280); };
   leave = () => { busy = false; drop(); };
   document.addEventListener('touchstart', (e) => {
+    if (state === 2) { if (e.touches.length > 1) return; drop(); } // another finger changes nothing; a pull whose end was never told (its part of the page went) is over
     state = 0;
     if (busy || !current || e.touches.length !== 1 || window.scrollY > 0) return;
     if (document.querySelector('.backdrop, .swipe-page')) return;
     if ((e.target as Element).closest?.('.dock, input, textarea, select, .no-drag')) return;
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; state = 1;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; state = 1; finger = e.touches[0].identifier;
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
-    if (!state) return;
-    dy = e.touches[0].clientY - y0;
-    const dx = Math.abs(e.touches[0].clientX - x0);
+    const t = mine(e.touches);
+    if (!state || !t) return;
+    dy = t.clientY - y0;
+    const dx = Math.abs(t.clientX - x0);
     if (state === 1) {
       if (dy < 14 && dx < 14) return;
       if (dy < 14 || dx > dy * 0.7 || window.scrollY > 0) { state = 0; return; }
@@ -53,7 +56,8 @@ export function initPull() {
     ring.style.setProperty('--far', far.toFixed(3));
     if (far >= 1 !== was) { ring.toggleAttribute('data-ready', far >= 1); if (far >= 1) play('toggle'); }
   }, { passive: true });
-  const end = () => {
+  const end = (e: TouchEvent) => {
+    if (!mine(e.changedTouches)) return; // another finger was lifted
     if (state === 2 && ring) {
       const run = current;
       if (dy >= GO && run) {

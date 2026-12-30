@@ -33,6 +33,40 @@ test('a download that fails says so, and trying again fills the project', async 
   assert.equal((await api.project(x.id)).state!.total, 5);
 });
 
+test('an answer that breaks off halfway never leaves a project with cards missing', async () => {
+  const p = phone();
+  const s = scryfall(p, elves(11));
+  s.page = 4;
+  const { web } = p;
+  let n = 0;
+  p.web = (url, init) => { if (++n === 3) s.torn = 1; return web(url, init); }; // the last page, once
+  const { api, start } = await magic(p);
+  const x = await start();
+  assert.equal(x.state!.total, 11);
+  // And one that never gets through says so, instead of ending with what was there.
+  n = -99;
+  s.torn = 0;
+  p.web = (url, init) => { if (url.includes('page=3')) s.torn = 1; return web(url, init); };
+  const y = await start({ name: 'Again' });
+  assert.equal(y.status, 'error');
+  assert.match(y.load.error!, /Could not reach Scryfall/);
+  assert.equal((await api.project(x.id)).state!.total, 11);
+});
+
+test('decisions taken back are not taken for lost storage', async () => {
+  const p = phone();
+  scryfall(p, elves(8));
+  const { api, start } = await magic(p);
+  const { id } = await start();
+  for (const c of elves(8)) await api.swipe(id, c.oracle_id, 'keep');
+  localStorage.setItem('stm.lastSize', '9'); // what the last backup held: the project and its eight decisions
+  await api.undo(id);
+  assert.equal(localStorage.getItem('stm.lastSize'), null);
+  localStorage.setItem('stm.lastSize', '8');
+  await api.takeBack(id, 'c0');
+  assert.equal(localStorage.getItem('stm.lastSize'), null);
+});
+
 test('keep, cut, maybe: each counts once, two at the same moment both count, and undo goes back to the start', async () => {
   const p = phone('2027-01-20T21:30'); // evening here, tomorrow in Greenwich
   scryfall(p, elves(6));

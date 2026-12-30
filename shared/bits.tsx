@@ -1,5 +1,5 @@
 /** Small pieces every app shows the same way (sixteenth pass, December 2026). */
-import type { CSSProperties, ReactNode } from 'react';
+import { Component, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -46,8 +46,19 @@ export function Switch({ on, onChange, children, note }: { on: boolean; onChange
   );
 }
 
+/** Tries again by itself when the connection is back, and when the app is. */
+export function useHeal(again?: () => void) {
+  const now = useRef(again);
+  now.current = again;
+  useEffect(() => {
+    const on = () => { if (navigator.onLine && document.visibilityState === 'visible') now.current?.(); };
+    window.addEventListener('online', on); document.addEventListener('visibilitychange', on);
+    return () => { window.removeEventListener('online', on); document.removeEventListener('visibilitychange', on); };
+  }, []);
+}
 /** Something could not be fetched: what, in plain words, and a way to try again. */
 export function Trouble({ children, onRetry }: { children: string; onRetry?: () => void }) {
+  useHeal(onRetry);
   return (
     <div className="trouble" role="status">
       <span>{children}</span>
@@ -82,4 +93,27 @@ export function Gone({ children, to, back, ico = 'search' }: { children: string;
       <Empty ico={ico} title={children}><Link className="btn primary" to={to}>{back}</Link></Empty>
     </main>
   );
+}
+
+/**
+ * What goes wrong inside stays inside. A page or a sheet that trips (an answer from the internet in a shape
+ * nobody expected) says so in its own place, and the rest of the app goes on; without this, one such fault
+ * leaves the whole screen black. Another page (`at`) starts anew by itself.
+ */
+export class Guard extends Component<{ of: 'app' | 'page' | 'sheet'; at?: string; children: ReactNode }, { fault: string | null; at?: string }> {
+  state = { fault: null as string | null, at: this.props.at };
+  static getDerivedStateFromError(e: unknown) { return { fault: e instanceof Error ? `${e.name}: ${e.message}` : String(e) }; }
+  static getDerivedStateFromProps(p: { at?: string }, s: { at?: string }) { return p.at === s.at ? null : { fault: null, at: p.at }; }
+  render() {
+    const { of, children } = this.props, { fault } = this.state;
+    if (fault == null) return children;
+    const again = () => { if (of === 'sheet') this.setState({ fault: null }); else location.reload(); };
+    const said = (
+      <Empty ico="refresh" title={of === 'app' ? 'The app did not open' : 'This did not open'} text="Nothing you saved is lost. If it stays this way, a picture of this screen helps to mend it.">
+        <button type="button" className="btn primary" onClick={again}>Try again</button>
+        <small className="fault">{fault}</small>
+      </Empty>
+    );
+    return of === 'sheet' ? said : <main className="page">{said}</main>;
+  }
 }

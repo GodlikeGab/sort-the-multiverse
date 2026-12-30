@@ -8,24 +8,27 @@ import type { Printing } from '../scryfall';
 import { ManaCost, OracleText } from './Mana';
 import { pricesOf, Prints } from './Prints';
 import { Turn } from './Turn';
+import { Pic, useComing } from './Pic';
 
 export function CardImage({ card, back, size = 'normal', fly }: { card: Card; back?: boolean; size?: 'normal' | 'large'; fly?: boolean }) {
-  const src = back ? card.backImages?.[size] ?? card.backImages?.normal : card.images[size] ?? card.images.normal;
+  const side = back ? card.backImages : card.images, [src, lost] = useComing(side?.[size], side?.normal);
   if (!src) {
     const bare = !card.typeLine && !card.oracleText; // only its name is here
+    const f = card.faces?.[back ? 1 : 0] ?? card;
     return (
       <div className={`card-img fallback-card ${bare ? 'bare' : ''}`}>
-        <strong>{card.name}</strong>
-        {bare ? card.waiting && <span>The card comes when you’re online</span> : <><span>{card.typeLine}</span><p>{card.oracleText}</p></>}
+        <strong>{bare ? card.name : f.name}</strong>
+        {bare ? card.waiting && <span>The card comes when you’re online</span> : <><ManaCost cost={f.manaCost} /><span>{f.typeLine}</span>{f.oracleText?.split('\n').map((t, i) => <p key={i}><OracleText text={t} /></p>)}{cornerOf(f) && <b>{cornerOf(f)}</b>}</>}
       </div>
     );
   }
-  return <img className="card-img" src={src} alt={card.name} draggable={false} data-fly={fly && !back ? '' : undefined} />;
+  return <img className="card-img" src={src} alt={card.name} draggable={false} data-fly={fly && !back ? '' : undefined} onError={lost} />;
 }
 
+const cornerOf = (f: Pick<CardFace, 'power' | 'toughness' | 'loyalty'>) => (f.power != null && f.toughness != null ? `${f.power}/${f.toughness}` : f.loyalty != null ? `Loyalty ${f.loyalty}` : null);
 /** One face written out the way a card is: name and cost, type, rules, and the corner figures. */
 function Face({ f }: { f: CardFace }) {
-  const pt = f.power != null && f.toughness != null ? `${f.power}/${f.toughness}` : f.loyalty != null ? `Loyalty ${f.loyalty}` : null;
+  const pt = cornerOf(f);
   return (
     <article className="oracle">
       <header><h2>{f.name}</h2><ManaCost cost={f.manaCost} /></header>
@@ -52,6 +55,11 @@ function CardNote({ pid, card, onChanged }: { pid: number | string; card: Card; 
 }
 
 const large = (url: string | null | undefined) => url?.replace('/normal/', '/large/');
+/** Another printing in the hand. The picture the ledge already has stands behind the large one until that has come. */
+function HeldImage({ front, name, fly }: { front: string; name: string; fly: boolean }) {
+  const [src, lost] = useComing(large(front), front);
+  return src ? <img className="card-img" src={src} style={{ backgroundImage: `url("${front}")` }} alt={name} data-fly={fly ? '' : undefined} draggable={false} onError={lost} /> : <div className="card-img fallback-card bare"><strong>{name}</strong></div>;
+}
 
 /**
  * A card, large and in your hand: drag it round or tap it to see its other side. Under it what it says,
@@ -77,8 +85,7 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote, pr
           {light && <span className="sheet-light" style={{ backgroundImage: `url("${light}")` }} aria-hidden />}
           <Turn label={other ? 'the card’s other side' : 'the back of the card'} turned={back} onTurn={setBack}>
             <Solid className="held-card" sides={{
-              // The picture the ledge already has stands behind the large one until that has come.
-              front: <span className="hc-front">{held || image ? <img key={front} className="card-img" src={large(front)!} style={{ backgroundImage: `url("${front}")` }} alt={card.name} data-fly={held ? undefined : ''} draggable={false} /> : <CardImage card={card} size="large" fly />}{(foil || (held && !held.finishes.includes('nonfoil'))) && <i className="foil"><b /></i>}</span>,
+              front: <span className="hc-front">{held || image ? <HeldImage key={front} front={front!} name={card.name} fly={!held} /> : <CardImage card={card} size="large" fly />}{(foil || (held && !held.finishes.includes('nonfoil'))) && <i className="foil"><b /></i>}</span>,
               back: other ? <img className="card-img" src={large(other)!} alt="" draggable={false} /> : <b className="card-back" />, left: <i />, right: <i />,
             }} />
           </Turn>
@@ -102,7 +109,7 @@ export function CardModal({ card, onClose, actions, pid, foil, image, onNote, pr
 export function CardTile({ card, onClick, badge, kind }: { card: Card; onClick: () => void; badge?: string; kind?: Decision }) {
   return (
     <button type="button" className="tile" onClick={onClick} aria-label={badge ? `${card.name}, ${badge.toLowerCase()}` : card.name}>
-      {card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{card.name}</span>}
+      <Pic src={card.images.normal} name={card.name} />
       {badge && <span className={`badge ${kind ?? ''}`}>{badge}</span>}
     </button>
   );

@@ -13,7 +13,7 @@
  *
  * The backup format grew out of Sort the Multiverse, so its Magic record types live here too.
  */
-import { openDB, type IDBPDatabase } from 'idb';
+import { openDB, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { localDay } from './day';
 import type { Builder, Card, Decision, PrintingPick, ProjectState, SortKey } from './magic';
 import { DB_NAME, LEGACY, lsKey, ownsCollection, THIS_APP } from './app';
@@ -202,6 +202,8 @@ export function download(name: string, text: string, type = 'application/json') 
 let changeListener: () => void = () => {};
 
 type Progress = (done: number, total: number) => void;
+/** What is still to be done once a backup has proved good and before it takes the place of what is here: a copy of that. */
+type Before = () => Promise<unknown>;
 /**
  * What an app still does after a restore: Magic forgets what it held in memory and fetches the card
  * texts, which a backup leaves out. May give a line to show with the result.
@@ -235,6 +237,16 @@ export interface Snapshot {
 export interface HubItem { col: string; id: string; [key: string]: unknown }
 export const isCache = (col: string) => col.startsWith('cache:');
 
+/** The collections of this app that are backed up, as they are in storage: found by their names alone, so that the fetched answers beside them, many megabytes in time, are never read for a backup. */
+type Items = IDBPObjectStore<unknown, string[], 'items', 'readonly'>;
+async function ownCollections(items: Items): Promise<string[]> {
+  const cols: string[] = [];
+  let c = await items.index('col').openKeyCursor(null, 'nextunique');
+  while (c) { const col = String(c.key); if (!isCache(col) && ownsCollection(col)) cols.push(col); c = await c.continue(); }
+  return cols;
+}
+const ownItems = async (items: Items) => (await Promise.all((await ownCollections(items)).map((col) => items.index('col').getAll(col) as Promise<HubItem[]>))).flat();
+
 /** True when a snapshot holds anything worth keeping. */
 export const hasData = (snap: Snapshot) => snap.projects.length > 0 || (snap.items?.length ?? 0) > 0;
 
@@ -246,7 +258,7 @@ export async function buildSnapshot(deviceId: string): Promise<Snapshot> {
       tx.objectStore('rc').getAll() as Promise<Rc[]>,
       tx.objectStore('log').getAll() as Promise<LogRec[]>,
       tx.objectStore('bad').getAll() as Promise<{ cardId: string; addedAt: string }[]>,
-      tx.objectStore('items').getAll() as Promise<HubItem[]>,
+      ownItems(tx.objectStore('items')),
     ]);
   });
   return {
@@ -259,7 +271,7 @@ export async function buildSnapshot(deviceId: string): Promise<Snapshot> {
     }),
     log: log.map((l) => [l.pid, l.round, l.cardId, l.prev ? D_CODE[l.prev] : '', D_CODE[l.d], l.badAdded ? 1 : 0, l.batch ?? 0]),
     bad: bad.map((b) => [b.cardId, b.addedAt]),
-    items: items.filter((i) => !isCache(i.col) && ownsCollection(i.col)),
+    items,
   };
 }
 
@@ -271,10 +283,11 @@ interface MagicPart { projects: ProjectRec[]; rc: Rc[]; log: LogRec[]; cards: Ca
  * Magic's projects in Magic, and the `items` collections this app owns (a backup of the old
  * all-in-one app can be loaded into any app).
  */
-async function replaceWith(magic: MagicPart, items: HubItem[] | null) {
+async function replaceWith(magic: MagicPart, items: HubItem[] | null, before: Before) {
   const own = (items ?? []).filter((i) => typeof i?.col === 'string' && (typeof i.id === 'string' || typeof i.id === 'number') && ownsCollection(i.col) && !isCache(i.col));
   // Another app's backup holds nothing of this one: restoring it would only empty the app.
   if (!own.length && !(LEGACY && magic.projects.length)) fail('That backup holds nothing of this app. Nothing was changed.');
+  await before();
   await held(() => putInPlace(magic, items && own));
   window.dispatchEvent(new Event('stm:hub'));
 }
@@ -311,14 +324,14 @@ async function putInPlace(magic: MagicPart, items: HubItem[] | null) {
 }
 
 /** Replaces all progress on this device with a snapshot. */
-export async function restoreSnapshot(snap: Snapshot, onProgress: Progress = () => {}) {
+export async function restoreSnapshot(snap: Snapshot, onProgress: Progress = () => {}, before: Before = async () => {}) {
   if (snap?.app !== 'sort-the-multiverse' || snap.version !== 2 || !Array.isArray(snap.projects) || !Array.isArray(snap.rc) || !Array.isArray(snap.log)) fail('That is not a valid backup.');
   await replaceWith({
     projects: snap.projects,
     rc: snap.rc.map(([pid, round, cardId, pos, d, name, cat, newAt]) => ({ pid, round, cardId, name, cat, pos, d: d ? D_NAME[d] : null, ...(newAt ? { newAt } : {}) })),
     log: snap.log.map(([pid, round, cardId, prev, d, , batch]) => ({ pid, round, cardId, prev: prev ? D_NAME[prev] : null, d: D_NAME[d], ...(batch ? { batch } : {}) })),
     cards: [],
-  }, Array.isArray(snap.items) ? snap.items : null);
+  }, Array.isArray(snap.items) ? snap.items : null, before);
   const note = await afterRestore(onProgress);
   changeListener();
   return { projects: snap.projects.length, note };
@@ -346,17 +359,16 @@ export async function getLocalSnapshot(id: string) {
 }
 /** How many projects and records of this app exist (caches excluded): zero means an empty app. */
 export const countProjects = () => held(async () => {
-  const db = await getDb();
-  const items = ((await db.getAll('items')) as HubItem[]).filter((i) => !isCache(i.col) && ownsCollection(i.col)).length;
-  return (await db.count('projects')) + items;
+  const tx = (await getDb()).transaction(['projects', 'items']), items = tx.objectStore('items');
+  const [projects, own] = await Promise.all([tx.objectStore('projects').count(), ownCollections(items).then((cols) => Promise.all(cols.map((col) => items.index('col').count(col))))]);
+  return projects + own.reduce((n, x) => n + x, 0);
 });
 
 /** Saves everything to a file, e.g. before changing phones. */
 export async function exportBackup() {
   const data: Record<string, unknown> = { app: 'sort-the-multiverse', version: 1, exportedAt: now() };
   for (const s of STORES) {
-    const rows = await held(async () => (await getDb()).getAll(s));
-    data[s] = s === 'items' ? (rows as HubItem[]).filter((i) => !isCache(i.col) && ownsCollection(i.col)) : rows;
+    data[s] = await held(async () => (s === 'items' ? ownItems((await getDb()).transaction('items').store as unknown as Items) : (await getDb()).getAll(s)));
   }
   const name = LEGACY ? 'sort-the-multiverse' : `${THIS_APP.id}-backup`;
   download(`${name}-${localDay()}.json`, JSON.stringify(data));
@@ -364,21 +376,21 @@ export async function exportBackup() {
 }
 
 /** Replaces everything on this device with the contents of a backup file. */
-export async function importBackup(file: File | string, onProgress: Progress = () => {}) {
+export async function importBackup(file: File | string, onProgress: Progress = () => {}, before: Before = async () => {}) {
   let data: any;
   try {
     const text = typeof file === 'string' ? file : await file.text();
     data = JSON.parse(await unpack(text.trim()));
   } catch { fail('That file is not a valid backup.'); }
   if (data?.app !== 'sort-the-multiverse' || !Array.isArray(data.projects) || !Array.isArray(data.rc) || !Array.isArray(data.log)) fail('That file is not a backup of this app.');
-  if (data.version === 2) return restoreSnapshot(data, onProgress);
+  if (data.version === 2) return restoreSnapshot(data, onProgress, before);
   if (data.version !== 1) fail('That file comes from a newer version of the app. Get the newest version first (App version, below).');
   const was = (d: string | null) => (d === 'bad' ? 'cut' : d) as Decision | null; // Bad was retired: it is Cut
   await replaceWith({
     projects: data.projects, cards: data.cards ?? [],
     rc: data.rc.map((r: Rc) => ({ ...r, d: was(r.d) })),
     log: data.log.map(({ badAdded: _b, ...l }: LogRec) => ({ ...l, d: was(l.d), prev: was(l.prev) })),
-  }, Array.isArray(data.items) ? data.items : null);
+  }, Array.isArray(data.items) ? data.items : null, before);
   const note = await afterRestore(onProgress);
   changeListener();
   return { projects: data.projects.length as number, note };

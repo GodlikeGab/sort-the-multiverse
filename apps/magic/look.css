@@ -472,7 +472,7 @@ div.slip { cursor: default; padding-right: 12px; }
 .tile[data-pressed], .print[data-pressed] { transform: scale(0.95); }
 .tile:focus-visible, .print:focus-visible { outline: 2px solid rgb(var(--cy) / 0.8); outline-offset: 3px; border-radius: 8px; }
 .tile img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1); }
-.plain-card { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; padding: 6px; border-radius: var(--round); color: #e2e4e5; background: linear-gradient(160deg, #292f32, #111315); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.18); font-family: var(--df); font-size: 0.86rem; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
+.plain-card { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; padding: 12%; border-radius: var(--round); color: #e2e4e5; background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5)), url('./iron/back.webp') 50% 50% / 100% 100% no-repeat; text-shadow: 0 1px 2px #000; font-family: var(--df); font-size: 0.86rem; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
 .new-tag { position: absolute; left: 50%; top: -9px; padding: 3px 10px; border-radius: 99px; color: var(--on-accent); background: #e6e8e9; box-shadow: 0 0 0 3px #000; transform: translateX(-50%); font-size: 0.75rem; font-weight: 620; line-height: 1.3; }
 .new-tag.unbanned { color: #15181a; background: linear-gradient(180deg, #9bdab1, #7cc797); }
 .tabs.lists .tab { flex-direction: column-reverse; }
@@ -520,10 +520,11 @@ div.slip { cursor: default; padding-right: 12px; }
 .card-hero { display: grid; justify-items: center; gap: 18px; }
 .card-hero .card-img { width: min(71vw, 306px); aspect-ratio: var(--card-ratio); border-radius: var(--round); object-fit: cover; }
 .card-hero .btn > .ink { margin: 0; font-size: 1.1em; }
-.fallback-card { display: grid; align-content: start; gap: 8px; padding: 20px 18px; color: #e2e4e5; background: linear-gradient(160deg, #292f32, #111315); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.18); text-align: left; overflow: hidden; }
+.fallback-card { position: relative; box-sizing: border-box; display: grid; align-content: start; justify-items: center; gap: 9px; padding: 13% 10% 15%; color: #e2e4e5; background: linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.62)), url('./iron/back.webp') 50% 50% / 100% 100% no-repeat; text-align: center; text-wrap: pretty; text-shadow: 0 1px 2px #000; overflow: hidden; }
 .fallback-card strong { font-family: var(--df); font-size: 1.4rem; font-weight: 400; line-height: 1.1; }
 .fallback-card span { color: var(--text-dim); font-size: 0.875rem; }
-.fallback-card p { white-space: pre-wrap; font-size: 0.94rem; }
+.fallback-card p { margin: 0; font-size: 0.94rem; }
+.fallback-card > b { position: absolute; left: 0; right: 0; bottom: 4.5%; font-family: var(--nf); font-size: 1.15rem; font-weight: 460; }
 .fallback-card.bare { align-content: center; justify-items: center; text-align: center; text-wrap: balance; }
 .verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: var(--r-c); background: var(--sunk); }
 .verdicts button { all: unset; box-sizing: border-box; display: grid; place-items: center; min-height: 46px; border-radius: 10px; color: var(--text-dim); font-weight: 600; cursor: pointer; transition: transform 0.24s var(--ease-spring), color 0.2s, background 0.2s; }
@@ -573,7 +574,7 @@ div.slip { cursor: default; padding-right: 12px; }
 .tag em { color: var(--text-faint); font-size: 0.8125rem; font-style: normal; }
 .print.look .tag { animation: look 1.5s 0.35s var(--ease-out); }
 @keyframes look { 0%, 60% { box-shadow: var(--groove); } }
-.held-card .card-img { background: center / cover; }
+.held-card img.card-img { background: center / cover; }
 .held-line { display: grid; gap: 3px; margin-top: 4px; }
 .held-line strong { font-family: var(--df); font-size: 1.24rem; font-weight: 400; }
 .held-line span { color: var(--text-dim); font-size: 0.92rem; }

@@ -2,12 +2,12 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { APP_ID, THIS_APP } from './app';
 import { needsLook, onlyHere, useBackupStatus } from './autosave';
-import { Gone } from './bits';
+import { Gone, Guard } from './bits';
 import { FreshHost, knowFresh, type Fresh } from './Fresh';
 import { later } from './later';
 import { Icon, TabIcon } from './icons';
 import { SectionLogo, type LogoId } from './logos';
-import { say, SayHost } from './say';
+import { say, SayHost, whenQuiet } from './say';
 
 const BackupPage = later(() => import('./BackupPage').then((m) => m.default));
 
@@ -40,7 +40,7 @@ function useBackupWatch(atHome: boolean) {
   useEffect(() => { if (lost && location.hash !== '#/data') say('This phone lost its data. GitHub has a copy.', toData, { label: 'Restore', ms: 15_000 }); }, [lost]);
   useEffect(() => {
     if (!atHome || APP_ID === 'magic') return;
-    const t = window.setTimeout(() => void onlyHere().then((yes) => { if (yes) say('Your data is only on this phone.', toData, { label: 'Set up', ms: 9000 }); }), 12_000);
+    const t = window.setTimeout(() => void onlyHere().then((yes) => { if (yes) whenQuiet(() => say('Your data is only on this phone.', toData, { label: 'Set up', ms: 9000 })); }), 12_000);
     return () => window.clearTimeout(t);
   }, [atHome]);
   return needsLook(st);
@@ -92,6 +92,7 @@ export function AppFrame({ logo, tabs, mid, home, help, fresh, children }: {
           <NavLink to={help} className="round" aria-label="Guide"><Icon name="help" size={19} className="tab-ico" /></NavLink>
         </div>
       </header>
+      <Guard of="page" at={`${day} ${pathname}`}>
       <Suspense fallback={<main className="page" aria-busy="true"><div className="spinner" /></main>}>
       <Routes key={day}>
         <Route path="/" element={<Navigate to={home} replace />} />
@@ -100,6 +101,7 @@ export function AppFrame({ logo, tabs, mid, home, help, fresh, children }: {
         <Route path="*" element={<Gone to={home} back="Home">There is nothing at this address</Gone>} />
       </Routes>
       </Suspense>
+      </Guard>
       <nav className="dock" aria-label={THIS_APP.name}>
         <div className="dock-row" style={{ gridTemplateColumns: `repeat(${half}, minmax(0, 1fr)) 64px repeat(${tabs.length - half}, minmax(0, 1fr))` }}>
           {tabs.slice(0, half).map(tab)}

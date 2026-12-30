@@ -62,7 +62,7 @@ async function page<T>(path: string, read: (raw: any) => T, keep = FOR): Promise
   }
 }
 async function ask(path: string): Promise<any> {
-  const res = await fetch(`${ROOT}${path}.json`);
+  const res = await fetch(`${ROOT}${path}.json`, { signal: AbortSignal.timeout(45_000) });
   if (res.status === 403 || res.status === 404) return null; // how they say that there is no such page
   if (!res.ok) throw new Error('EDHREC isn’t answering right now');
   return res.json();

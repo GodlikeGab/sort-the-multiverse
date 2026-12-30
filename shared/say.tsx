@@ -19,6 +19,8 @@ const set = (patch: Partial<typeof state>) => { state = { ...state, ...patch }; 
 export function say(text: string, undo?: () => unknown, more: { label?: string; ms?: number } = {}) {
   set({ line: { key: ++keys, text, run: undo, label: more.label ?? 'Undo', ms: more.ms ?? (undo ? 6500 : 2800) } });
 }
+/** For what the app says of its own accord: it waits for a line that offers something ("This phone lost its data", Restore) instead of taking its place. */
+export function whenQuiet(run: () => void) { if (state.line?.run) window.setTimeout(() => whenQuiet(run), 1500); else run(); }
 const question = (q: Omit<Question, 'key' | 'done'>) => new Promise<string | null>((done) => {
   state.ask?.done(null);
   set({ ask: { ...q, key: ++keys, done } });

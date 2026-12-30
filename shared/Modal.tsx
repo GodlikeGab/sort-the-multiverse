@@ -1,3 +1,4 @@
+import { Guard } from './bits';
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +18,7 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
   const sheet = useRef<HTMLDivElement>(null);
   const latest = useRef(onClose);
   latest.current = onClose;
-  const closing = useRef(false);
+  const closing = useRef(false), leaving = useRef(0);
   // The touch that opened this sheet may still have its click to come (a card let go, a long hold):
   // that click is not meant for what now lies under the finger. And a press that began in the sheet
   // (selecting text) does not close it by ending outside.
@@ -30,7 +31,7 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
     if (!b || reduced()) { latest.current(); return; }
     closing.current = true;
     b.setAttribute('data-closing', '');
-    window.setTimeout(() => {
+    leaving.current = window.setTimeout(() => {
       latest.current();
       // Still here (the parent kept the sheet open): show it again.
       closing.current = false;
@@ -38,6 +39,8 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
       if (sheet.current) { sheet.current.style.transition = ''; sheet.current.style.transform = ''; }
     }, 190);
   }, []);
+  // Another sheet has taken its place while it was on its way out: what this one would still say closes that one.
+  useEffect(() => () => window.clearTimeout(leaving.current), []);
 
   // The sheet takes the focus (screen readers, keyboards) unless something in it already has it.
   useEffect(() => {
@@ -78,16 +81,21 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
   useEffect(() => {
     const m = sheet.current;
     if (!m || !isSheet() || reduced()) return;
-    let x0 = 0, y0 = 0, t0 = 0, dy = 0, state: 0 | 1 | 2 = 0;
+    let x0 = 0, y0 = 0, t0 = 0, dy = 0, state: 0 | 1 | 2 = 0, finger = 0;
+    const mine = (l: TouchList) => Array.from(l).find((t) => t.identifier === finger);
+    const back = () => { m.style.transition = 'transform 0.38s cubic-bezier(0.34, 1.4, 0.5, 1)'; m.style.transform = ''; };
     const start = (e: TouchEvent) => {
+      // Another finger changes nothing: the sheet hangs on the first. One whose end was never told (what it touched has gone) lets go now.
+      if (state === 2) { if (e.touches.length > 1) return; back(); }
       state = 0;
       if (e.touches.length !== 1 || m.scrollTop > 0 || closing.current) return;
       if ((e.target as Element).closest('input, textarea, select, [contenteditable], .no-drag')) return;
-      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; state = 1;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; state = 1; finger = e.touches[0].identifier;
     };
     const move = (e: TouchEvent) => {
-      if (!state) return;
-      const ddx = e.touches[0].clientX - x0, ddy = e.touches[0].clientY - y0;
+      const t = mine(e.touches);
+      if (!state || !t) return;
+      const ddx = t.clientX - x0, ddy = t.clientY - y0;
       if (state === 1) {
         if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
         if (ddy > 0 && ddy > Math.abs(ddx) * 1.4 && m.scrollTop <= 0) {
@@ -99,17 +107,13 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
       // A little resistance, like a real sheet.
       m.style.transform = `translateY(${dy < 60 ? dy : 60 + (dy - 60) * 0.85}px)`;
     };
-    const end = () => {
+    const end = (e: TouchEvent) => {
+      if (!mine(e.changedTouches)) return;
       if (state === 2) {
         const speed = dy / Math.max(1, performance.now() - t0);
-        if (dy > 110 || (dy > 30 && speed > 0.55)) {
-          m.style.transition = 'transform 0.2s cubic-bezier(0.4, 0, 1, 1)';
-          m.style.transform = `translateY(${m.offsetHeight + 40}px)`;
-          close();
-        } else {
-          m.style.transition = 'transform 0.38s cubic-bezier(0.34, 1.4, 0.5, 1)';
-          m.style.transform = '';
-        }
+        // Its exit (`sheet-away`) says only where it goes: it begins where the finger has let go.
+        if (dy > 110 || (dy > 30 && speed > 0.55)) close();
+        else back();
       }
       state = 0;
     };
@@ -135,7 +139,7 @@ export function Modal({ onClose, children, narrow }: { onClose: () => void; chil
           <div className="sheet-bar" />
           <button className="btn ghost sm close" onClick={close} aria-label="Close"><i className="ink" data-ico="cross" aria-hidden /></button>
         </div>
-        <SheetClose.Provider value={close}>{children}</SheetClose.Provider>
+        <SheetClose.Provider value={close}><Guard of="sheet">{children}</Guard></SheetClose.Provider>
       </div>
     </div>
   );

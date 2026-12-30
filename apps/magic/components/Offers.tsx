@@ -9,6 +9,7 @@ import { CardModal } from './CardModal';
 import { DeckCardSheet } from './DeckCardSheet';
 import { Disc } from './Disc';
 import { ChipBar } from './ChipBar';
+import { Pic } from './Pic';
 
 /** The three tools of a deck in the Forge, the one it was begun with in the middle. */
 export const WAYS: Record<Way, { name: string; ico: string; note: string }> = {
@@ -98,7 +99,7 @@ export function Offers({ bench, offers, place }: { bench: Bench; offers: Offer[]
           const had = there.has(frontOf(o.name)), f = o.rec && said(o.rec);
           return (
             <div key={o.id} className={`offer ${had ? 'in' : ''}`}>
-              <button type="button" className="tile" aria-label={`Read ${o.name}`} onClick={() => void read(o)}><img src={o.image} alt="" loading="lazy" /></button>
+              <button type="button" className="tile" aria-label={`Read ${o.name}`} onClick={() => void read(o)}><Pic src={o.image} name={o.name} /></button>
               <button type="button" className={`pebble ${had ? 'on' : 'more'}`} aria-label={had ? `Take ${o.name} out` : `Add ${o.name}`} aria-pressed={had} onClick={() => void turn(o)}>{had && <i className="ink" data-ico="check" aria-hidden />}</button>
               {f && <p className="offer-says">{f.share && <b>{f.share}</b>}<span>{f.synergy && <>{f.synergy} synergy</>}</span>{f.lift && <span>{f.lift} lift</span>}</p>}
             </div>

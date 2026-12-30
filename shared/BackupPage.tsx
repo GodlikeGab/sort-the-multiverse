@@ -1,11 +1,12 @@
 import { None, Switch } from './bits';
 import { useEffect, useRef, useState } from 'react';
 import { APP_ID } from './app';
+import { TONGUE } from './day';
 import { ask } from './say';
 import { play, setSoundsOn, soundsOn } from './sound';
 import { exportBackup, importBackup, storageInfo } from './store';
 import {
-  statusNow, backupNow, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, needsLook, preserveCurrent,
+  backupByHand, connectCloud, disconnectCloud, keepThisDevice, listLocalSnapshots, needsLook, preserveCurrent,
   restoreFromCloud, restoreLocal, useBackupStatus,
 } from './autosave';
 
@@ -20,7 +21,7 @@ export function when(iso: string | null) {
   if (s < 90) return 'just now';
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(TONGUE, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 type Snap = Awaited<ReturnType<typeof listLocalSnapshots>>[number];
@@ -31,12 +32,12 @@ export default function BackupPage() {
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
-  const [snaps, setSnaps] = useState<Snap[]>([]);
+  const [snaps, setSnaps] = useState<Snap[]>([]), [turn, setTurn] = useState(0);
   const [info, setInfo] = useState<{ persisted: boolean; usedMb: number | null } | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => { storageInfo().then(setInfo); }, []);
-  useEffect(() => { listLocalSnapshots().then((s) => setSnaps([...s].sort((a, b) => Number(b.id === 'latest') - Number(a.id === 'latest')))); }, [st.lastLocal]);
+  useEffect(() => { listLocalSnapshots().then((s) => setSnaps([...s].sort((a, b) => Number(b.id === 'latest') - Number(a.id === 'latest'))), () => {}); }, [st.lastLocal, turn]);
 
   /** Runs an action with a busy state and a result message. */
   const act = async (fn: () => Promise<string>) => {
@@ -49,6 +50,7 @@ export default function BackupPage() {
     }
     setBusy(false);
     setProgress(null);
+    setTurn((n) => n + 1); // a restore has set aside what was here
   };
   /** Asks first, since what is on the phone (or on GitHub) is replaced. */
   const sure = async (title: string, fn: () => Promise<string>, yes = 'Replace') => {
@@ -82,6 +84,14 @@ export default function BackupPage() {
     </div>
   </>;
 
+  const fault = st.error && st.error !== msg?.text && <p className={`small mid-line ${st.soft ? 'muted' : 'error'}`}>{st.error}</p>; // said once: what came of a tap stands at the top already
+  const leave = (
+    <button className="btn ghost wide-btn" disabled={busy}
+      onClick={() => void ask('Stop automatic uploads?', { yes: 'Stop', body: 'The backup already on GitHub stays there.' }).then((ok) => { if (ok) disconnectCloud(); })}>
+      Disconnect
+    </button>
+  );
+
   const cloudOk = !!st.cloud && !st.error && !st.conflict;
   const trouble = needsLook(st);
   const safe = 1 + Number(!!st.lastLocal) + Number(cloudOk);
@@ -102,12 +112,13 @@ export default function BackupPage() {
           <div className={cloudOk ? 'ok' : ''}><strong>GitHub</strong><span className="muted">{st.cloud ? when(st.lastCloud) : 'not set up'}</span></div>
         </div>
         {st.busy && <span className="muted small">Backing up…</span>}
+        {!st.cloud && fault}
         {msg && <p className={msg.ok ? 'small' : 'small error'}>{msg.text}</p>}
         {progress && <p className="small muted">{progress}</p>}
       </div>
 
       <div className="folds">
-      <details className="fold" open={trouble || undefined}>
+      <details className="fold" open={(trouble && st.cloud) || undefined}>
         <summary>Automatic backup to GitHub</summary>
         <div className="fold-body stack">
         {!st.cloud ? <>
@@ -126,6 +137,8 @@ export default function BackupPage() {
                   ? <>This phone holds much less than the backup it sent to GitHub{st.conflict.savedAt ? ` ${when(st.conflict.savedAt)}` : ''}, as if it had lost its storage. Nothing is uploaded over that backup until you choose.</>
                   : <>GitHub holds a backup{st.conflict.savedAt ? ` from ${when(st.conflict.savedAt)}` : ''} that did not come from this phone as it is now. Automatic uploads are paused until you choose.</>}
               </p>
+              {fault}
+              {st.refused && tokenBox}
               <button className="btn primary" disabled={busy}
                 onClick={() => void sure('Replace everything on this phone with the GitHub backup?', async () => restored(await restoreFromCloud(onProgress)))}>
                 Restore the GitHub backup here
@@ -134,24 +147,22 @@ export default function BackupPage() {
                 onClick={() => void sure('Overwrite the GitHub backup with what is on this phone?', async () => { await keepThisDevice(); return 'The GitHub backup now matches this phone.'; }, 'Overwrite')}>
                 Keep this phone’s data
               </button>
+              {leave}
             </div>
           ) : (
             <>
               <p className={`cloud-line ${!st.error ? 'ok' : st.soft ? 'soft' : 'bad'}`}><strong>{!st.error ? 'Connected' : st.soft ? 'Waiting for a connection' : 'Backup failing'}</strong>
                 <span className="small muted">Last upload {when(st.lastCloud)}{st.pending && !st.busy ? ', changes waiting' : ''}</span></p>
-              {st.error && <p className={`small mid-line ${st.soft ? 'muted' : 'error'}`}>{st.error}</p>}
+              {fault}
               {st.refused && tokenBox}
               <div className="row pair">
-                <button className="btn" disabled={busy || st.busy} onClick={() => act(async () => { await backupNow(); const e = statusNow().error; if (e) throw new Error(e); return 'Backed up.'; })}>Back up now</button>
+                <button className="btn" disabled={busy || st.busy} onClick={() => act(async () => { await backupByHand(); return 'Backed up.'; })}>Back up now</button>
                 <button className="btn" disabled={busy}
                   onClick={() => void sure('Replace everything on this phone with the GitHub backup?', async () => restored(await restoreFromCloud(onProgress)))}>
                   Restore
                 </button>
               </div>
-              <button className="btn ghost wide-btn" disabled={busy}
-                onClick={() => void ask('Stop automatic uploads?', { yes: 'Stop', body: 'The backup already on GitHub stays there.' }).then((ok) => { if (ok) disconnectCloud(); })}>
-                Disconnect
-              </button>
+              {leave}
             </>
           )}
         </>}
@@ -170,9 +181,9 @@ export default function BackupPage() {
           {snaps.map((s) => (
             <div key={s.id} className="snap-row">
               <div>
-                <strong>{s.id === 'latest' ? 'Latest' : new Date(s.savedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
+                <strong>{s.id === 'latest' ? 'Latest' : new Date(s.savedAt).toLocaleDateString(TONGUE, { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
                 <span className="muted small">
-                  {[new Date(s.savedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
+                  {[new Date(s.savedAt).toLocaleTimeString(TONGUE, { hour: 'numeric', minute: '2-digit' }),
                     MAGIC && `${s.projects} project${s.projects === 1 ? '' : 's'}, ${s.reviewed.toLocaleString()} decisions`,
                     s.id.startsWith('safety:') && 'before a delete or restore'].filter(Boolean).join(', ')}
                 </span>
@@ -198,7 +209,7 @@ export default function BackupPage() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (f) void sure('Replace everything on this phone with the backup file?', async () => { await preserveCurrent(); return restored(await importBackup(f, onProgress)); });
+              if (f) void sure('Replace everything on this phone with the backup file?', async () => restored(await importBackup(f, onProgress, preserveCurrent)));
             }} />
         </div>
         {info && (
@@ -242,7 +253,9 @@ function screenInfo() {
   const top = parseFloat(getComputedStyle(probe).paddingTop) || 0;
   probe.remove();
   const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-  return `top ${top}px · ${window.innerWidth}×${window.innerHeight} · ${standalone ? 'installed' : 'browser'}`;
+  // An iPhone can hold a site at 115 % (Safari's page zoom): the page then has fewer points than the screen.
+  const zoom = Math.round((Math.min(screen.width, screen.height) / Math.min(window.innerWidth, window.innerHeight)) * 100);
+  return `top ${top}px · ${window.innerWidth}×${window.innerHeight} · ${standalone ? 'installed' : 'browser'}${standalone && zoom !== 100 ? ` · zoom ${zoom}%` : ''}`;
 }
 
 /**
@@ -251,7 +264,7 @@ function screenInfo() {
  * server has answered. The other apps of the same site keep their files, and pictures are never old.
  */
 async function updateApp() {
-  const answer = await fetch('./', { method: 'HEAD', cache: 'no-store' }).catch(() => null); // HEAD: not answered from the saved copy
+  const answer = await fetch('./', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10_000) }).catch(() => null); // HEAD: not answered from the saved copy
   if (!answer?.ok) throw new Error('The newest version can’t be reached right now. Try again in a moment.');
   try {
     for (const k of await caches.keys()) if (k.startsWith(`stm-shell-${APP_ID}-`)) await caches.delete(k);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { None, Trouble, Wait } from '../../../shared/bits';
+import { TONGUE } from '../../../shared/day';
 import { Modal } from '../../../shared/Modal';
 import { say } from '../../../shared/say';
 import { FORMATS, formatName, type PrintingPick } from '../api';
@@ -11,7 +12,7 @@ import { toCard, toPick, toPrinting } from '../scryfall';
 import { OwnedSheet } from './OwnedSheet';
 
 const STATUS: Record<string, string> = { banned: 'Banned', restricted: 'Restricted' };
-const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(TONGUE, { month: 'long', day: 'numeric', year: 'numeric' });
 
 /** What was said about how a card works, asked for when somebody opens it. */
 function Rulings({ id }: { id: string }) {

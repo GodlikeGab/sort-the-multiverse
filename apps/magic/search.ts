@@ -155,7 +155,7 @@ const WEEK = 7 * 86400_000;
 export const allSets = (force = false): Promise<SetFact[]> => cached('sets-all', 12 * 3600_000, async () => ((await getJson('https://api.scryfall.com/sets')).data ?? []).map((s: any): SetFact => ({
   code: s.code, name: s.name, date: s.released_at ?? '', icon: s.icon_svg_uri ?? null, type: s.set_type, cards: s.card_count ?? 0,
   ...(s.block ? { block: s.block, blockCode: s.block_code } : {}), ...(s.digital ? { digital: true } : {}), ...(s.parent_set_code ? { parent: s.parent_set_code } : {}),
-})).sort((a: SetFact, b: SetFact) => b.date.localeCompare(a.date)), force);
+})).sort((a: SetFact, b: SetFact) => b.date.localeCompare(a.date)), force, true);
 
 const catalog = async (name: string): Promise<string[]> => (await getJson(`https://api.scryfall.com/catalog/${name}`)).data ?? [];
 /** The names of everything there is to ask for, one list after the other so that a search never waits for more than one of them. */

@@ -261,3 +261,202 @@ test('a restore that cannot be read changes nothing', async () => {
   await assert.rejects(save.restoreFromCloud(), /can’t be read/);
   assert.equal((await db.list(OWN)).length, 1);
 });
+
+test('few records are worth as much as many: a phone that lost them asks, however often it is opened', async () => {
+  const p = phone(), hub = github();
+  const { db, save } = await opened(p, hub);
+  await db.putMany(OWN, rows(3));
+  await save.connectCloud('ghp_right');
+  const { IDBFactory } = await import('fake-indexeddb');
+  (globalThis as any).indexedDB = new IDBFactory();
+  p.reopen();
+  let again = await opened(p, hub);
+  assert.equal(again.save.statusNow().conflict.shrunk, true);
+  // The line is overlooked, and something new is written down: still nothing goes over the backup, today or later.
+  await again.db.put(OWN, { id: 'new' });
+  await p.pass(60_000);
+  p.reopen();
+  again = await opened(p, hub);
+  again.save.expectLess(); // a delete meanwhile chooses nothing
+  await again.db.putMany(OWN, rows(5, 20));
+  await p.pass(60_000);
+  assert.equal(hub.uploads, 1);
+  assert.equal(again.save.statusNow().conflict.shrunk, true);
+  await again.save.keepThisDevice();
+  assert.equal(hub.uploads, 2);
+  await again.db.put(OWN, { id: 'later' });
+  await p.pass(21_000);
+  assert.equal(hub.uploads, 3);
+  p.reopen();
+  assert.equal((await opened(p, hub)).save.statusNow().conflict, null);
+});
+
+test('most of a few lost at once asks too; one taken away does not', async () => {
+  const p = phone(), hub = github();
+  const { db, save } = await opened(p, hub);
+  await db.putMany(OWN, rows(6));
+  await save.connectCloud('ghp_right');
+  await db.remove(OWN, 'r0');
+  await p.pass(21_000);
+  assert.equal(hub.uploads, 2);
+  for (const i of [1, 2, 3]) await db.remove(OWN, `r${i}`);
+  await p.pass(21_000);
+  assert.equal(hub.uploads, 2);
+  assert.equal(save.statusNow().conflict.shrunk, true);
+  await db.putMany(OWN, rows(2, 30)); // more than half again, and opened anew: those three are still only in the backup
+  p.reopen();
+  const again = await opened(p, hub);
+  await p.pass(21_000);
+  assert.equal(hub.uploads, 2);
+  await again.save.restoreFromCloud();
+  assert.equal((await again.db.list(OWN)).length, 5);
+});
+
+test('a delete on purpose while an upload is under way is not taken for a loss after it', async () => {
+  const p = phone(), hub = github();
+  const { db, save } = await opened(p, hub);
+  await db.putMany(OWN, rows(40));
+  await save.connectCloud('ghp_right');
+  await db.put(OWN, { id: 'more' });
+  const { web } = p;
+  let begun = () => {}, go = () => {};
+  const started = new Promise<void>((ok) => { begun = ok; }), free = new Promise<void>((ok) => { go = ok; });
+  p.web = async (url, init) => { if (init.method === 'PATCH') { begun(); await free; } return web(url, init); };
+  const under = save.backupNow();
+  await started;
+  save.expectLess();
+  for (let i = 0; i < 38; i++) await db.remove(OWN, `r${i}`);
+  p.web = web;
+  go();
+  await under;
+  await p.pass(21_000);
+  assert.equal(save.statusNow().conflict, null);
+  assert.deepEqual(await held(hub, p), ['more', 'r38', 'r39']);
+});
+
+test('another device’s backup is noticed whatever its clock says, and one without a readable label too', async () => {
+  for (const label of ['LABEL | device other | 2027-01-19T08:00:00.000Z', 'my stuff']) {
+    const p = phone(), hub = github();
+    const { db, save } = await opened(p, hub);
+    await db.putMany(OWN, rows(3));
+    await save.connectCloud('ghp_right');
+    hub.gists[0].description = label.replace('LABEL', hub.gists[0].description.split(' | ')[0]);
+    p.at('2027-01-20T11:00');
+    await db.put(OWN, { id: 'x' });
+    await p.pass(21_000);
+    assert.equal(hub.uploads, 1, label);
+    assert.ok(save.statusNow().conflict, label);
+    await save.keepThisDevice();
+    assert.equal(hub.uploads, 2);
+  }
+});
+
+test('the backup this phone was restored from is its own, also when the upload after it had to wait', async () => {
+  const hub = github();
+  const old = await opened(phone('2027-01-20T12:00'), hub);
+  await old.db.putMany(OWN, rows(3));
+  await old.save.connectCloud('ghp_right');
+
+  const p = phone('2027-01-20T09:00'); // its clock is behind
+  const { db, save } = await opened(p, hub);
+  await save.connectCloud('ghp_right');
+  const { web } = p;
+  p.web = (url, init) => { if (init.method === 'PATCH') throw new TypeError('Failed to fetch'); return web(url, init); };
+  await save.restoreFromCloud();
+  p.web = web;
+  p.at('2027-01-20T10:00');
+  await db.put(OWN, { id: 'new' });
+  await p.pass(130_000);
+  assert.equal(save.statusNow().conflict, null);
+  assert.deepEqual(await held(hub, p), ['new', 'r0', 'r1', 'r2']);
+});
+
+test('an answer from GitHub that breaks off is a lost connection, nothing worse', async () => {
+  const p = phone(), hub = github();
+  const { db, save } = await opened(p, hub);
+  await db.put(OWN, { id: 'a' });
+  await save.connectCloud('ghp_right');
+  hub.torn = true;
+  await db.put(OWN, { id: 'b' });
+  await p.pass(21_000);
+  assert.equal(save.statusNow().soft, true);
+  assert.equal(save.needsLook(save.statusNow()), false);
+  hub.torn = false;
+  await p.pass(121_000);
+  assert.equal(save.statusNow().error, null);
+  assert.deepEqual(await held(hub, p), ['a', 'b']);
+});
+
+test('“backed up” is said only when it is', async () => {
+  const p = phone(), hub = github();
+  const { db, save } = await opened(p, hub);
+  await save.connectCloud('ghp_right');
+  await assert.rejects(save.backupByHand(), /nothing on this phone/);
+  await assert.rejects(save.keepThisDevice(), /nothing on this phone/);
+  assert.equal(hub.uploads, 0);
+  await db.put(OWN, { id: 'a' });
+  await save.backupByHand();
+  assert.deepEqual(await held(hub, p), ['a']);
+  hub.gists[0].description = hub.gists[0].description.replace(/device \S+/, 'device other').replace(/\S+$/, '2027-01-20T15:00:00.000Z');
+  p.at('2027-01-20T11:00');
+  await assert.rejects(save.backupByHand(), /choose/);
+  hub.down = true;
+  await assert.rejects(save.keepThisDevice(), /reach GitHub/);
+});
+
+test('an empty phone cannot be put over a backup', async () => {
+  const hub = github();
+  const old = await opened(phone(), hub);
+  await old.db.putMany(OWN, rows(3));
+  await old.save.connectCloud('ghp_right');
+  const p = phone();
+  const { db, save } = await opened(p, hub);
+  await save.connectCloud('ghp_right');
+  await assert.rejects(save.keepThisDevice(), /nothing on this phone/);
+  await db.put(OWN, { id: 'first' }); // and the choice is still to be made
+  await p.pass(60_000);
+  assert.deepEqual(await held(hub, p), ['r0', 'r1', 'r2']);
+});
+
+test('without GitHub, a change the phone could not copy goes on waiting and is said', async () => {
+  const p = phone();
+  const { db, save } = await opened(p);
+  const { put } = IDBObjectStore.prototype;
+  IDBObjectStore.prototype.put = function (...a) { if (this.name === 'snapshots') throw new DOMException('no room', 'QuotaExceededError'); return put.apply(this, a); };
+  try { await db.put(OWN, { id: 'a' }); await p.pass(21_000); } finally { IDBObjectStore.prototype.put = put; }
+  assert.match(save.statusNow().error, /full/);
+  assert.equal(save.statusNow().pending, true);
+  assert.equal(save.needsLook(save.statusNow()), true);
+  p.reopen(); // there is room again
+  const again = await opened(p);
+  await p.pass(4000);
+  assert.equal((await again.save.listLocalSnapshots()).length, 2);
+  assert.equal(again.save.statusNow().pending, false);
+  await again.db.put(OWN, { id: 'b' });
+  await p.pass(21_000);
+  assert.equal(again.save.statusNow().error, null);
+});
+
+test('a backup that lies behind a hundred other gists is found', async () => {
+  const p = phone(), hub = github();
+  for (let i = 0; i < 130; i++) hub.gists.push({ id: `n${i}`, description: 'notes', files: { 'notes.txt': { content: 'x' } } });
+  hub.gists.push({ id: 'mine', description: 'old', files: { [GIST_FILE]: { content: 'gz:something' } } });
+  const { db, save } = await opened(p, hub);
+  await db.put(OWN, { id: 'a' });
+  assert.equal((await save.connectCloud('ghp_right')).kind, 'found');
+  assert.equal(hub.gists.length, 131);
+});
+
+test('a wrong file or an empty backup pushes no safety copy out', async () => {
+  const p = phone(), hub = github();
+  const { db, save } = await opened(p, hub);
+  const { importBackup } = await p.load('/shared/store.ts');
+  const safe = async () => (await save.listLocalSnapshots()).filter((s: { id: string }) => s.id.startsWith('safety:')).length;
+  await db.put(OWN, { id: 'a' });
+  const base = { app: 'sort-the-multiverse', version: 1, projects: [], rc: [], log: [], bad: [] };
+  for (const f of ['a shopping list', '{"hello":1}', JSON.stringify({ ...base, items: [{ col: 'someone-else', id: 'x' }] })]) await assert.rejects(importBackup(f, () => {}, save.preserveCurrent));
+  assert.equal(await safe(), 0);
+  await importBackup(JSON.stringify({ ...base, items: [{ col: OWN, id: 'b' }] }), () => {}, save.preserveCurrent);
+  assert.equal(await safe(), 1);
+  assert.deepEqual((await db.list(OWN)).map((r: { id: string }) => r.id), ['b']);
+});

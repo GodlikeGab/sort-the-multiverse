@@ -48,6 +48,21 @@ test('a snapshot brings everything back on a new phone, without what can be fetc
   assert.deepEqual(await all(p), before);
 });
 
+test('every collection of this app is in it, and nothing else that lies beside them', async () => {
+  const p = phone(), db = await p.load('/shared/db.ts'), s = await store(p);
+  const own: string[] = THIS_APP.collections.filter((c: string) => !c.startsWith('cache:'));
+  assert.equal(await s.countProjects(), 0);
+  assert.deepEqual((await s.buildSnapshot('dev')).items, []);
+  for (const c of own) await db.putMany(c, [{ id: 'main', from: c }, { id: 'b', n: 2 }]);
+  await db.putMany(CACHE, [{ id: 'answer' }, { id: 'another' }]);
+  await db.put('of-another-app', { id: 'x' }); // as in Magic's database, which once held them all
+  const names = (xs: { col: string; id: string }[]) => xs.map((x) => `${x.col}/${x.id}`).sort(), want = own.flatMap((c) => [`${c}/b`, `${c}/main`]).sort();
+  assert.deepEqual(names((await s.buildSnapshot('dev')).items), want);
+  assert.equal(await s.countProjects(), want.length);
+  await s.exportBackup();
+  assert.deepEqual(names(JSON.parse(await (p.files[0] as File).text()).items), want);
+});
+
 test('a backup file does the same', async () => {
   let p = phone();
   await fill(p);

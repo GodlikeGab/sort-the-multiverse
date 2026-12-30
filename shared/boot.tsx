@@ -2,43 +2,38 @@ import { StrictMode, useEffect, useLayoutEffect, useRef, type ReactElement } fro
 import { createRoot } from 'react-dom/client';
 import { HashRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { initAutosave } from './autosave';
+import { Guard } from './bits';
 import { initDecor } from './decor';
 import { initFly } from './fly';
 import { initGlide } from './glide';
 import { initStale, loadRest } from './later';
 import { launch } from './launch';
+import { initLeave } from './leave';
 import { initPull } from './pull';
 import { say } from './say';
 import { justPlayed, play, unlockAudio } from './sound';
 import { initViewport } from './viewport';
 import './ui.css';
 
-/** Starts an app: offline shell, screen-size fixes, automatic backups, the app's own start-up work, then the page. */
-export function boot(app: ReactElement, inits: (() => void)[] = []) {
+/**
+ * Starts an app: offline shell, screen-size fixes, automatic backups, the app's own start-up work, then the page.
+ * Each part by itself: one that this phone refuses is left out, and the app opens all the same.
+ */
+export function boot(app: ReactElement, inits: (() => void)[] = [], mark?: string) {
   // Offline app shell: lets the installed app open instantly, even without a connection.
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    const keep = () => void navigator.serviceWorker.register('./sw.js').catch(() => {});
+    window.addEventListener('load', keep);
+    window.setTimeout(keep, 5000); // a picture that hangs holds up `load`; asked twice, nothing happens the second time
   }
-  initStale();
-  initViewport();
-  launch();
-  initGrain();
-  initFeel();
-  initSnow();
-  initEdgeBack();
-  initPops();
-  initDecor();
-  initGlide();
-  initFly();
-  initPull();
-  initStorage();
-  initAutosave();
-  for (const f of inits) f();
+  for (const f of [initStale, initViewport, () => launch(mark), initGrain, initFeel, initFolds, initSnow, initEdgeBack, initPops, initDecor, initGlide, initFly, initLeave, initPull, initStorage, initAutosave, ...inits]) {
+    try { f(); } catch (e) { console.error(e); }
+  }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <HashRouter>
         <ScrollKeeper />
-        {app}
+        <Guard of="app">{app}</Guard>
       </HashRouter>
     </StrictMode>,
   );
@@ -79,6 +74,9 @@ function initGrain() {
  */
 function initFeel() {
   const root = document.documentElement;
+  // Where the focus is, is shown with a line only while someone moves about with keys: a phone can count what a script focuses (a sheet) as that.
+  document.addEventListener('keydown', (e) => { if (/^(Tab|Escape|Arrow)/.test(e.key)) root.dataset.keys = ''; }, true);
+  document.addEventListener('pointerdown', () => { delete root.dataset.keys; }, true);
   let pressed: HTMLElement | null = null;
   let pending: HTMLElement | null = null;
   let timer = 0;
@@ -129,6 +127,9 @@ function initFeel() {
     still = window.setTimeout(() => root.classList.remove('scrolling'), 180);
   }, { passive: true, capture: true });
 
+  // Where the page was before a tap: by the time the tap is heard below, a link has already changed the address. (On an iPhone the haptic tick is a click of its own.)
+  let was = location.hash;
+  document.addEventListener('click', (e) => { if (!hapticSwitch?.contains(e.target as Node)) was = location.hash; }, true);
   // A real tap: ripple from where the finger was, a haptic tick and a soft sound (sound.ts).
   document.addEventListener('click', (e) => {
     const t = e.target as Element | null;
@@ -139,10 +140,33 @@ function initFeel() {
     tick();
     // Tapping the tab you're already on scrolls its page back to the top, as in native apps.
     const href = el.matches('.dock-row a') ? el.getAttribute('href') : null;
-    if (href && href === location.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (href && href === was && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
     // A control that made its own sound just now (a set logged, a step ticked) is not answered twice.
     if (!justPlayed()) play(el.matches('[aria-pressed], .tab, .dock-row a, .round') ? 'toggle' : 'tap');
   });
+}
+
+/**
+ * What unfolds low on the screen, a fold or a row that opens (`aria-expanded`), would open under the bar: the page goes up
+ * as far as it takes to see what is in it, the line that was tapped never past the upper third. And that line stays under
+ * the finger when another one closes above it (the guide and the lists keep one open at a time): Chromium holds the page
+ * still by itself, Safari does not.
+ */
+function initFolds() {
+  document.addEventListener('click', (e) => {
+    const line = (e.target as Element | null)?.closest?.('summary, [aria-expanded]'), fold = line?.parentElement;
+    if (!line || !fold) return;
+    const top = () => line.getBoundingClientRect().top, was = top();
+    requestAnimationFrame(() => {
+      if (!line.isConnected) return;
+      const sheet = fold.closest('.modal'), box = sheet ?? document.scrollingElement!;
+      const end = (sheet ?? document.querySelector('.dock'))?.getBoundingClientRect()[sheet ? 'bottom' : 'top'] ?? window.innerHeight;
+      box.scrollBy({ top: top() - was, behavior: 'instant' });
+      if (fold instanceof HTMLDetailsElement ? !fold.open : line.getAttribute('aria-expanded') !== 'true') return;
+      const by = Math.min(fold.getBoundingClientRect().bottom - end + 16, top() - window.innerHeight / 3);
+      if (by > 4) box.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  }, true); // on its way down: further up, a row has already been drawn anew
 }
 
 /** Light spreading from a point, drawn in a layer of its own over the control (never inside it). */
@@ -175,6 +199,7 @@ export function tick() {
   if (!hapticSwitch) {
     const label = document.createElement('label');
     label.setAttribute('aria-hidden', 'true');
+    label.dataset.haptic = ''; // whoever listens to every click (fly.ts) leaves this one out
     label.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
     const input = document.createElement('input');
     input.type = 'checkbox';
@@ -296,8 +321,9 @@ function initEdgeBack() {
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (!installed) return;
   const EDGE = 22, GO = 84;
-  let x0 = 0, y0 = 0, dx = 0, state: 0 | 1 | 2 = 0;
+  let x0 = 0, y0 = 0, dx = 0, state: 0 | 1 | 2 = 0, finger = 0;
   let cue: HTMLDivElement | null = null;
+  const mine = (l: TouchList) => Array.from(l).find((t) => t.identifier === finger);
   const drop = (went: boolean) => {
     const c = cue; cue = null;
     if (!c) return;
@@ -305,17 +331,18 @@ function initEdgeBack() {
     window.setTimeout(() => c.remove(), 260);
   };
   document.addEventListener('touchstart', (e) => {
+    if (state === 2) { if (e.touches.length > 1) return; drop(false); } // another finger changes nothing; a swipe whose end was never told is over
     state = 0;
     if (e.touches.length !== 1) return;
     const t = e.touches[0];
     if (t.clientX > EDGE) return;
     if (!((history.state as { idx?: number } | null)?.idx)) return;
     if (document.querySelector('.backdrop, .swipe-page')) return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0; state = 1;
+    x0 = t.clientX; y0 = t.clientY; dx = 0; state = 1; finger = t.identifier;
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
-    if (!state) return;
-    const t = e.touches[0];
+    const t = mine(e.touches);
+    if (!state || !t) return;
     dx = t.clientX - x0;
     const dy = t.clientY - y0;
     if (state === 1) {
@@ -337,7 +364,8 @@ function initEdgeBack() {
       if (ready !== cue.hasAttribute('data-ready')) { cue.toggleAttribute('data-ready', ready); if (ready) tick(); }
     }
   }, { passive: false });
-  const end = () => {
+  const end = (e: TouchEvent) => {
+    if (!mine(e.changedTouches)) return; // another finger was lifted
     if (state === 2) {
       const go = dx >= GO;
       drop(go);

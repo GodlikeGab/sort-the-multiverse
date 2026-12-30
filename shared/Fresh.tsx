@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { lsKey } from './app';
-import { Modal } from './Modal';
-import { say } from './say';
+import { Modal, useSheetClose } from './Modal';
+import { say, whenQuiet } from './say';
 
 /**
  * What is new (December 2026): each app's fresh.ts lists what its latest large update changed, with a
@@ -21,8 +21,15 @@ export const knowFresh = (yes: boolean) => { known = yes; };
 export const hasFresh = () => known;
 export const openFresh = () => show?.();
 
+const Row = ({ x, i, onGo }: { x: Fresh['items'][number]; i: number; onGo: (to: string) => void }) => {
+  const close = useSheetClose(), style = { animationDelay: `${i * 40}ms` };
+  const inside = <><span className="quick-ico"><span className="ink" data-ico={x.ico} aria-hidden /></span><span><strong>{x.title}</strong><span className="small muted">{x.text}</span></span></>;
+  return x.to ? <button type="button" className="fresh-row" style={style} onClick={() => { onGo(x.to!); close(); }}>{inside}</button> : <div className="fresh-row" style={style}>{inside}</div>;
+};
+
 export function FreshHost({ fresh }: { fresh: Fresh }) {
   const navigate = useNavigate();
+  const next = useRef<string | null>(null); // where a tapped row leads, once the sheet has gone
   const [open, setOpen] = useState(false);
   useEffect(() => {
     show = () => { write({ id: fresh.id, n: 9 }); setOpen(true); };
@@ -32,25 +39,19 @@ export function FreshHost({ fresh }: { fresh: Fresh }) {
     if (!used && !seen) { write({ id: fresh.id, n: 9 }); return () => { show = null; }; }
     const n = seen?.id === fresh.id ? seen.n : 0;
     if (n >= 2) return () => { show = null; };
-    const t = window.setTimeout(() => {
-      if (document.querySelector('.backdrop, .swipe-page, .footer-bar')) return;
+    const t = window.setTimeout(() => whenQuiet(() => {
+      if (!show || document.querySelector('.backdrop, .swipe-page, .footer-bar')) return;
       write({ id: fresh.id, n: n + 1 });
       say(fresh.line, () => show?.(), { label: 'What’s new', ms: 11_000 });
-    }, 2600);
+    }), 2600);
     return () => { window.clearTimeout(t); show = null; };
   }, [fresh]);
   if (!open) return null;
   return (
-    <Modal onClose={() => setOpen(false)} narrow>
+    <Modal onClose={() => { setOpen(false); if (next.current) navigate(next.current); next.current = null; }} narrow>
       <div className="fresh">
         <h2>What’s new</h2>
-        {fresh.items.map((x, i) => {
-          const inside = <><span className="quick-ico"><span className="ink" data-ico={x.ico} aria-hidden /></span><span><strong>{x.title}</strong><span className="small muted">{x.text}</span></span></>;
-          const style = { animationDelay: `${i * 40}ms` };
-          return x.to
-            ? <button key={x.title} type="button" className="fresh-row" style={style} onClick={() => { setOpen(false); navigate(x.to!); }}>{inside}</button>
-            : <div key={x.title} className="fresh-row" style={style}>{inside}</div>;
-        })}
+        {fresh.items.map((x, i) => <Row key={x.title} x={x} i={i} onGo={(to) => { next.current = to; }} />)}
       </div>
     </Modal>
   );

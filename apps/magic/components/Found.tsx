@@ -7,6 +7,7 @@ import { pricesIn, searchPage, ScryfallError, toCard } from '../scryfall';
 import { ask, askOf, bestFirst, isPlain, type Ask } from '../search';
 import { CardTile } from './CardModal';
 import { LookSheet } from './LookSheet';
+import { Pic } from './Pic';
 
 interface Got { q: string; cards: any[]; total: number; next: string | null; ignored: string[] }
 export interface Hunt { got: Got | null; busy: boolean; error: ScryfallError | Error | null; more: () => void; again: () => void }
@@ -77,7 +78,7 @@ export function Found({ hunt, show, prices, onAsk, none }: { /** Stands right on
           const price = usd == null ? 'No price' : money(usd), which = `${raw.set.toUpperCase()} ${raw.collector_number}`;
           return (
             <button key={raw.id} type="button" className="owned-card" onClick={() => setOpen(raw)} aria-label={[card.name, show !== 'cards' && which, price, k && `${k} yours`].filter(Boolean).join(', ')}>
-              <span className="tile">{card.images.normal ? <img src={card.images.normal} alt="" loading="lazy" /> : <span className="plain-card">{card.name}</span>}{k > 0 && <span className="badge keep">{k} yours</span>}</span>
+              <span className="tile"><Pic src={card.images.normal} name={card.name} />{k > 0 && <span className="badge keep">{k} yours</span>}</span>
               <b>{price}</b>{show !== 'cards' && <small>{which}</small>}
             </button>
           );

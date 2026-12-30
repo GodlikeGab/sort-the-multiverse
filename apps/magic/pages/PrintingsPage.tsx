@@ -10,6 +10,7 @@ import { money, useRate } from '../money';
 import { ExportButtons, one } from '../components/Shared';
 import { Channel } from '../components/Mold';
 import { labelLine, toPick, type Printing } from '../scryfall';
+import { Pic } from '../components/Pic';
 
 type Deck = Awaited<ReturnType<typeof api.deckCards>>;
 type Prices = Awaited<ReturnType<typeof api.deckPrices>>;
@@ -146,7 +147,7 @@ export default function PrintingsPage() {
               const on = pick?.scryfallId === pr.scryfallId;
               return (
                 <button type="button" key={pr.scryfallId} className={`print ${on ? 'on' : ''}`} onClick={() => choose(card, pr)} aria-pressed={on}>
-                  {pr.image ? <img src={pr.image} alt="" loading="lazy" /> : <span className="plain-card">{pr.setName}</span>}
+                  <Pic src={pr.image} name={pr.setName} />
                   <strong>{pr.setName}</strong>
                   <span>{pr.set.toUpperCase()} {pr.number}, {pr.released.slice(0, 4)}</span>
                   {pr.labels.length > 0 && <span>{labelLine(pr.labels)}</span>}
@@ -175,7 +176,7 @@ export default function PrintingsPage() {
             return (
               <button key={c.id} type="button" className={`print ${pk ? '' : 'none-yet'}`} onClick={() => { if (pk) setViewing(c); else { setIndex(i); setTab('pick'); } }}
                 aria-label={`${c.name}, ${pk ? `${pk.setName} number ${pk.number}${pk.foil ? ', foil' : ''}` : 'no printing yet'}`}>
-                {pk?.image ?? c.images.normal ? <img src={(pk?.image ?? c.images.normal)!} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}
+                <Pic src={pk?.image ?? c.images.normal} name={c.name} />
                 {price !== undefined && <strong>{price == null ? 'No price' : money(price)}</strong>}
                 <span>{pk ? `${pk.set.toUpperCase()} ${pk.number}${pk.foil ? ', foil' : ''}` : 'Choose one'}</span>
               </button>

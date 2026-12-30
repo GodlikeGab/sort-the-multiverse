@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CountPill, daysTo, Trouble, Wait } from '../../../shared/bits';
+import { TONGUE } from '../../../shared/day';
 import { useLoad } from '../load';
 import { localToday } from '../news';
 import { allSets, type SetFact } from '../search';
@@ -24,7 +25,7 @@ export function useLine() {
 }
 
 const FIRST = 1993, KINDS = [['all', 'Everything'], ['set', 'Sets'], ['sale', 'Secret Lair']] as const;
-const md = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const md = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(TONGUE, { month: 'short', day: 'numeric' });
 
 function Row({ s, today, lair }: { s: Stop; today: string; lair?: string | null }) {
   const past = s.kind !== 'open' && s.date <= today, icon = s.kind === 'sale' ? lair : s.icon, soon = s.kind !== 'open' && s.date >= today && daysTo(s.date) < 60;

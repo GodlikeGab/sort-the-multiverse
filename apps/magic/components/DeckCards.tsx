@@ -6,6 +6,7 @@ import { money, useRate } from '../money';
 import { ORDERS, ordered, type Group, type Order } from '../order';
 import { usePrices } from '../prices';
 import { ManaCost } from './Mana';
+import { Pic } from './Pic';
 
 /** So many cards are on a ledge at first: what is seen and a push further. Three ledges full of pictures made the page slow to open. */
 export const FEW = 9;
@@ -36,7 +37,7 @@ const Shown = ({ c, x, price, onOpen }: Show & { c: DeckCard }) => {
   const src = pictureOf(x.deck, c.id, x.of), p = price?.(c);
   return (
     <button type="button" className="owned-card" onClick={() => onOpen(c.id)} aria-label={said(c, p)}>
-      <span className="tile">{src ? <img src={src} alt="" loading="lazy" /> : <span className="plain-card">{c.name}</span>}{c.n > 1 && <span className="count">{c.n}</span>}</span>
+      <span className="tile"><Pic src={src} name={c.name} />{c.n > 1 && <span className="count">{c.n}</span>}</span>
       {price && <b className={p == null ? 'none' : undefined}>{figure(p)}</b>}
     </button>
   );

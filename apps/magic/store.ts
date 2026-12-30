@@ -313,6 +313,7 @@ export async function purgeNonCards(pid: number): Promise<number> {
   const types = new Map((await getCards([...new Set(added.map((r) => r.cardId))])).map((c) => [c.id, c.typeLine]));
   const junk = added.filter((r) => !isRealStoredCard(types.get(r.cardId)));
   if (!junk.length) return 0;
+  expectLess();
   const ids = new Set(junk.map((r) => r.cardId));
   const names = new Set(junk.map((r) => r.name));
 
@@ -622,6 +623,7 @@ export const api = {
       await tx.done;
       return { undone: null, state: computeState(p, mem.items) };
     }
+    expectLess(); // taken back on purpose, a few of them can be most of what there was
     const last = cur.value as LogRec;
     // A bulk action is undone as one step: every entry that shares its batch id.
     let count = 0;
@@ -656,6 +658,7 @@ export const api = {
     while (cur && (cur.value as LogRec).cardId !== cardId) cur = await cur.continue();
     const rc = mem.byId.get(cardId);
     if (cur && rc) {
+      expectLess();
       const { prev } = cur.value as LogRec;
       void cur.delete();
       rc.d = prev;

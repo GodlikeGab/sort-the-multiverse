@@ -20,7 +20,8 @@ export function unlockAudio() {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     ctx ??= new AC();
-    if (ctx.state === 'suspended') void ctx.resume();
+    // Suspended, or on an iPhone "interrupted": a call came in, or the app was in the background.
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   } catch { /* no audio */ }
 }
 
@@ -54,9 +55,19 @@ export function hearing(): AudioContext | null {
 let last = 0;
 /** Whether a sound was asked for a moment ago (boot.tsx: the usual tap stays quiet then). */
 export const justPlayed = () => performance.now() - last < 250;
+/** The first tap after a silence wakes the sound, which takes a phone a moment: it is heard as soon as it is awake, if that is soon. */
+let waking = false;
+export function onceAwake(again: () => void) {
+  if (!ctx || waking || !soundsOn()) return;
+  waking = true;
+  const from = performance.now(), c = ctx;
+  window.setTimeout(() => { waking = false; }, 600);
+  void c.resume().then(() => { if (waking && c.state === 'running' && performance.now() - from < 300) again(); }).catch(() => {});
+}
 export function play(s: Sound) {
   const on = hearing();
-  if (!on || voice?.(s, on)) return;
+  if (!on) { onceAwake(() => play(s)); return; }
+  if (voice?.(s, on)) return;
   switch (s) {
     case 'tap': tone(1650, 0, 0.035, 0.035, 'sine', 1100); break;
     case 'toggle': tone(880, 0, 0.05, 0.04); tone(1320, 0.045, 0.07, 0.04); break;

@@ -9,19 +9,33 @@ const APP = '__APP__';
 const CACHE = `stm-shell-${APP}-v5`;
 const PICS = `stm-pics-${APP}-v1`;
 const PICS_MAX = 320;
+const PATIENCE = 2500; // how long an app that opens waits for a newer version of itself
 const SKIP = __SKIP__; // folders under this scope that belong to other apps
 const SHELL = __SHELL__; // every script and style of this version: a page not opened yet works offline too
 
 const scopePath = new URL(self.registration.scope).pathname;
 const mine = (url) => !SKIP.some((d) => url.pathname.startsWith(scopePath + d + '/') || url.pathname === scopePath + d);
 
+/**
+ * The page is kept only once every script and style it names is here. Kept without them (an update on a slow line, the app closed too
+ * soon) it would open black where there is no connection, with the whole older version still on the phone.
+ */
+async function keep(res) {
+  const c = await caches.open(CACHE), html = await res.clone().text();
+  const files = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => new URL(m[1], self.registration.scope).href);
+  await Promise.all(files.map(async (u) => { if (!(await c.match(u))) await c.add(u); })); // one that cannot be had: the older page stays
+  await c.put('./', res);
+}
 // 'reload': straight from the server. Without it the browser's own older copy could be saved here for good
 // (the Magic app kept showing the old hub logo that way, December 2026).
 async function fill() {
-  const c = await caches.open(CACHE);
-  await c.addAll(['./', './favicon.svg', './manifest.webmanifest'].map((u) => new Request(u, { cache: 'reload' })));
+  const c = await caches.open(CACHE), anew = (u) => new Request(u, { cache: 'reload' });
+  await c.addAll(['./favicon.svg', './manifest.webmanifest'].map(anew));
   // Their names change with their contents, so a saved one is always right. One that fails is fetched when needed.
   await Promise.allSettled(SHELL.map(async (u) => { if (!(await c.match(u))) await c.add(u); }));
+  const page = await fetch(anew('./'));
+  if (!page.ok) throw new TypeError('The page cannot be had');
+  await keep(page);
 }
 self.addEventListener('install', (e) => {
   e.waitUntil(fill());
@@ -41,16 +55,19 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-/** Files of older versions go after two weeks (a page still open may be using the last one). */
+/** Files of older versions go two weeks after they were replaced (a page still open may be using them, however long ago they came). */
+const GONE = './replaced.json';
 async function tidy() {
   if (!SHELL.length) return;
-  const c = await caches.open(CACHE);
+  const c = await caches.open(CACHE), next = {};
   const now = new Set(SHELL.map((u) => new URL(u, self.registration.scope).href));
+  const since = (await c.match(GONE).then((r) => r?.json()).catch(() => null)) ?? {};
   for (const req of await c.keys()) {
-    if (!/\/assets\/[^/]+\.(js|css)$/.test(req.url) || now.has(req.url)) continue;
-    const res = await c.match(req);
-    if (Date.now() - Date.parse(res?.headers.get('date') ?? 0) > 14 * 86400_000) await c.delete(req);
+    if (!/\/assets\/[^/]+\.(js|css|webp|woff2)$/.test(req.url) || now.has(req.url)) continue;
+    const at = since[req.url] ?? Date.now();
+    if (Date.now() - at > 14 * 86400_000) await c.delete(req); else next[req.url] = at;
   }
+  await c.put(GONE, new Response(JSON.stringify(next)));
 }
 
 // ---------- pictures from other sites: shown from the phone once seen, the oldest dropped first ----------
@@ -93,18 +110,22 @@ self.addEventListener('fetch', (e) => {
   // The page itself: newest version when online, saved copy when offline.
   // "no-cache" asks the server every time, so an update shows on the next open
   // instead of up to 10 minutes later (GitHub Pages lets browsers reuse the page that long).
+  // On a line that hangs (one bar, a lift) nothing answers and nothing fails for a minute, and the screen
+  // stayed black that long: after PATIENCE the saved copy opens, and the newest is kept for the next time.
+  // A newer version is shown once it is here whole: its page alone, on a line that then breaks, is a black screen too.
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-        .then(async (res) => {
-          // The server is having a bad moment: the saved copy opens instead, and is never overwritten by an error page.
-          if (!res.ok) return (await caches.open(CACHE).then((c) => c.match('./'))) ?? res;
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-          return res;
-        })
-        .catch(() => caches.open(CACHE).then((c) => c.match('./'))),
-    );
+    if (url.pathname !== scopePath && url.pathname !== `${scopePath}index.html`) return; // a file of the folder opened by its address is not the app
+    const saved = () => caches.open(CACHE).then((c) => c.match('./'));
+    const newest = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(async (res) => {
+      const old = await saved();
+      // The server is having a bad moment: the saved copy opens instead, and is never overwritten by an error page.
+      if (!res.ok) return old ?? res;
+      if (!old) { e.waitUntil(keep(res.clone()).catch(() => {})); return res; }
+      return keep(res.clone()).then(() => res, () => old);
+    });
+    const late = new Promise((ok) => setTimeout(ok, PATIENCE)).then(saved).then((hit) => hit ?? newest);
+    e.waitUntil(newest.catch(() => {}));
+    e.respondWith(Promise.race([newest, late]).catch(saved));
     return;
   }
 

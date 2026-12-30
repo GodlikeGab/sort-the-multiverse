@@ -5,6 +5,7 @@
  */
 import { change, get, list, put, putMany, remove } from '../../shared/db';
 import type { Card, PrintingPick } from './api';
+import { expectLess } from '../../shared/autosave';
 import { categoryOf, type Category } from './cards';
 import { learn, type Single } from './decks';
 
@@ -35,7 +36,7 @@ export const owned = {
       none = !!now && n <= 0;
       return n > 0 ? { ...record(card, pick, n, now?.at ?? new Date().toISOString()) } : null;
     });
-    if (none) await remove(OWNED, id);
+    if (none) { expectLess(); await remove(OWNED, id); }
   },
   /** Puts one back as it was before it was taken out. */
   putBack: (o: Owned) => put(OWNED, o),
