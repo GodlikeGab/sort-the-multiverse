@@ -69,6 +69,8 @@ export function AppFrame({ logo, tabs, mid, home, help, fresh, children }: {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.tab = at >= 0 ? tabs[at][1] : mid && on(mid) ? mid[1] : 'Home';
+    // Deeper than the tabs the left corner is for the way back: it stays free while such a page still fetches its cards.
+    root.toggleAttribute('data-deep', place == null && pathname !== help && pathname !== '/data');
     const was = from.current;
     from.current = place;
     const way = was === undefined ? 0 : was != null && place != null ? Math.sign(place - was) : how === 'POP' || place != null ? -1 : 1;

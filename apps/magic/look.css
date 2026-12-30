@@ -34,7 +34,8 @@ h1 { font-size: 2.2rem; line-height: 1.04; }
 h2 { font-size: 1.6rem; }
 h3 { font-size: 1.26rem; }
 .sec-head { margin-top: 56px; font-size: 1.6rem; }
-.wordmark { font-size: 1.14rem; opacity: 0.62; }
+/* Solid, with a dark edge: it stands in front of the flames. */
+.wordmark { font-size: 1.14rem; opacity: 1; color: rgb(178 184 187); text-shadow: 0 0 3px #000, 0 1px 9px rgb(0 0 0 / 0.85); }
 .figure { font-family: var(--nf); font-weight: 340; letter-spacing: -0.035em; line-height: 1; }
 
 /* ---------- the iron ---------- */
@@ -252,6 +253,11 @@ body::after { height: calc(var(--dock-h) + var(--dock-b) + 12px); background: li
    and the living metal is a canvas laid exactly over it. */
 /* On a shorter phone it gives way a little, so that the way on stands above the dock: --rest is all of the screen that is not the table. */
 .on-mold { --wide: 90vw; --rest: 366px; --size: max(var(--least, 250px), min(var(--wide), 420px, (100svh - var(--top-pad, 0px) - env(safe-area-inset-bottom, 0px) - var(--rest)) / 1.112)); --tt: calc(var(--size) * 0.4); --w: calc(var(--size) * 0.51); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; padding-bottom: var(--tt); }
+/* What stands turns, so it is a layer of its own: the name under it lies over its haze, not beneath. */
+.on-mold ~ :is(h1, h2), .in-mold ~ :is(h1, h2) { position: relative; z-index: 1; }
+/* While a page still fetches what it shows: the mold alone, cold, where it will stand in a moment, and a glow in it that comes and goes. */
+.page > .spinner:only-child { --size: max(250px, min(90vw, 420px, (100svh - var(--top-pad, 0px) - env(safe-area-inset-bottom, 0px) - 366px) / 1.112)); position: relative; height: calc(var(--size) * 1.212 + 12px); margin: 0; border-radius: 0; background: url('iron/mold.webp') 50% calc(var(--size) * 0.462 + 12px) / calc(var(--size) * 1.12) auto no-repeat; -webkit-mask-image: linear-gradient(#000 76%, transparent 97%); mask-image: linear-gradient(#000 76%, transparent 97%); animation: wait-in 0.4s ease 0.18s backwards; }
+.page > .spinner:only-child::after { content: ''; position: absolute; left: 50%; top: calc(var(--size) * 0.712 + 12px); width: calc(var(--size) * 0.62); height: calc(var(--size) * 0.27); border-radius: 50%; background: radial-gradient(closest-side, rgb(64 200 255 / 0.55), rgb(30 140 215 / 0.2) 55%, transparent); transform: translate(-50%, -50%); animation: breathe 0.9s ease-in-out infinite alternate; }
 .home-page .on-mold { --rest: 398px; }
 .new-page .on-mold { --rest: 470px; --least: 190px; }
 .on-mold > .lead-card { margin: 12px auto 0; }
@@ -821,7 +827,7 @@ img[src*='.svg'][data-wait] { background: none; }
 .collection-page .on-mold { --rest: 528px; --least: 150px; }
 .collection-page .shelf-acts { margin-top: 20px; }
 /* What a part of the collection is worth: a figure cut under its tracks. */
-.worth { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 18px 0 0; color: rgb(228 234 236 / 0.78); font-size: 0.94rem; }
+.worth { position: relative; z-index: 1; display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 18px 0 0; color: rgb(228 234 236 / 0.78); font-size: 0.94rem; }
 .worth b { color: var(--text); font-family: var(--nf); font-size: 1.62rem; font-weight: var(--nw); letter-spacing: -0.04em; line-height: 1; }
 .worth-note { margin-top: 34px; text-align: center; text-wrap: balance; }
 .deck-row .price { font-family: var(--nf); font-weight: 420; letter-spacing: -0.03em; }

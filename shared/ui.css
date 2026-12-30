@@ -321,7 +321,7 @@ html[data-crown] #crown .crown { opacity: 1; transform: none; }
 .round.active .tab-ico { opacity: 1; }
 .round[data-pressed] { transform: scale(0.88); }
 .round[data-look]::after { content: ''; position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--cut); box-shadow: 0 0 0 2.5px #000; } /* the backup needs a look */
-.app:has(.back-link) .round.corner { visibility: hidden; }
+.app:has(.back-link) .round.corner, html[data-deep] .round.corner { visibility: hidden; }
 .app:has(.swipe-page) :is(.top-bar, .dock), .app:has(.footer-bar) .dock { display: none; }
 /* A page's way back takes the header's left slot, the mirror image of the guide button. */
 .page .back-link { position: fixed; z-index: 21; top: calc(var(--top-pad) + 6px); left: max(10px, calc(50vw - 380px)); display: grid; place-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; color: var(--text); font-size: 0; animation: none; transition: transform 0.24s var(--ease-spring); }

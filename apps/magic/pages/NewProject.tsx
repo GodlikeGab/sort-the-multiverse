@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, FORMATS, formatName, type Card, type Project, type SortKey } from '../api';
 import { CommanderPicker } from '../components/CommanderPicker';
 import { Light } from '../components/Deck';
@@ -108,6 +108,7 @@ export default function NewProject() {
   const wait = stale || checking || !preview;
   return (
     <main className="page has-footer new-page">
+      <Link to="/magic/projects" className="back-link">‹ Forge</Link>
       <Light src={commander?.images.large ?? commander?.images.normal} colors={commander?.colorIdentity} />
       {!format || COMMANDER_FORMATS.includes(format) ? <CommanderPicker value={commander} lit={preview && all ? Math.max(1, Math.min(100, (total / all) * 100)) : null} onChange={setCommander} /> : <h1>New project</h1>}
 
